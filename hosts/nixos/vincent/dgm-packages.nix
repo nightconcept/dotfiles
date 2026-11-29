@@ -2,10 +2,15 @@
 # Vincent reads Mog over Locke's storage bridge (vmbr3), so each byte crosses the LAN once.
 # Ember's installer fetches packages here with Range requests, so an interrupted install resumes.
 # Integrity comes from DGM's manifests (SHA-256 per file), not from the transport.
+# /staging/ serves /srv/dgm-staging, which danny writes over SSH (rsync), so the DGL team can
+# stage test packages and server setups without a rebuild. It is never Titan.
 {config, ...}: let
   root = "/mnt/titan-games";
+  staging = "/srv/dgm-staging";
   port = 8088;
 in {
+  systemd.tmpfiles.rules = ["d ${staging} 0755 danny users -"];
+
   systemd.mounts = [
     {
       description = "Titan Games folder, read-only, for the DGM package server";
@@ -46,6 +51,10 @@ in {
         deny all;
       '';
       locations."/".extraConfig = ''
+        limit_except GET HEAD { deny all; }
+      '';
+      locations."/staging/".extraConfig = ''
+        alias ${staging}/;
         limit_except GET HEAD { deny all; }
       '';
     };
