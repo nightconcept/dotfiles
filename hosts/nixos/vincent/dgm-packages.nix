@@ -4,8 +4,11 @@
 # Integrity comes from DGM's manifests (SHA-256 per file), not from the transport.
 # /staging/ serves /srv/dgm-staging, which danny writes over SSH (rsync), so the DGL team can
 # stage test packages and server setups without a rebuild. It is never Titan.
+# /mnt/titan-games-rw is a second, read-write mount of the same share for danny only, used for DGM
+# package conversions; nginx serves only the read-only one.
 {config, ...}: let
   root = "/mnt/titan-games";
+  rw = "/mnt/titan-games-rw";
   staging = "/srv/dgm-staging";
   port = 8088;
 in {
@@ -21,6 +24,17 @@ in {
       after = ["network-online.target"];
       wants = ["network-online.target"];
     }
+    # The DGL team's package conversions (DGM repacks) write Titan here over vmbr3. Only danny can
+    # write through it (uid danny, 0644/0755); nginx never serves it.
+    {
+      description = "Titan Games folder, read-write for danny, for DGM package conversions";
+      what = "//10.77.0.10/titan/Games";
+      where = rw;
+      type = "cifs";
+      options = "rw,credentials=${config.sops.secrets."network/titan_credentials".path},uid=danny,gid=users,forceuid,forcegid,file_mode=0644,dir_mode=0755,iocharset=utf8,nofail,_netdev,x-systemd.automount,x-systemd.mount-timeout=10";
+      after = ["network-online.target"];
+      wants = ["network-online.target"];
+    }
   ];
   systemd.automounts = [
     {
@@ -28,6 +42,12 @@ in {
       where = root;
       wantedBy = ["multi-user.target"];
       automountConfig.TimeoutIdleSec = "0";
+    }
+    {
+      description = "Automount Titan Games folder (read-write, danny only)";
+      where = rw;
+      wantedBy = ["multi-user.target"];
+      automountConfig.TimeoutIdleSec = "600";
     }
   ];
 
