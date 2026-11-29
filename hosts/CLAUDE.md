@@ -10,7 +10,7 @@ Host-specific configs live in `hosts/nixos/<hostname>/` and `hosts/darwin/<hostn
 | `aerith` | Plex media server |
 | `barrett` | VPN torrent server (NordVPN) |
 | `rinoa` | General purpose server (Docker services) |
-| `vincent` | CI/CD runner (Docker + Forgejo runner) |
+| `vincent` | CI/CD runner (Docker + Forgejo runner), DGM package server (nginx, Titan Games read-only) |
 | `yuffie` | Nightly flake update builder and binary cache ([docs](../docs/yuffie.md)) |
 
 ## Darwin Hosts

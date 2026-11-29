@@ -60,7 +60,7 @@ The guest storage interfaces have no gateway, DHCP, IPv6, or forwarding. Locke's
 | vincent | ens19 (net1) | BC:24:11:00:6C:F7 | 10.77.0.40/24 | `hosts/nixos/vincent/default.nix` |
 | garnet | ens19 (net1) | BC:24:11:A9:5E:18 | 10.77.0.50/24 | systemd-networkd `/etc/systemd/network/10-mog-storage.network` and `/etc/sysctl.d/90-mog-storage.conf` |
 
-Aerith, Barrett, and Garnet mount `//10.77.0.10/titan`. Garnet uses its existing credentials via `/etc/fstab`; `/etc/fstab.pre-mog-storage` is the pre-cutover backup. Vincent has no Titan mount. All storage NICs have `firewall=0`.
+Aerith, Barrett, and Garnet mount `//10.77.0.10/titan`. Garnet uses its existing credentials via `/etc/fstab`; `/etc/fstab.pre-mog-storage` is the pre-cutover backup. Vincent mounts only `//10.77.0.10/titan/Games`, read-only, for the DGM package server (`hosts/nixos/vincent/dgm-packages.nix`). All storage NICs have `firewall=0`.
 Vincent's interface was configured live without restarting services; its new NixOS generation is installed for the next boot. The generation also includes other pending repository changes.
 Locke's `/etc/network/interfaces` backup from before `vmbr3`: `/root/interfaces.pre-vmbr3.20261101-221322`.
 Do not edit Mog's netplan by hand; OMV regenerates it and removes unmanaged files.
@@ -107,7 +107,7 @@ Cloudflare tunnel ingress configuration resides outside this repository.
 |---|---|---|---|
 | **rinoa** | 192.168.1.110 | Docker host: **Traefik reverse proxy**, Forgejo, Prowlarr, Seerr, CrowdSec, Obsidian LiveSync, BookOrbit | Valefor |
 | **mog** | 192.168.1.167 | SMB file server | Locke |
-| **vincent** | 192.168.1.185 | CI/CD runner (Forgejo/GitHub runner), Uptime Kuma (3001), Gotify (8070) | Locke |
+| **vincent** | 192.168.1.185 | CI/CD runner (Forgejo/GitHub runner), Uptime Kuma (3001), Gotify (8070), DGM package server (nginx 8088, Titan `Games` read-only over vmbr3) | Locke |
 | **garnet** | 192.168.1.133 | Ubuntu VM, Titan client | Locke |
 | **barrett** | 192.168.1.112 (reserved) | VPN torrent server (qBittorrent + NordVPN) | Locke |
 | **aerith** | 192.168.1.118 | Plex (Docker, 32400), Jellyfin (8096), Sonarr (8989), Sonarr Anime (8990), Radarr (7878), Recyclarr, Watchtower, download sweeper | Locke (VM 105) |

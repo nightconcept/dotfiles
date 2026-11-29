@@ -1,0 +1,56 @@
+# DGM package server: Titan's Games folder, read-only, over plain HTTP on the LAN.
+# Vincent reads Mog over Locke's storage bridge (vmbr3), so each byte crosses the LAN once.
+# Ember's installer fetches packages here with Range requests, so an interrupted install resumes.
+# Integrity comes from DGM's manifests (SHA-256 per file), not from the transport.
+{config, ...}: let
+  root = "/mnt/titan-games";
+  port = 8088;
+in {
+  systemd.mounts = [
+    {
+      description = "Titan Games folder, read-only, for the DGM package server";
+      what = "//10.77.0.10/titan/Games";
+      where = root;
+      type = "cifs";
+      options = "ro,credentials=${config.sops.secrets."network/titan_credentials".path},file_mode=0444,dir_mode=0555,iocharset=utf8,nofail,_netdev,x-systemd.automount,x-systemd.mount-timeout=10";
+      after = ["network-online.target"];
+      wants = ["network-online.target"];
+    }
+  ];
+  systemd.automounts = [
+    {
+      description = "Automount Titan Games folder (read-only)";
+      where = root;
+      wantedBy = ["multi-user.target"];
+      automountConfig.TimeoutIdleSec = "0";
+    }
+  ];
+
+  services.nginx = {
+    enable = true;
+    virtualHosts."dgm-packages" = {
+      listen = [
+        {
+          addr = "0.0.0.0";
+          inherit port;
+        }
+      ];
+      inherit root;
+      extraConfig = ''
+        autoindex off;
+        sendfile on;
+        tcp_nopush on;
+        # Reads from the CIFS mount can block; keep them off the event loop.
+        aio threads;
+        allow 192.168.1.0/24;
+        deny all;
+      '';
+      locations."/".extraConfig = ''
+        limit_except GET HEAD { deny all; }
+      '';
+    };
+  };
+  systemd.services.nginx.unitConfig.RequiresMountsFor = [root];
+
+  networking.firewall.allowedTCPPorts = [port];
+}

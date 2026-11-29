@@ -26,6 +26,7 @@
 in {
   imports = [
     ./hardware-configuration.nix
+    ./dgm-packages.nix
   ];
 
   # Networking
