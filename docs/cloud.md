@@ -53,11 +53,15 @@ server:
 ```
 
 Do not paste tokens into shell commands or commit them. Keep this protected file
-for subsequent boots and deployments. Windows' startup task retries every minute
-on failure, including while this file is empty. It combines this connection block
-with the managed runner configuration inside the VM. Confirm `cloud-windows`
-appears online in Forgejo. If upgrading from the old registration-token setup,
-rerun `just cloud` and restart the `ForgejoRunner` scheduled task in Windows.
+for subsequent boots and deployments. The launcher (`run.ps1`) is a supervisor
+that never gives up: while the file is empty or incomplete it waits and polls the
+share every 30 seconds, and it restarts the runner 15 seconds after it exits.
+Credentials take effect within about a minute of saving the file, with no VM or
+container restart: the launcher restarts the runner when the file's contents
+change (a running job is interrupted). It combines this connection block with the
+managed runner configuration inside the VM. Confirm `cloud-windows` appears online
+in Forgejo. The launcher's own log is `C:\ForgejoRunner\run.log`; it never
+records connection values.
 
 The `ForgejoRunner` scheduled task runs at boot as SYSTEM. Jobs execute inside
 the Windows VM with those privileges: use this runner for trusted repositories.
@@ -79,8 +83,11 @@ The cache server is initially disabled. Existing Linux runners on Vincent are
 unaffected.
 
 `just cloud` updates the shared provisioning files and uses Docker's build cache.
-Restart the `ForgejoRunner` scheduled task inside Windows, when no job is running,
-to load a rebuilt executable or updated configuration. It does not reinstall the OS.
+A new `run.ps1` is copied into the VM by the running launcher and applies the next
+time the `ForgejoRunner` task starts (a reboot, or restart the task inside Windows).
+Restart the task, when no job is running, to load a rebuilt executable or updated
+`config.yml`; a changed `connection.yml` needs no restart. It does not reinstall the OS.
+Changes to `bootstrap.ps1` only apply on a fresh Windows install.
 
 Validation after installation: confirm the runner appears online, run a workflow
 with `runs-on: windows-latest` that checks out its repository and executes `pwsh`,
