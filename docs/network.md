@@ -216,8 +216,7 @@ Direct backend connections use the backend's own IP address and service port.
 
 ## Terra network connection
 
-Terra uses a USB `rtw88_8822bu` Wi-Fi adapter. Its wired interface is `enp4s0`.
-The `wifi-watchdog.timer` reloads the driver and reconnects after three minutes without gateway connectivity.
+Terra connects over its wired interface, `enp4s0` (`192.168.1.111`). Its USB `rtw88_8822bu` Wi-Fi adapter is no longer used, and the Wi-Fi watchdog that reloaded its driver is removed.
 
 ## Traffic paths and Suricata visibility
 
