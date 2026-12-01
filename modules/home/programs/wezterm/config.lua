@@ -15,9 +15,9 @@ local function font_with_fallback(name, params)
   return wezterm.font_with_fallback(names, params)
 end
 
-local term_font = "FiraMono Nerd Font"
+local term_font = "FiraCode Nerd Font"
 if wezterm.target_triple == 'x86_64-pc-windows-msvc' or wezterm.target_triple == 'aarch64-apple-darwin' then
-  term_font = "FiraMono Nerd Font Mono"
+  term_font = "FiraCode Nerd Font Mono"
 end
 
 config.font_size = 14
@@ -45,10 +45,11 @@ config.window_background_opacity = 0.97
 
 -- keybinds.lua
 if wezterm.target_triple == 'x86_64-pc-windows-msvc' or wezterm.target_triple == 'aarch64-apple-darwin' then
+  local tab_mod = wezterm.target_triple:find('windows', 1, true) and 'CTRL' or 'CMD'
   config.keys = {
     -- Terminal-level operations
-    { key = 't', mods = 'CMD', action = act.SpawnTab('CurrentPaneDomain') },
-    { key = 'w', mods = 'CMD', action = act.CloseCurrentTab { confirm = true } },
+    { key = 't', mods = tab_mod, action = act.SpawnTab('CurrentPaneDomain') },
+    { key = 'w', mods = tab_mod, action = act.CloseCurrentTab { confirm = true } },
     { key = 'Enter', mods = 'CMD', action = act.ToggleFullScreen },
     
     -- Tab navigation
@@ -56,7 +57,6 @@ if wezterm.target_triple == 'x86_64-pc-windows-msvc' or wezterm.target_triple ==
     { key = '}', mods = 'CMD|SHIFT', action = act.ActivateTabRelative(1) },
     
     -- Don't bind Cmd+1-9 (let Aerospace handle workspace switching)
-    -- Don't bind Ctrl+t (let Zellij handle multiplexing)
     
     -- Keep some useful terminal shortcuts that don't conflict
     { key = 'k', mods = 'CMD', action = act.ClearScrollback('ScrollbackAndViewport') },
@@ -74,7 +74,6 @@ else
     { key = '}', mods = 'CTRL|SHIFT', action = act.ActivateTabRelative(1) },
     
     -- Don't bind Cmd+1-9 (let Aerospace handle workspace switching)
-    -- Don't bind Ctrl+t (let Zellij handle multiplexing)
     
     -- Keep some useful terminal shortcuts that don't conflict
     { key = 'k', mods = 'CTRL', action = act.ClearScrollback('ScrollbackAndViewport') },
