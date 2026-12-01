@@ -101,8 +101,6 @@ if (Test-Path (Join-Path $yukiDir 'yuki.lua')) {
 ##################################
 # Install Powershell configuration
 ##################################
-# install Oh-My-Posh
-scoop install https://github.com/JanDeDobbeleer/oh-my-posh/releases/latest/download/oh-my-posh.json
 
 # Powershell config
 # reference: https://github.com/ChrisTitusTech/powershell-profile
