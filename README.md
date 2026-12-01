@@ -80,16 +80,15 @@ nix run home-manager/master -- switch --flake .#server --impure
 ```
 
 ### Windows
-On a fresh PC, `winget` is available but PowerShell 7 and the Visual C++ runtime that yuki needs (`vcruntime140.dll`) are not. From Windows PowerShell:
+From Windows PowerShell, install PowerShell 7:
 ```powershell
 winget install --id Microsoft.PowerShell --source winget
-winget install --id Microsoft.VCRedist.2015+.x64 --source winget
 ```
-Then open a new `pwsh` window and run the installer. It works standalone, with no checkout needed:
+Then open a new `pwsh` window and run the installer from the forge:
 ```powershell
 irm https://forge.solivan.dev/nightconcept/dotfiles/raw/branch/main/windows/install-windows.ps1 | iex
 ```
-It installs Git (the two winget installs above are repeated harmlessly), clones this repo to `~\git\dotfiles`, installs Scoop and yuki, and runs `yuki` against `windows/yuki.lua`.
+It installs the rest (Git, the VC++ runtime, Scoop, yuki), clones this repo to `~\git\dotfiles`, and runs `yuki`.
 
 ### Debian
 ```bash
