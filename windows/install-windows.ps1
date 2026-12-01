@@ -89,10 +89,10 @@ if (Test-Path (Join-Path $yukiDir 'yuki.lua')) {
 # Manually edited scripts
 #######
 
-# install contexts (interactive)
-Invoke-Item "$HOME/scoop/apps/vscode/current/install-context.reg" -Confirm
-Invoke-Item "$HOME/scoop/apps/vscode/current/install-associations.reg" -Confirm
-Invoke-Item "$HOME/scoop/apps/7zip/current/install-context.reg" -Confirm
+# install contexts (interactive) - SKIPPED: the .reg files were not found and may have been removed
+#Invoke-Item "$HOME/scoop/apps/vscode/current/install-context.reg" -Confirm
+#Invoke-Item "$HOME/scoop/apps/vscode/current/install-associations.reg" -Confirm
+#Invoke-Item "$HOME/scoop/apps/7zip/current/install-context.reg" -Confirm
 
 #########################
 # Install non-Scoop tools
