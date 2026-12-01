@@ -87,10 +87,10 @@ Recent Traefik logs included Docker gateway addresses instead of public client a
 Cloudflare Tunnel client attribution needs validation before relying on CrowdSec for those requests.
 Do not enable unrestricted trust of forwarded headers to resolve this.
 
-Deploy the full Rinoa host from its repository checkout:
+Deploy the full Rinoa host:
 
 ```sh
-sudo nixos-rebuild switch --flake 'path:.#rinoa'
+flake-rebuild rinoa
 ```
 
 Check CrowdSec acquisition and bouncer registration:
@@ -168,7 +168,7 @@ Traefik serves `https://linkwarden.local.solivan.dev` to LAN and Tailscale clien
 No container publishes a host port. Add this Pi-hole DNS record before deployment:
 `linkwarden.local.solivan.dev` → `192.168.1.110`.
 
-Deploy from Rinoa's checkout with `sudo nixos-rebuild switch --flake 'path:.#rinoa'`.
+Deploy with `flake-rebuild rinoa`.
 Open the URL and register your account. Registration is enabled for trusted clients.
 
 State lives under `/var/lib/docker-containers/linkwarden/`:

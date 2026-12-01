@@ -23,10 +23,13 @@ This repo is the mechanism: machine config and how it works. Intent (where data 
 ## Common Commands
 
 ### Rebuild & Deployment Commands
-- **NixOS**: `nixos-rebuild switch --flake .#<hostname>`
-- **Darwin**: `sudo darwin-rebuild switch --flake .#<hostname>`
-- **Home Manager**: `home-manager switch --flake '.#<profile_or_hostname>'`
-- **Linux (pyinfra + home-manager)**: `flake-rebuild <hostname>` — auto-detects local vs remote; use `just <hostname>` to invoke pyinfra directly
+- **Every host: `flake-rebuild <hostname>`.** This is how Danny rebuilds, and what to tell him to run. It is a fish function (`modules/home/programs/shell/fish.nix`) that finds the host's config type and runs locally or over SSH:
+  - pyinfra host (`hosts/linux/<host>/main.py`): `pyinfra @local` or `pyinfra <user>@<host>`.
+  - NixOS: `sudo nixos-rebuild switch`, or for another host `nixos-rebuild switch --target-host --build-host <host> --use-remote-sudo` (it builds on the target).
+  - Darwin (local only): `sudo darwin-rebuild switch`. Home Manager: `home-manager switch --impure`.
+- It rebuilds from the current flake lock. It does not run `nix flake update`; update inputs only when asked.
+- A switch restarts changed units that are running and starts new ones. It does not start an existing unit that is dead (for example one stopped by a failed dependency): start that with `sudo systemctl start <unit>` after the switch.
+- The commands it wraps, for reference or when the fish function is not available: `nixos-rebuild switch --flake .#<hostname>`, `sudo darwin-rebuild switch --flake .#<hostname>`, `home-manager switch --flake '.#<profile_or_hostname>'`, and `just <hostname>` (pyinfra directly).
 - Use `just <hostname>` only to deploy the full named host. Never add or use one-off deployment entrypoints.
 
 ### Windows (yuki)

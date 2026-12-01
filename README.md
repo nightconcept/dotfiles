@@ -57,6 +57,12 @@ wget -qO- https://forge.solivan.dev/nightconcept/dotfiles/raw/branch/main/bootst
 
 For fresh NixOS server installations, see the [Server Setup Runbook](docs/server-setup-runbook.md) which covers pre-bootstrap steps like enabling SSH and setting up networking.
 
+## Rebuilding a host
+
+The usual way, for any host, from any machine: `flake-rebuild <hostname>` (a fish function from
+`modules/home/programs/shell/fish.nix`). It finds the host's config type and deploys locally or over
+SSH; see AGENTS.md. The commands below are what it wraps.
+
 ## Manual Usage
 
 ### NixOS
