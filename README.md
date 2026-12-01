@@ -79,6 +79,14 @@ nix run home-manager/master -- switch --flake .#desktop --impure
 nix run home-manager/master -- switch --flake .#server --impure
 ```
 
+### Windows
+On a fresh PC, `winget` is available but PowerShell 7 and the Visual C++ runtime that yuki needs (`vcruntime140.dll`) are not. From Windows PowerShell:
+```powershell
+winget install --id Microsoft.PowerShell --source winget
+winget install --id Microsoft.VCRedist.2015+.x64 --source winget
+```
+Then open a new `pwsh` window and run `windows\install-windows.ps1`. It installs Scoop and yuki, then runs `yuki` against `windows/yuki.lua`. The script repeats the two winget installs, so it is safe to run directly.
+
 ### Debian
 ```bash
 sudo bash ./scripts/barrett-setup.sh

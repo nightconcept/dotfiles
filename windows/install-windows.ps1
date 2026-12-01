@@ -20,6 +20,18 @@ else {
     Write-Verbose "Setting execution policy to RemoteSigned for the current user..." -Verbose
     Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
 }
+###############################################
+# Install prerequisites with winget (idempotent)
+###############################################
+# PowerShell 7 is usually missing on a fresh Windows install.
+if (-not (Get-Command -Name 'pwsh' -ErrorAction SilentlyContinue)) {
+    Write-Verbose "Installing PowerShell 7..." -Verbose
+    winget install --id Microsoft.PowerShell --source winget --accept-package-agreements --accept-source-agreements
+}
+# yuki needs the Visual C++ 2015-2022 runtime (vcruntime140.dll). Install it before yuki.
+Write-Verbose "Installing Visual C++ Redistributable (vcruntime140)..." -Verbose
+winget install --id Microsoft.VCRedist.2015+.x64 --source winget --accept-package-agreements --accept-source-agreements
+
 ###############
 # Install Scoop
 ###############
@@ -70,9 +82,6 @@ if (Test-Path "$currentDir\yuki.lua") {
 Invoke-Item "$HOME/scoop/apps/vscode/current/install-context.reg" -Confirm
 Invoke-Item "$HOME/scoop/apps/vscode/current/install-associations.reg" -Confirm
 Invoke-Item "$HOME/scoop/apps/7zip/current/install-context.reg" -Confirm
-
-# install PowerShell7
-winget install --id Microsoft.Powershell --source winget
 
 #########################
 # Install non-Scoop tools
