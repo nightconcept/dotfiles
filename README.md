@@ -85,7 +85,11 @@ On a fresh PC, `winget` is available but PowerShell 7 and the Visual C++ runtime
 winget install --id Microsoft.PowerShell --source winget
 winget install --id Microsoft.VCRedist.2015+.x64 --source winget
 ```
-Then open a new `pwsh` window and run `windows\install-windows.ps1`. It installs Scoop and yuki, then runs `yuki` against `windows/yuki.lua`. The script repeats the two winget installs, so it is safe to run directly.
+Then open a new `pwsh` window and run the installer. It works standalone, with no checkout needed:
+```powershell
+irm https://forge.solivan.dev/nightconcept/dotfiles/raw/branch/main/windows/install-windows.ps1 | iex
+```
+It installs Git (the two winget installs above are repeated harmlessly), clones this repo to `~\git\dotfiles`, installs Scoop and yuki, and runs `yuki` against `windows/yuki.lua`.
 
 ### Debian
 ```bash

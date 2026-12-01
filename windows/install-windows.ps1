@@ -1,12 +1,3 @@
-##################
-# Helper functions
-##################
-function Get-ScriptDirectory
-{
-  $Invocation = (Get-Variable MyInvocation -Scope 1).Value
-  Split-Path $Invocation.MyCommand.Path
-}
-
 ##################################################
 # Configure permissions for the rest of the script
 ##################################################
@@ -28,9 +19,31 @@ if (-not (Get-Command -Name 'pwsh' -ErrorAction SilentlyContinue)) {
     Write-Verbose "Installing PowerShell 7..." -Verbose
     winget install --id Microsoft.PowerShell --source winget --accept-package-agreements --accept-source-agreements
 }
+# Git is needed to fetch this repo (yuki.lua lives in it).
+if (-not (Get-Command -Name 'git' -ErrorAction SilentlyContinue)) {
+    Write-Verbose "Installing Git..." -Verbose
+    winget install --id Git.Git --source winget --accept-package-agreements --accept-source-agreements
+}
 # yuki needs the Visual C++ 2015-2022 runtime (vcruntime140.dll). Install it before yuki.
 Write-Verbose "Installing Visual C++ Redistributable (vcruntime140)..." -Verbose
 winget install --id Microsoft.VCRedist.2015+.x64 --source winget --accept-package-agreements --accept-source-agreements
+
+# Pick up PATH changes from the installers in this session.
+$env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Environment]::GetEnvironmentVariable('Path','User')
+
+#################################
+# Fetch the dotfiles repo with git
+#################################
+$dotfilesDir = Join-Path $HOME 'git\dotfiles'
+if (Test-Path (Join-Path $dotfilesDir '.git')) {
+    Write-Verbose "Updating $dotfilesDir..." -Verbose
+    git -C $dotfilesDir pull --ff-only
+}
+else {
+    New-Item -ItemType Directory -Path (Split-Path $dotfilesDir) -Force | Out-Null
+    Write-Verbose "Cloning dotfiles to $dotfilesDir..." -Verbose
+    git clone https://forge.solivan.dev/nightconcept/dotfiles $dotfilesDir
+}
 
 ###############
 # Install Scoop
@@ -61,16 +74,14 @@ if (-not (Get-Command -Name 'yuki' -ErrorAction SilentlyContinue)) {
 # Install Scoop managed applications
 ####################################
 
-# Run yuki from the current directory
-# Assuming the script is being run from the windows/ directory
-# If not, it will try to find it
-$currentDir = Get-ScriptDirectory
-if (Test-Path "$currentDir\yuki.lua") {
-    Push-Location $currentDir
+# Run yuki from the cloned repo's windows/ directory
+$yukiDir = Join-Path $dotfilesDir 'windows'
+if (Test-Path (Join-Path $yukiDir 'yuki.lua')) {
+    Push-Location $yukiDir
     yuki
     Pop-Location
 } else {
-    Write-Warning "Could not find yuki.lua in $currentDir. Please run yuki manually."
+    Write-Warning "Could not find yuki.lua in $yukiDir. Please run yuki manually."
 }
 
 #######
@@ -86,12 +97,6 @@ Invoke-Item "$HOME/scoop/apps/7zip/current/install-context.reg" -Confirm
 #########################
 # Install non-Scoop tools
 #########################
-
-# install pyenv-win
-Invoke-WebRequest -UseBasicParsing -Uri "https://raw.githubusercontent.com/pyenv-win/pyenv-win/master/pyenv-win/install-pyenv-win.ps1" -OutFile "./install-pyenv-win.ps1"; &"./install-pyenv-win.ps1"
-$pyenv_cmd = "$HOME/.pyenv/pyenv-win/bin/pyenv" 
-$pyenv_args = @("install", "3.11.5")
-& $pyenv_cmd $pyenv_args
 
 ##################################
 # Install Powershell configuration
