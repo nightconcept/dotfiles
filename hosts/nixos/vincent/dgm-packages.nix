@@ -4,15 +4,20 @@
 # Integrity comes from DGM's manifests (SHA-256 per file), not from the transport.
 # /staging/ serves /srv/dgm-staging, which danny writes over SSH (rsync), so the DGL team can
 # stage test packages and server setups without a rebuild. It is never Titan.
-# /mnt/titan-games-rw is a second, read-write mount of the same share for danny only, used for DGM
-# package conversions; nginx serves only the read-only one.
+# /mnt/titan-rw/Games is a second, read-write mount of the same share for danny only, used for DGM
+# package conversions; nginx serves only the read-only one. It sits one level down so DGM sees a
+# Titan root (/mnt/titan-rw) holding a real Games folder: DGM refuses a symlinked or "." layout.
 {config, ...}: let
   root = "/mnt/titan-games";
-  rw = "/mnt/titan-games-rw";
+  rwRoot = "/mnt/titan-rw";
+  rw = "${rwRoot}/Games";
   staging = "/srv/dgm-staging";
   port = 8088;
 in {
-  systemd.tmpfiles.rules = ["d ${staging} 0755 danny users -"];
+  systemd.tmpfiles.rules = [
+    "d ${staging} 0755 danny users -"
+    "d ${rwRoot} 0755 root root -"
+  ];
 
   systemd.mounts = [
     {
