@@ -80,7 +80,6 @@ yuki.packages {
     { name = "zoom", bucket = "extras" },
     { name = "zotero", bucket = "extras" },
     { name = "k-lite-codec-pack-full-np", bucket = "nonportable" },
-    { name = "freefilesync", bucket = "anderlli0053_DEV-tools" },
     { name = "FiraCode-NF", bucket = "nerd-fonts" },
     { name = "FiraCode-NF-Mono", bucket = "nerd-fonts" },
     { name = "FiraCode-NF-Propo", bucket = "nerd-fonts" },
