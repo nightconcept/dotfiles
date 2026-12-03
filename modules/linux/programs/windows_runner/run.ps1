@@ -39,18 +39,23 @@ function Get-TextHash([string]$text) {
 }
 
 function Install-BuildTools {
-    if (Test-Path "$runnerDirectory\tools.done") { return }
+    # tools.done records the package list; changing the list reinstalls on existing VMs.
+    # unzip: jdx/mise-action extracts mise with it.
+    $packages = @('git', 'powershell-core', 'nodejs-lts', 'unzip')
+    $wanted = $packages -join ' '
+    $marker = "$runnerDirectory\tools.done"
+    if ((Test-Path $marker) -and ((Get-Content $marker -Raw) -as [string]).Trim() -eq $wanted) { return }
     if (-not (Get-Command choco.exe -ErrorAction SilentlyContinue)) {
         [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
         $installer = Invoke-WebRequest -UseBasicParsing 'https://community.chocolatey.org/install.ps1'
         Invoke-Expression $installer.Content
     }
     $env:Path = [Environment]::GetEnvironmentVariable('Path', 'Machine')
-    & choco.exe install git powershell-core nodejs-lts --yes --no-progress --limit-output
+    & choco.exe install @packages --yes --no-progress --limit-output
     if ($LASTEXITCODE -notin @(0, 1641, 3010)) { throw 'Build tool installation failed' }
     $env:Path = [Environment]::GetEnvironmentVariable('Path', 'Machine')
     & git.exe config --system core.longpaths true
-    New-Item -ItemType File -Path "$runnerDirectory\tools.done" -Force | Out-Null
+    Set-Content -Path $marker -Value $wanted
 }
 
 $runner = $null

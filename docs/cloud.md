@@ -72,8 +72,9 @@ mounted into Windows. Web console and RDP ports bind only to localhost.
 ## Workflows and updates
 
 The runner advertises `windows-latest`, `windows-2025`, `self-hosted`, `windows`,
-and `x64`, all using the host executor. Git, PowerShell 7, and Node.js LTS are
-installed through Chocolatey. Visual Studio, Windows SDKs, .NET SDKs, and other
+and `x64`, all using the host executor. Git, PowerShell 7, Node.js LTS, and unzip
+(which `jdx/mise-action` needs) are installed through Chocolatey from the list in
+`run.ps1`; changing that list reinstalls at the next task start. Visual Studio, Windows SDKs, .NET SDKs, and other
 project-specific tools must be added when required by a workflow. This is not
 the complete GitHub-hosted Windows tool image.
 
