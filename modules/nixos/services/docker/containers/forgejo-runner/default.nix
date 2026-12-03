@@ -9,6 +9,10 @@
   cfg = config.modules.nixos.docker.containers.forgejo-runner;
   containerName = "forgejo-runners";
   containerPath = "/var/lib/docker-containers/${containerName}";
+  # One cache server shared by every runner replica, so a job gets the cache
+  # whichever runner picks it up (each runner's built-in server only saw its
+  # own jobs). The runners' cache proxies reach it over runner-network.
+  cachePort = 4001;
 in {
   options.modules.nixos.docker.containers.forgejo-runner = {
     enable = lib.mkEnableOption "Forgejo Actions runners";
@@ -100,7 +104,8 @@ in {
           dir: ""
           host: ""
           port: 0
-          external_server: ""
+          external_server: "http://forgejo-cache:${toString cachePort}/"
+          secret_url: "file:/data/cache-secret"
 
         container:
           network: ""
@@ -118,6 +123,11 @@ in {
         host:
           workdir_parent: ""
         EOF
+
+        # Shared secret between the runners' cache proxies and the cache server
+        if [ ! -s ${containerPath}/cache-secret ]; then
+          (umask 077; ${pkgs.openssl}/bin/openssl rand -hex 32 > ${containerPath}/cache-secret)
+        fi
 
         # Generate docker-compose.yml
         cat > ${containerPath}/docker-compose.yml <<'EOF'
@@ -143,6 +153,21 @@ in {
             networks:
               - runner-network
 
+          forgejo-cache:
+            image: ${cfg.image}
+            container_name: forgejo-cache
+            restart: unless-stopped
+            labels:
+              com.centurylinklabs.watchtower.enable: "true"
+            user: "0:0"
+            volumes:
+              - forgejo-cache-data:/cache
+              - ${containerPath}/config/config.yml:/data/config.yml:ro
+              - ${containerPath}/cache-secret:/data/cache-secret:ro
+            command: ['forgejo-runner', 'cache-server', '--config', '/data/config.yml', '--dir', '/cache', '--host', '0.0.0.0', '--port', '${toString cachePort}']
+            networks:
+              - runner-network
+
         ${lib.concatStringsSep "\n" (lib.genList (i: let
             runnerNum = i + 1;
           in ''
@@ -154,6 +179,7 @@ in {
                   com.centurylinklabs.watchtower.enable: "true"
                 depends_on:
                   - docker-in-docker
+                  - forgejo-cache
                 environment:
                   DOCKER_HOST: 'tcp://docker-in-docker:2375'
                   FORGEJO_INSTANCE_URL: '${cfg.instanceUrl}'
@@ -165,6 +191,7 @@ in {
                 volumes:
                   - forgejo-runner-data-${toString runnerNum}:/data
                   - ${containerPath}/config/config.yml:/data/config.yml:ro
+                  - ${containerPath}/cache-secret:/data/cache-secret:ro
                 networks:
                   - runner-network
                 user: "0:0"
@@ -188,6 +215,7 @@ in {
 
         volumes:
           forgejo-dind-data:
+          forgejo-cache-data:
         ${lib.concatStringsSep "\n" (lib.genList (i: "  forgejo-runner-data-${toString (i + 1)}:") cfg.replicas)}
 
         networks:

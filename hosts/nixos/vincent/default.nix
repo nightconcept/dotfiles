@@ -117,6 +117,7 @@ in {
     listenAddress = "192.168.1.185";
     expectedContainers = [
       "forgejo-dind"
+      "forgejo-cache"
       "forgejo-runner-1"
       "forgejo-runner-2"
       "forgejo-runner-3"
