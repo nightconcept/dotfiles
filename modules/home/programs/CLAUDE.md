@@ -14,5 +14,8 @@ GUI terminal emulators (Ghostty, WezTerm) use `configOnly` mode on non-NixOS sys
 - Arch: `yay -S ghostty`
 - Debian/Ubuntu: download from mkasberg/ghostty-ubuntu releases
 
+### Ghostty shared config
+`ghostty/common.ghostty` is shared with Windows (`windows/ghostty/config.ghostty`) and is included via `config-file`. Put cross-platform settings there and keep platform-specific keys in `default.nix`. See `docs/terminal.md`.
+
 ### Why not nixGL?
 Avoids nixGL complexity and OpenGL library conflicts with system graphics drivers.

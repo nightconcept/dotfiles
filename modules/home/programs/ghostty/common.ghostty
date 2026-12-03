@@ -1,0 +1,44 @@
+# Ghostty settings shared by every platform.
+#
+# Nix (macOS/Linux) includes this file from programs.ghostty in default.nix.
+# Windows includes it from windows/ghostty/config.ghostty.
+#
+# Ghostty loads config-file includes after the including file, so values here
+# override the including file. Keep platform-specific keys (shell-integration,
+# keybind, macos-*, gtk-*) out of this file and set them per platform instead.
+
+# Font Configuration - matching wezterm
+font-family = FiraCode Nerd Font Propo
+font-size = 14
+# Performance
+font-feature = -calt
+font-feature = -liga
+
+# Theme - Tokyo Night to match wezterm
+theme = TokyoNight
+background-opacity = 0.97
+
+# General Settings
+scrollback-limit = 7000
+confirm-close-surface = false
+auto-update = off
+
+# URL/Link handling (cmd+click on macOS, ctrl+click elsewhere)
+link-url = true
+
+# Window
+window-decoration = true
+window-padding-x = 4
+window-padding-y = 4
+
+# Mouse Configuration
+mouse-hide-while-typing = true
+
+# Shell Integration (the shell itself is set per platform)
+# Available features: cursor, sudo, title, ssh-env, ssh-terminfo
+shell-integration-features = cursor,sudo,title,ssh-env,ssh-terminfo
+
+# Clipboard
+clipboard-read = allow
+clipboard-write = allow
+clipboard-trim-trailing-spaces = true

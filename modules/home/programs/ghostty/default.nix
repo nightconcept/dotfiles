@@ -30,53 +30,22 @@ in {
         ''
       );
 
+      # Settings shared with Windows live in common.ghostty, a plain Ghostty
+      # config that windows/ghostty/config.ghostty also includes. Ghostty loads
+      # config-file includes after this file, so only platform-specific keys
+      # belong here.
       settings = {
-        # Font Configuration - matching wezterm
-        font-family = "FiraCode Nerd Font Propo";
-        font-size = 14;
-
-        # Theme - Tokyo Night to match wezterm
-        theme = "TokyoNight";
-        background-opacity = 0.97;
-
-        # General Settings
-        scrollback-limit = 7000;
-        confirm-close-surface = false;
-        auto-update = "off";
-
-        # URL/Link handling (cmd+click on macOS, ctrl+click on Linux is built-in)
-        link-url = true;
+        config-file = "${./common.ghostty}";
 
         # Tab Bar - disable macOS native tabs to work with tiling window managers
-        window-decoration = true;
         gtk-tabs-location = "top";
 
         # macOS-specific: Disable native tabs to prevent window manager conflicts
         macos-non-native-fullscreen = true;
         macos-titlebar-style = "tabs";
 
-        # Mouse Configuration
-        mouse-hide-while-typing = true;
-
         # Shell Integration - explicitly set to fish
         shell-integration = "fish";
-        # Available features: cursor, sudo, title, ssh-env, ssh-terminfo
-        shell-integration-features = "cursor,sudo,title,ssh-env,ssh-terminfo";
-
-        # Clipboard
-        clipboard-read = "allow";
-        clipboard-write = "allow";
-        clipboard-trim-trailing-spaces = true;
-
-        # Window Settings
-        window-padding-x = 4;
-        window-padding-y = 4;
-
-        # Performance
-        font-feature = [
-          "-calt"
-          "-liga"
-        ];
 
         # Platform-specific keybindings
         keybind =

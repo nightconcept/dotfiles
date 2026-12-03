@@ -20,6 +20,26 @@ Terminal emulators (Ghostty, WezTerm) use `configOnly` mode on non-NixOS systems
 - Uses `configOnly` mode
 - Installed via Homebrew (managed in `modules/darwin/homebrew/`)
 
+**Windows:**
+- [shiweis/ghostty-windows](https://github.com/shiweis/ghostty-windows), packaged as
+  `ghostty-windows` in the snowfort fort and declared in `windows/yuki/packages/snowfort.lua`
+
+### Ghostty Configuration
+
+Shared settings live in `modules/home/programs/ghostty/common.ghostty`, a plain
+Ghostty config file. Platform-specific keys stay out of it:
+
+- **macOS/Linux**: `modules/home/programs/ghostty/default.nix` includes the common
+  file with `config-file` and adds shell integration (fish), keybinds, and macOS/GTK keys.
+- **Windows**: `windows/ghostty/config.ghostty` holds the Windows keys and includes the
+  common file by relative path. `install-windows.ps1` writes
+  `%LOCALAPPDATA%\ghostty\config.ghostty` as a single `config-file` line pointing at
+  the repo copy, so repo edits apply on reload (**Ctrl+Shift+R**).
+
+Ghostty loads `config-file` includes after the including file, so a key set in
+`common.ghostty` overrides the same key set per platform. To make a key differ
+by platform, remove it from the common file.
+
 ### WezTerm Installation
 
 Same pattern as Ghostty:
