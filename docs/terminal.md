@@ -31,10 +31,12 @@ Ghostty config file. Platform-specific keys stay out of it:
 
 - **macOS/Linux**: `modules/home/programs/ghostty/default.nix` includes the common
   file with `config-file` and adds shell integration (fish), keybinds, and macOS/GTK keys.
-- **Windows**: `windows/ghostty/config.ghostty` holds the Windows keys and includes the
-  common file by relative path. `install-windows.ps1` writes
-  `%LOCALAPPDATA%\ghostty\config.ghostty` as a single `config-file` line pointing at
-  the repo copy, so repo edits apply on reload (**Ctrl+Shift+R**).
+- **Windows**: the Windows keys are declared as `settings` on `ghostty-windows` in
+  `windows/yuki/packages/snowfort.lua`. `yuki rebuild` renders them into
+  `%LOCALAPPDATA%\ghostty\config.ghostty` (the package's snowfort config slot), with a
+  `config-file` line pointing at the repo's `common.ghostty`. Changing the Windows keys
+  takes a `yuki rebuild`. Edits to `common.ghostty` apply on reload (**Ctrl+Shift+R**).
+  Requires a yuki build with config file support (PRD §5.8).
 
 Ghostty loads `config-file` includes after the including file, so a key set in
 `common.ghostty` overrides the same key set per platform. To make a key differ

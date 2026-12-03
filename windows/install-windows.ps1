@@ -220,21 +220,6 @@ catch {
     Write-Warning "Error during cleanup: $($_.Exception.Message)"
 }
 
-#############################
-# Install Ghostty configuration
-#############################
-# Point Ghostty at the repo's config so edits apply on reload without recopying.
-$ghosttyConfigDir = Join-Path $env:LOCALAPPDATA 'ghostty'
-$ghosttyConfig = Join-Path $ghosttyConfigDir 'config.ghostty'
-$ghosttyStub = "config-file = $(Join-Path $yukiDir 'ghostty\config.ghostty')`r`n"
-New-Item -ItemType Directory -Path $ghosttyConfigDir -Force -ErrorAction Stop | Out-Null
-if ((Test-Path -LiteralPath $ghosttyConfig -PathType Leaf) -and ([System.IO.File]::ReadAllText($ghosttyConfig) -ne $ghosttyStub)) {
-    $ghosttyBackup = "$ghosttyConfig.$([guid]::NewGuid()).bak"
-    Copy-Item -LiteralPath $ghosttyConfig -Destination $ghosttyBackup -ErrorAction Stop
-    Write-Host "Saved previous Ghostty config to $ghosttyBackup."
-}
-[System.IO.File]::WriteAllText($ghosttyConfig, $ghosttyStub, (New-Object System.Text.UTF8Encoding($false)))
-
 ##############
 # Run winutils
 ##############
