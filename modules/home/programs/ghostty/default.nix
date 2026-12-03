@@ -31,7 +31,7 @@ in {
       );
 
       # Settings shared with Windows live in common.ghostty, a plain Ghostty
-      # config that windows/ghostty/config.ghostty also includes. Ghostty loads
+      # config that the yuki-rendered Windows config also includes. Ghostty loads
       # config-file includes after this file, so only platform-specific keys
       # belong here.
       settings = {
