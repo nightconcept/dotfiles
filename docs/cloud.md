@@ -30,10 +30,11 @@ Windows needs an appropriate license for ongoing use.
 
 ## Registration
 
-Open <https://forge.solivan.dev/user/settings/actions/runners> for a runner scoped
-to your own repositories. Choose **Create new runner**, name it `cloud-windows`,
-and copy its UUID and token. For organization or instance scope, use the respective
-organization settings or administrator Actions runner page instead.
+The runner serves the whole instance. Register it from the administrator page,
+<https://forge.solivan.dev/admin/actions/runners>, not from a repository's or a
+user's settings: a runner registered there only takes that repository's or
+user's jobs, and every other repository's Windows jobs wait forever. Choose
+**Create new runner**, name it `cloud-windows`, and copy its UUID and token.
 
 After the first deployment creates the provisioning directory, edit:
 
