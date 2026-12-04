@@ -27,6 +27,11 @@ The Hermes pin selects the release; its PM lock selects Python and tools.
 Environment variables no longer override llama.cpp or llama-swap source versions.
 
 `modules/linux/ai/catalog.py` records model IDs, files, serving arguments, and the default model.
+The default model is `qwen4-35b-a3b` (Qwen4-35B-A3B UD-Q4_K_XL); Qwen3.8 Flash Next IQ2_XS stays as the fallback.
+Strata builds one engine per geometry, because the geometry is fixed at build time:
+`build-hip` (flash_next) and `build-hip-q4lite` (q4_lite), both under `~/git/Strata`.
+Each model has its own config, written by the module, and the shared serve venv is `terminal/.venv`.
+The module does not build packs or MTP layers; their paths are checked and a missing one stops the deploy.
 Strata model shards retain their repository revision and SHA-256 hashes.
 The existing GGUF downloads retain their filename-based installation behavior.
 The module does not delete existing model data during a deploy.

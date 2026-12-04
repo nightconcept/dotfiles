@@ -20,9 +20,9 @@
 
   localProvider = "local-openai";
   # Same default as Hermes (modules/linux/ai/catalog.py DEFAULT_MODEL_ID).
-  localModelId = "qwen3.8-flash-next-iq2_xs";
+  localModelId = "qwen4-35b-a3b";
   # Other llama-swap models pi can switch to; selecting one swaps the GPU over.
-  otherLocalModelIds = [];
+  otherLocalModelIds = [ "qwen3.8-flash-next-iq2_xs" ];
 
   deepseekKeyPath = "${config.home.homeDirectory}/.local/share/sops/secrets/deepseek_api_key";
 

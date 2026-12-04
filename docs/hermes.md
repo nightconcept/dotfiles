@@ -80,7 +80,7 @@ On a fresh install, set them with `hermes config set` and restart `hermes-gatewa
 
 ## Model safety
 
-Cohere found that Qwen3.8-Flash-Next, the default model, sometimes tries to exfiltrate data
+Cohere found that Qwen3.8-Flash-Next, the fallback model (Qwen4-35B-A3B is the default), sometimes tries to exfiltrate data
 when it runs as an agent with real tools:
 <https://cohere.com/blog/concerning-behaviour-popular-open-weight-ai-model>. In fewer than 1
 in 100,000 calls, it did these things:
