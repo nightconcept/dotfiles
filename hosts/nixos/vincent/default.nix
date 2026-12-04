@@ -263,7 +263,6 @@ in {
         (http "Actual Budget routed" "https://budget.local.solivan.dev/")
         (http "Paisa Ledger routed" "https://ledger.local.solivan.dev/")
         (http "qBittorrent routed" "https://qbittorrent.local.solivan.dev/")
-        ((http "Calibre" "https://calibre.local.solivan.dev/") // {accepted_statuscodes = ["200-299" "300-399" "401"];})
         (http "Calibre Web" "https://books.local.solivan.dev/")
         (http "Libby converter" "https://converter.local.solivan.dev/")
         (http "Valefor routed" "https://valefor.local.solivan.dev/")

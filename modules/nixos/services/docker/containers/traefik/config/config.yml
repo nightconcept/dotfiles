@@ -97,16 +97,6 @@ http:
       tls: {}
       service: usenet
 
-    calibre:
-      entryPoints:
-        - "https"
-      rule: "Host(`calibre.local.solivan.dev`)"
-      middlewares:
-        - default-headers
-        - https-redirectscheme
-      tls: {}
-      service: calibre
-
     pinchflat:
       entryPoints:
         - "https"
@@ -147,26 +137,6 @@ http:
 #        - https-redirectscheme
 #      tls: {}
 #      service: ai
-
-    lazylibrarian:
-      entryPoints:
-        - "https"
-      rule: "Host(`lazylibrarian.local.solivan.dev`)"
-      middlewares:
-        - default-headers
-        - https-redirectscheme
-      tls: {}
-      service: lazylibrarian
-
-    bank:
-      entryPoints:
-        - "https"
-      rule: "Host(`bank.local.solivan.dev`)"
-      middlewares:
-        - default-headers
-        - https-redirectscheme
-      tls: {}
-      service: bank
 
     status:
       entryPoints:
@@ -283,11 +253,6 @@ http:
           - url: "http://192.168.1.110:80"
         passHostHeader: true
 
-    lazylibrarian:
-      loadBalancer:
-        servers:
-          - url: "http://"
-
     valefor:
       loadBalancer:
         servers:
@@ -325,12 +290,6 @@ http:
         # Use the backend host so SABnzbd's hostname validation accepts the proxy.
         passHostHeader: false
 
-    calibre:
-      loadBalancer:
-        servers:
-          - url: "http://192.168.1.111:8085"
-        passHostHeader: true
-
     pinchflat:
       loadBalancer:
         servers:
@@ -353,12 +312,6 @@ http:
       loadBalancer:
         servers:
           - url: "http://192.168.1.111:8080"
-        passHostHeader: true
-
-    bank:
-      loadBalancer:
-        servers:
-          - url: "http://192.168.1.185:8080"
         passHostHeader: true
 
     status:
