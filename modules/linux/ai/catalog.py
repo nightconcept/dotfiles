@@ -22,10 +22,8 @@ STRATA_DATA_DIR = f"{MODEL_DIR}/Strata-data"
 # EdeaBench v0.1 (2026-10-17): Flash Next IQ2_XS ties the 27B and IQ3_XXS in under half
 # the 27B's time.
 DEFAULT_MODEL_ID = "qwen3.8-flash-next-iq2_xs"
-BENCHMARK_MODEL_IDS = [
-    "qwen3.8-27b",
-    "qwen3-35b-mtp",
-]
+# EdeaBench 2026-12-03: Qwen4-35B-A3B matches the 27B and beats Qwen3.6 MoE, so both were dropped.
+BENCHMARK_MODEL_IDS: list[str] = []
 
 
 MODEL_CATALOG: list[dict[str, Any]] = [
@@ -60,69 +58,6 @@ MODEL_CATALOG: list[dict[str, Any]] = [
                 },
             ],
         },
-    },
-    {
-        "id": "qwen3.8-27b",
-        "repo_id": "unsloth/Qwen3.8-27B-GGUF",
-        "files": ["Qwen3.8-27B-UD-Q5_K_XL.gguf"],
-        "args": [
-            "-m",
-            f"{MODEL_DIR}/Qwen3.8-27B-UD-Q5_K_XL.gguf",
-            "-c",
-            "131072",
-            "-ngl",
-            "all",
-            "-fa",
-            "on",
-            "-ctk",
-            "q8_0",
-            "-ctv",
-            "q8_0",
-            "--jinja",
-            "--spec-type",
-            "draft-mtp,ngram-mod",
-            "--spec-draft-n-max",
-            "2",
-            "-np",
-            "1",
-            "--host",
-            "127.0.0.1",
-            "--port",
-            "${PORT}",
-        ],
-        "aliases": ["Qwen3.8-27B-UD-Q5_K_XL"],
-        "context": 131072,
-    },
-    {
-        "id": "qwen3-35b-mtp",
-        "repo_id": "havenoammo/Qwen3.6-35B-A3B-MTP-GGUF",
-        "files": ["Qwen3.6-35B-A3B-MTP-UD-Q5_K_XL.gguf"],
-        "args": [
-            "-m",
-            f"{MODEL_DIR}/Qwen3.6-35B-A3B-MTP-UD-Q5_K_XL.gguf",
-            "-c",
-            "131072",
-            "-ngl",
-            "all",
-            "-fa",
-            "on",
-            "-ctk",
-            "q8_0",
-            "-ctv",
-            "q8_0",
-            "--no-mmproj",
-            "--jinja",
-            "--spec-type",
-            "draft-mtp",
-            "--spec-draft-n-max",
-            "3",
-            "--host",
-            "127.0.0.1",
-            "--port",
-            "${PORT}",
-        ],
-        "aliases": ["Qwen3.6-35B-A3B-MTP-UD-Q5_K_XL"],
-        "context": 131072,
     },
 ]
 
