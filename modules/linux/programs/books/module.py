@@ -8,10 +8,10 @@ from modules.linux.module import HostModule
 
 
 class BooksModule(HostModule):
-    """Manages Calibre and Calibre-Web using a static Docker Compose file."""
+    """Manages Calibre-Web using a static Docker Compose file."""
 
     def __init__(self):
-        """Initialize the Calibre and Calibre-Web deployment paths."""
+        """Initialize the Calibre-Web deployment paths."""
         self.base_dir = "/opt/books-stack"
         self.local_compose = os.path.join(os.path.dirname(__file__), "docker-compose.yml")
 
@@ -21,7 +21,7 @@ class BooksModule(HostModule):
             name="Prepare Books stack directories",
             commands=[
                 "rm -rf /mnt/terra/data/books",
-                f'mkdir -p "{self.base_dir}/calibre" "{self.base_dir}/calibre-web" && '
+                f'mkdir -p "{self.base_dir}/calibre-web" && '
                 f'chown -R danny:danny "{self.base_dir}"',
             ],
             _sudo=True,
