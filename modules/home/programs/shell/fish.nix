@@ -190,6 +190,11 @@ in {
           body = "";
         };
 
+        sshj = {
+          description = "SSH to a LAN host through rinoa (ProxyJump)";
+          body = "ssh -J rinoa $argv";
+        };
+
         garbage-collect = {
           description = "Free disk space: clean Nix garbage, repo build artifacts, caches, and /tmp";
           body = ''
