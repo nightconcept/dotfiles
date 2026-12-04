@@ -1,8 +1,8 @@
-"""Strata: the engine that serves Qwen4-35B-A3B and Qwen3.8 Flash Next on terra.
+"""Strata: the engine that serves Qwen4-35B-A3B on terra.
 
-Rebuilds what llama-swap's Strata entries need: the pinned Strata checkout, one engine build
-per geometry, the serve venv (terminal/.venv), every model's shards, and each model's server
-config. It never deletes or re-downloads model data. Shards already on the storage disk are
+Rebuilds what llama-swap's Strata entry needs: the pinned Strata checkout, the engine build,
+the serve venv (terminal/.venv), the model's shards, and its server config.
+It never deletes or re-downloads model data. Shards already on the storage disk are
 moved or hard-linked into place, and missing ones are downloaded with resumable aria2 (see
 fetch-shard.sh). Packs and MTP layers are not built here; they must already exist.
 """

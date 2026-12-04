@@ -13,24 +13,25 @@ from modules.linux.ai.catalog import (
 
 
 class CatalogTest(unittest.TestCase):
-    """Qwen4 is the default and Flash Next stays servable."""
+    """Qwen4 is the only model."""
 
-    def test_default_and_fallback_are_served(self):
-        """Both models are in the router config."""
+    def test_only_default_is_served(self):
+        """The router config has exactly one model."""
         config = render_llama_swap_config()
         self.assertEqual(DEFAULT_MODEL_ID, "qwen4-35b-a3b")
         self.assertIn('"qwen4-35b-a3b":', config)
-        self.assertIn('"qwen3.8-flash-next-iq2_xs":', config)
+        self.assertEqual([m["id"] for m in MODEL_CATALOG], [DEFAULT_MODEL_ID])
+        self.assertNotIn("flash-next", config)
         self.assertEqual(MODEL_CATALOG[0]["id"], DEFAULT_MODEL_ID)
 
-    def test_each_model_uses_its_own_geometry_build(self):
+    def test_each_model_uses_its_geometry_build(self):
         """The engine in each config matches the model's geometry."""
         for model in strata_models():
             config = render_strata_config(model)
             geometry = model["strata"]["geometry"]
             self.assertEqual(config["exe"], f"{STRATA_BUILDS[geometry]}/strata")
         builds = {model["strata"]["geometry"] for model in strata_models()}
-        self.assertEqual(builds, {"flash_next", "q4_lite"})
+        self.assertEqual(builds, {"q4_lite"})
 
     def test_qwen4_config_keys(self):
         """The Qwen4 config keeps the tested MTP and arch keys."""
