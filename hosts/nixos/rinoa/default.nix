@@ -65,6 +65,24 @@ in {
     ];
   };
 
+  # Tailnet-only resolver: every *.local.solivan.dev name -> Rinoa's Tailscale IP.
+  # Tailscale split DNS points local.solivan.dev here, so clients on a network that
+  # overlaps 192.168.1.0/24 still reach Rinoa. Pi-hole keeps serving the LAN.
+  services.dnsmasq = {
+    enable = true;
+    resolveLocalQueries = false;
+    settings = {
+      interface = "tailscale0";
+      bind-interfaces = true;
+      no-resolv = true;
+      address = "/local.solivan.dev/100.119.130.39";
+    };
+  };
+  networking.firewall.interfaces.tailscale0 = {
+    allowedUDPPorts = [53];
+    allowedTCPPorts = [53];
+  };
+
   # Enable Docker
   modules.nixos.docker.enable = true;
 

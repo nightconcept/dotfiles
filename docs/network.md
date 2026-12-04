@@ -192,7 +192,7 @@ After deployment:
    For an existing enrollment, restore these settings with `sudo tailscale set --advertise-routes=192.168.1.0/24 --accept-dns=false`.
 3. In the [Tailscale admin console](https://login.tailscale.com/admin/machines), approve Rinoa's `192.168.1.0/24` subnet route.
 4. Review the tailnet access policy. Permit only the users, LAN addresses, and ports that need remote access.
-5. In the DNS settings, add `192.168.1.101` as a restricted nameserver for `local.solivan.dev`.
+5. In the DNS settings, add `100.119.130.39` (Rinoa's Tailscale IP) as a restricted nameserver for `local.solivan.dev`. Rinoa's dnsmasq answers every `*.local.solivan.dev` name with that IP, so clients on a network that overlaps `192.168.1.0/24` still reach Traefik. Pi-hole keeps serving LAN clients.
 6. Permit those clients to reach Pi-hole on UDP and TCP port 53 in the tailnet policy.
 7. On the phone, sign in to hosted Tailscale. Remove the old custom Headscale server selection.
 8. Disable phone Wi-Fi and open a permitted LAN service to verify remote access.
