@@ -18,5 +18,5 @@ Host-specific configs live in `hosts/nixos/<hostname>/` and `hosts/darwin/<hostn
 | Hostname | Description |
 |----------|-------------|
 | `waver` | MacBook Pro M1 |
-| `merlin` | Mac Mini M1 HTPC |
+| `merlin` | Mac Mini M1 HTPC, Forgejo CI runner ([docs](../docs/forgejo-runner-darwin.md)) |
 | `yuna` | Mac Mini M1 (same settings as merlin) |

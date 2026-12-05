@@ -1,0 +1,204 @@
+# Forgejo Actions runner for macOS, with Colima for Linux container jobs.
+#
+# Two launchd user agents:
+#   colima        - Lima VM that serves a Docker socket (lighter than Docker Desktop)
+#   forgejo-runner - runs the jobs; `:host` labels run natively on macOS,
+#                    `:docker://` labels run in containers inside Colima
+#
+# User agents need a logged-in session (use automatic login on a headless Mac).
+# The registration token is NOT managed here: put it in `tokenFile` by hand
+# (see docs/forgejo-runner-darwin.md). Never put it in the repo or in a shell command.
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
+with lib; let
+  cfg = config.modules.darwin.forgejoRunner;
+  user = config.modules.darwin.core.user;
+  home = "/Users/${user}";
+  colimaSocket = "${home}/.colima/default/docker.sock";
+  binPath = makeBinPath [cfg.package cfg.colima.package pkgs.docker-client pkgs.lima pkgs.coreutils pkgs.gnugrep];
+
+  runnerConfig = pkgs.writeText "forgejo-runner-config.yml" ''
+    log:
+      level: info
+
+    runner:
+      file: .runner
+      capacity: ${toString cfg.capacity}
+      timeout: 3h
+      insecure: false
+      fetch_timeout: 5s
+      fetch_interval: 2s
+      labels: []
+
+    cache:
+      enabled: true
+
+    container:
+      network: ""
+      privileged: false
+      options: ""
+      workdir_parent: ""
+      valid_volumes: []
+      docker_host: ""
+      force_pull: false
+
+    host:
+      workdir_parent: ""
+  '';
+
+  runnerScript = pkgs.writeShellScript "forgejo-runner-start" ''
+    set -eu
+    export PATH="${binPath}:$PATH"
+    mkdir -p "${cfg.stateDir}"
+    cd "${cfg.stateDir}"
+
+    if [ ! -s "${cfg.tokenFile}" ] && [ ! -f .runner ]; then
+      echo "forgejo-runner: no token at ${cfg.tokenFile} and not registered yet; retrying later" >&2
+      exit 1
+    fi
+
+    ${optionalString cfg.colima.enable ''
+      # Wait up to 2 minutes for Colima's Docker socket so docker labels work.
+      for _ in $(seq 1 60); do
+        [ -S "${colimaSocket}" ] && break
+        sleep 2
+      done
+      export DOCKER_HOST="unix://${colimaSocket}"
+    ''}
+
+    if [ ! -f .runner ]; then
+      forgejo-runner register --no-interactive \
+        --instance "${cfg.instanceUrl}" \
+        --token "$(cat "${cfg.tokenFile}")" \
+        --name "${cfg.runnerName}" \
+        --labels "${concatStringsSep "," cfg.labels}"
+    fi
+
+    exec forgejo-runner daemon --config "${runnerConfig}"
+  '';
+
+  colimaScript = pkgs.writeShellScript "colima-start" ''
+    set -eu
+    export PATH="${binPath}:$PATH"
+    exec colima start --foreground \
+      --vm-type vz --arch aarch64 \
+      --cpu ${toString cfg.colima.cpus} \
+      --memory ${toString cfg.colima.memoryGiB} \
+      --disk ${toString cfg.colima.diskGiB}
+  '';
+in {
+  options.modules.darwin.forgejoRunner = {
+    enable = mkEnableOption "Forgejo Actions runner on macOS";
+
+    package = mkOption {
+      type = types.package;
+      default = pkgs.forgejo-runner;
+      description = "Forgejo runner package";
+    };
+
+    instanceUrl = mkOption {
+      type = types.str;
+      default = "https://forge.solivan.dev";
+      description = "URL of the Forgejo instance";
+    };
+
+    runnerName = mkOption {
+      type = types.str;
+      default = "${optionalString (config.networking.hostName != null) "${config.networking.hostName}-"}runner";
+      description = "Runner name shown in Forgejo";
+    };
+
+    labels = mkOption {
+      type = types.listOf types.str;
+      default = [
+        "macos:host"
+        "macos-arm64:host"
+        "darwin:host"
+        "arm64:host"
+        "ubuntu-latest:docker://ubuntu:22.04"
+      ];
+      description = ''
+        Runner labels. `:host` jobs run directly on macOS. `:docker://` jobs run in
+        Colima, so remove those labels when `colima.enable = false`.
+      '';
+    };
+
+    capacity = mkOption {
+      type = types.int;
+      default = 1;
+      description = "Concurrent jobs. Keep low on an 8 GB Mac.";
+    };
+
+    tokenFile = mkOption {
+      type = types.str;
+      default = "${home}/.config/forgejo-runner/token";
+      description = "File holding the Forgejo runner registration token (chmod 600, created by hand)";
+    };
+
+    stateDir = mkOption {
+      type = types.str;
+      default = "${home}/.local/state/forgejo-runner";
+      description = "Working directory; holds the .runner registration file";
+    };
+
+    colima = {
+      enable = mkOption {
+        type = types.bool;
+        default = true;
+        description = "Run Colima so jobs can use Docker";
+      };
+      package = mkOption {
+        type = types.package;
+        default = pkgs.colima;
+        description = "Colima package";
+      };
+      cpus = mkOption {
+        type = types.int;
+        default = 2;
+        description = "VM CPUs";
+      };
+      memoryGiB = mkOption {
+        type = types.int;
+        default = 4;
+        description = "VM memory in GiB";
+      };
+      diskGiB = mkOption {
+        type = types.int;
+        default = 40;
+        description = "VM disk in GiB (can grow, not shrink)";
+      };
+    };
+  };
+
+  config = mkIf cfg.enable {
+    environment.systemPackages =
+      [cfg.package]
+      ++ optionals cfg.colima.enable [cfg.colima.package pkgs.docker-client pkgs.lima];
+
+    launchd.user.agents.colima = mkIf cfg.colima.enable {
+      serviceConfig = {
+        ProgramArguments = ["${colimaScript}"];
+        RunAtLoad = true;
+        KeepAlive = true;
+        ThrottleInterval = 30;
+        StandardOutPath = "${home}/Library/Logs/colima.log";
+        StandardErrorPath = "${home}/Library/Logs/colima.log";
+      };
+    };
+
+    launchd.user.agents.forgejo-runner = {
+      serviceConfig = {
+        ProgramArguments = ["${runnerScript}"];
+        RunAtLoad = true;
+        KeepAlive = true;
+        ThrottleInterval = 30;
+        StandardOutPath = "${home}/Library/Logs/forgejo-runner.log";
+        StandardErrorPath = "${home}/Library/Logs/forgejo-runner.log";
+      };
+    };
+  };
+}

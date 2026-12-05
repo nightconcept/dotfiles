@@ -14,5 +14,11 @@
       enable = true;
       systemType = "desktop";
     };
+    # Forgejo CI runner (native macOS jobs + Linux containers in Colima).
+    # Setup and token: docs/forgejo-runner-darwin.md
+    forgejoRunner = {
+      enable = true;
+      runnerName = "merlin";
+    };
   };
 }

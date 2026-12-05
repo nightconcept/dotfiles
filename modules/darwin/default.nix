@@ -2,6 +2,7 @@
 {
   imports = [
     ./core
+    ./forgejo-runner
     ./homebrew
     ./pared
     ./system-settings
