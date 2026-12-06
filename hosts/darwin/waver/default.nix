@@ -11,6 +11,7 @@
         "tailscale-app"
         "docker-desktop"
         "nomachine"
+        "rustdesk"
       ];
     };
     systemSettings = {
