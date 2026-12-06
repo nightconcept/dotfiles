@@ -1,4 +1,4 @@
-# Yuna - Mac Mini M1 (desktop, same settings as merlin)
+# Yuna - Mac Mini M1 (desktop, same settings as auron)
 {pkgs, ...}: {
   # Enable Darwin modules for desktop
   modules.darwin = {

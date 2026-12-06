@@ -129,7 +129,7 @@
 
     darwinConfigurations = {
       waver = lib.mkDarwin inputs.nixpkgs "waver";
-      merlin = lib.mkDarwin inputs.nixpkgs "merlin";
+      auron = lib.mkDarwin inputs.nixpkgs "auron";
       yuna = lib.mkDarwin inputs.nixpkgs "yuna";
     };
 

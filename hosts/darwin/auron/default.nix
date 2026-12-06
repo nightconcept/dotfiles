@@ -1,4 +1,4 @@
-# Merlin - Mac Mini M1 (desktop)
+# Auron - Mac Mini M1 (desktop)
 {pkgs, ...}: {
   # Enable Darwin modules for desktop
   modules.darwin = {

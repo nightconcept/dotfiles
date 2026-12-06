@@ -266,7 +266,7 @@ in {
           description = "Smart flake rebuild that auto-detects system and hostname, deploys remotely if host differs from local";
           body = ''
             # Machine hostnames that differ from their flake configuration name (hostname:config)
-            set -l host_aliases macmini:merlin
+            set -l host_aliases macmini:auron
 
             # Determine the local configuration name, applying aliases
             set local_host (hostname -s | string lower)

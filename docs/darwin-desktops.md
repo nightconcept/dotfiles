@@ -1,6 +1,6 @@
-# Mac mini desktops (merlin, yuna)
+# Mac mini desktops (auron, yuna)
 
-Merlin and Yuna are headless-style Mac minis. They share one setup: auto login,
+Auron and Yuna are headless-style Mac minis. They share one setup: auto login,
 restart after power failure, and the RustDesk client.
 
 ## Auto login

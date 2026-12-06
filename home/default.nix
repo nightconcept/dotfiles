@@ -89,7 +89,7 @@
       extraConfig = {};
     };
 
-    merlin = {
+    auron = {
       profiles = [./profiles/darwin-desktop.nix];
       username = "danny";
       homeDirectory = "/Users/danny";

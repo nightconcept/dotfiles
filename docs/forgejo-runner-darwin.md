@@ -1,6 +1,6 @@
-# Forgejo runner on macOS (merlin)
+# Forgejo runner on macOS (auron)
 
-Module: `modules/darwin/forgejo-runner`, enabled in `hosts/darwin/merlin`.
+Module: `modules/darwin/forgejo-runner`, enabled in `hosts/darwin/auron`.
 It runs two launchd user agents:
 
 - `colima`: a Lima VM (Apple Virtualization framework) that serves Docker. Lighter
@@ -24,10 +24,10 @@ but not shrink. Host jobs share the remaining RAM with macOS.
 
 ## First-time setup
 
-1. Deploy: `sudo darwin-rebuild switch --flake .#merlin` (run on merlin).
+1. Deploy: `sudo darwin-rebuild switch --flake .#auron` (run on auron).
 2. In Forgejo open <https://forge.solivan.dev/user/settings/actions/runners>
    (or the organization's runner page) and copy a registration token.
-3. On merlin, write it to the token file. Do not put it in a shell command or the repo:
+3. On auron, write it to the token file. Do not put it in a shell command or the repo:
 
    ```bash
    mkdir -p ~/.config/forgejo-runner && umask 077

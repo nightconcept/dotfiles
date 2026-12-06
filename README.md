@@ -31,8 +31,8 @@ NixOS, macOS, and Linux system configurations managed by [Nix](https://nixos.org
 | `rinoa` | NixOS | VM | General purpose server |
 | `vincent` | NixOS | VM | CI/CD runner host |
 | `waver` | Darwin | MacBook Pro M1 | macOS Laptop with Aerospace DE |
-| `merlin` | Darwin | Mac Mini M1 | macOS Desktop HTPC |
-| `yuna` | Darwin | Mac Mini M1 | macOS Desktop (same settings as merlin) |
+| `auron` | Darwin | Mac Mini M1 | macOS Desktop HTPC |
+| `yuna` | Darwin | Mac Mini M1 | macOS Desktop (same settings as auron) |
 
 ### Imperative & Declarative Setups (Non-Nix)
 
@@ -76,7 +76,7 @@ nixos-rebuild switch --flake .#vincent
 ### Darwin
 ```bash
 sudo darwin-rebuild switch --flake .#waver
-sudo darwin-rebuild switch --flake .#merlin
+sudo darwin-rebuild switch --flake .#auron
 ```
 
 ### Home Manager (standalone)

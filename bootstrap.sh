@@ -678,8 +678,8 @@ install_nix_darwin() {
     local hostname=$(hostname -s)
     local darwin_config="waver"  # default
 
-    # Check if merlin config exists and we're on merlin
-    if [[ "$hostname" == "merlin" || "$hostname" == "yuna" ]]; then
+    # Check if auron config exists and we're on auron
+    if [[ "$hostname" == "auron" || "$hostname" == "yuna" ]]; then
         darwin_config="$hostname"
     fi
 
