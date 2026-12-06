@@ -8,6 +8,7 @@
       systemType = "desktop";
       extraCasks = [
         "ungoogled-chromium"
+        "rustdesk"
       ];
     };
     systemSettings = {
