@@ -14,6 +14,9 @@
     systemSettings = {
       enable = true;
       systemType = "desktop";
+      # Unattended recovery: FileVault must stay off for auto login to work.
+      autoLoginUser = "danny";
+      restartAfterPowerFailure = true;
     };
     # Forgejo CI runner (native macOS jobs + Linux containers in Colima).
     # Setup and token: docs/forgejo-runner-darwin.md

@@ -17,6 +17,7 @@ Personal dotfiles as a Nix flake supporting NixOS, nix-darwin, and home-manager.
 - [Terminal](docs/terminal.md) - Installation guide for Ghostty and WezTerm.
 - [Forgejo runner (macOS)](docs/forgejo-runner-darwin.md) - Merlin as a Forgejo runner: Colima, labels, token, ops.
 - [Backups](docs/backups.md) - Terra's Jeanne and Lancelot mounts and the weekly titan-backup job.
+- [Mac mini desktops](docs/darwin-desktops.md) - Merlin and Yuna: auto login, power recovery, RustDesk.
 
 This repo is the mechanism: machine config and how it works. Intent (where data lives, cross-machine plans, decisions) is in the home repo, `~/git/home` (see its `docs/home-vs-dotfiles.md`). Plans here are only for changes to this repo's code.
 

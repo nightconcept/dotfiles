@@ -8,11 +8,15 @@
       systemType = "desktop";
       extraCasks = [
         "ungoogled-chromium"
+        "rustdesk"
       ];
     };
     systemSettings = {
       enable = true;
       systemType = "desktop";
+      # Unattended recovery: FileVault must stay off for auto login to work.
+      autoLoginUser = "danny";
+      restartAfterPowerFailure = true;
     };
   };
 }

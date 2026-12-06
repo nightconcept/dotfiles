@@ -15,10 +15,31 @@ in {
       default = "laptop";
       description = "Type of system (affects dock and other settings)";
     };
+
+    autoLoginUser = mkOption {
+      type = types.nullOr types.str;
+      default = null;
+      description = ''
+        User to log in automatically at boot. This sets the preference only:
+        macOS stores the login password in /etc/kcpassword, which Nix cannot
+        create. Turn on Automatic login once in System Settings > Users &
+        Groups. macOS refuses auto login while FileVault is on.
+      '';
+    };
+
+    restartAfterPowerFailure = mkOption {
+      type = types.bool;
+      default = false;
+      description = "Power the Mac back on after a power failure (headless desktops).";
+    };
   };
 
   config = mkIf cfg.enable {
+    power.restartAfterPowerFailure = mkIf cfg.restartAfterPowerFailure true;
+
     system.defaults = {
+      loginwindow.autoLoginUser = cfg.autoLoginUser;
+
       # Global settings
       NSGlobalDomain = {
         _HIHideMenuBar = false;
