@@ -39,3 +39,9 @@ file at launch, so set options in its UI, not by editing `RustDesk2.toml`.
 lists for that host only. Auron skips `alt-tab`, `discord`, `plex`, `vlc`, and
 `zotero`. The Homebrew module uses `cleanup = "zap"`, so the next rebuild
 uninstalls an excluded cask and deletes its app data. Back up data first.
+
+## Never sleep
+
+`systemSettings.neverSleep = true` sets `power.sleep.computer` and `display` to
+`never`. Auron sets it so the runner and RustDesk stay reachable. Without it the
+Mac stays awake only while RustDesk holds a sleep assertion.

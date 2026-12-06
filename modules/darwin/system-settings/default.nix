@@ -27,6 +27,12 @@ in {
       '';
     };
 
+    neverSleep = mkOption {
+      type = types.bool;
+      default = false;
+      description = "Never sleep the computer or display, so the Mac stays reachable (headless desktops).";
+    };
+
     restartAfterPowerFailure = mkOption {
       type = types.bool;
       default = false;
@@ -36,6 +42,10 @@ in {
 
   config = mkIf cfg.enable {
     power.restartAfterPowerFailure = mkIf cfg.restartAfterPowerFailure true;
+    power.sleep = mkIf cfg.neverSleep {
+      computer = "never";
+      display = "never";
+    };
 
     system.defaults = {
       loginwindow.autoLoginUser = cfg.autoLoginUser;
