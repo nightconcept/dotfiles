@@ -6,6 +6,8 @@
     homebrew = {
       enable = true;
       systemType = "desktop";
+      # Mostly headless: skip chat, media, and window-switcher apps.
+      excludeCasks = ["alt-tab" "discord" "plex" "vlc" "zotero"];
       extraCasks = [
         "ungoogled-chromium"
         "rustdesk"
@@ -22,7 +24,7 @@
     # Setup and token: docs/forgejo-runner-darwin.md
     forgejoRunner = {
       enable = true;
-      runnerName = "merlin";
+      runnerName = "auron";
     };
   };
 }

@@ -23,6 +23,12 @@ in {
       description = "Additional casks to install";
     };
 
+    excludeCasks = mkOption {
+      type = types.listOf types.str;
+      default = [];
+      description = "Casks from the shared and desktop lists to leave out on this host";
+    };
+
     extraBrews = mkOption {
       type = types.listOf types.str;
       default = [];
@@ -58,7 +64,7 @@ in {
         brew "felixkratz/formulae/borders", trusted: true
       '';
 
-      casks =
+      casks = filter (c: !(elem c cfg.excludeCasks)) (
         [
           "discord"
           "firefox"
@@ -78,7 +84,8 @@ in {
           "alt-tab"
           "rectangle"
         ]
-        ++ cfg.extraCasks;
+        ++ cfg.extraCasks
+      );
     };
   };
 }
