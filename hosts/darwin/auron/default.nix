@@ -28,4 +28,7 @@
       runnerName = "auron";
     };
   };
+
+  # Install macOS updates automatically. Auto login brings the runner back after the restart.
+  system.defaults.SoftwareUpdate.AutomaticallyInstallMacOSUpdates = true;
 }
