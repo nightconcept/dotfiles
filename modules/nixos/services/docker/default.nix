@@ -56,6 +56,7 @@ in {
     ./containers/nextcloud
     ./containers/obsidian-livesync
     ./containers/opengist
+    ./containers/rustdesk
     ./containers/pricebuddy
     ./containers/seerr
     # ./containers/open-webui

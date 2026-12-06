@@ -114,6 +114,8 @@ in {
         "forgejo"
         "zotero-webdav"
         "opengist"
+        "rustdesk-hbbs"
+        "rustdesk-hbbr"
         "seerr"
         "obsidian-livesync"
         "searxng"
@@ -229,6 +231,7 @@ in {
         "docker-container-forgejo.service"
         "docker-container-zotero-webdav.service"
         "docker-container-opengist.service"
+        "docker-container-rustdesk.service"
         "docker-container-seerr.service"
         "docker-container-obsidian-livesync.service"
         "docker-container-searxng.service"
@@ -289,6 +292,7 @@ in {
       dataPath = "/var/lib/docker-containers/obsidian-livesync/data";
     };
     opengist.enable = true;
+    rustdesk.enable = true;
     pricebuddy.enable = true;
     seerr.enable = true;
     searxng.enable = true;

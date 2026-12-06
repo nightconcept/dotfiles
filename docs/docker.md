@@ -18,6 +18,7 @@ Available container modules include:
 - **Development**: forgejo, forgejo-runner, paseo
 - **Gaming**: minecraft, enshrouded, palworld
 - **Utilities**: freshrss, nextcloud, open-webui, searxng, wg-easy, ddclient, knot
+- **Remote access**: rustdesk
 
 Docker networks:
 - `proxy` - Shared network for services behind Traefik reverse proxy
@@ -383,3 +384,26 @@ the pinned `artifact-share` flake input.
   (the app serves one base URL, so this switches the name instead of adding one).
 - Upgrade and operation: see the module readme.
 
+
+## RustDesk server (Rinoa)
+
+Rinoa runs a self-hosted RustDesk server: `hbbs` (ID server) and `hbbr` (relay).
+It is not behind Traefik. Clients connect straight to `192.168.1.110`.
+
+| Port | Use |
+|---|---|
+| 21115/tcp | NAT type test |
+| 21116/tcp+udp | ID and rendezvous server |
+| 21117/tcp | Relay |
+
+Data and the server key pair live in `/home/danny/docker/rustdesk/data`.
+Back up `id_ed25519`: if it changes, every client needs the new public key.
+
+Client setup (Settings, Network, ID/Relay server):
+
+- ID server: `192.168.1.110`
+- Relay server: `192.168.1.110`
+- Key: the contents of `id_ed25519.pub`
+
+Show the key with `ssh rinoa cat /home/danny/docker/rustdesk/data/id_ed25519.pub`.
+Remote clients reach Rinoa over Tailscale (subnet route `192.168.1.0/24`).

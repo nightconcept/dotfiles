@@ -1,0 +1,32 @@
+services:
+  hbbs:
+    container_name: rustdesk-hbbs
+    image: rustdesk/rustdesk-server:${IMAGE_TAG}
+    command: hbbs -r ${RELAY_HOST}:21117
+    restart: unless-stopped
+    depends_on:
+      - hbbr
+    ports:
+      - "21115:21115/tcp"
+      - "21116:21116/tcp"
+      - "21116:21116/udp"
+      - "21118:21118/tcp"
+    environment:
+      - ALWAYS_USE_RELAY=${ALWAYS_USE_RELAY}
+    volumes:
+      - ${DATA_PATH}:/root
+    labels:
+      - "com.centurylinklabs.watchtower.enable=${WATCHTOWER_ENABLE}"
+
+  hbbr:
+    container_name: rustdesk-hbbr
+    image: rustdesk/rustdesk-server:${IMAGE_TAG}
+    command: hbbr
+    restart: unless-stopped
+    ports:
+      - "21117:21117/tcp"
+      - "21119:21119/tcp"
+    volumes:
+      - ${DATA_PATH}:/root
+    labels:
+      - "com.centurylinklabs.watchtower.enable=${WATCHTOWER_ENABLE}"

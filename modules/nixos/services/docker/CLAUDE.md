@@ -19,5 +19,6 @@ Docker containers are Nix modules in `containers/`. Each defines compose config,
 | Development | forgejo, forgejo-runner |
 | Gaming | minecraft, enshrouded, palworld |
 | Utilities | freshrss, nextcloud, open-webui, searxng, wg-easy, ddclient, knot |
+| Remote access | rustdesk (self-hosted hbbs and hbbr) |
 
 See `containers/traefik/CLAUDE.md` for reverse proxy and CrowdSec configuration.
