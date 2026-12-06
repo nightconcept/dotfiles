@@ -19,7 +19,11 @@ class AIStackModule:
         """Prepare models and engines before routing requests and updating Hermes."""
         LLMModelsModule().deploy()
         StrataModule().deploy()
-        LlamaCppModule().deploy()
+        llama_cpp = LlamaCppModule()
+        if llama_cpp.enabled:
+            llama_cpp.deploy()
+        else:
+            llama_cpp.remove()
         LlamaSwapModule().deploy()
         HermesModule().deploy()
         HermesIocAlertModule().deploy()

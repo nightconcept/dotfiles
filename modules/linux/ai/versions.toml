@@ -1,6 +1,10 @@
 # Update these pins directly, then deploy the full Terra host with `just terra`.
 # Release labels are descriptive; full commits select Git source revisions.
 [llama_cpp]
+# Off: terra serves only Strata. The deploy then removes /opt/llama-cpp and keeps ~/git/llama.cpp.
+# To use llama.cpp again: set enabled = true, bump commit if needed, add a llama.cpp model to
+# catalog.py, and run `just terra`.
+enabled = false
 repo = "https://github.com/ggml-org/llama.cpp.git"
 commit = "6d05498314db1b57f81c271080018aa2d0b89be9"
 

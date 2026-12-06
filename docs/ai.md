@@ -8,7 +8,7 @@ The deployment order is:
 
 1. Prepare model storage and catalog files.
 2. Prepare Strata and its model packs.
-3. Prepare llama.cpp.
+3. Prepare llama.cpp when it is enabled; otherwise remove `/opt/llama-cpp`.
 4. Configure and restart llama-swap, unless Rotom's GPU lease window is open.
 5. Prepare the pinned Hermes runtime and update its model config.
 6. Restart Hermes and enable its alert timer.
@@ -40,6 +40,15 @@ These pins select source revisions and selected downloads.
 The system ROCm packages and compilers remain host dependencies, outside this manifest.
 The llama.cpp build cache still uses the source revision and HIP library presence.
 Changes to compiler packages or build flags require an explicit rebuild of that engine.
+
+## llama.cpp (off)
+
+llama.cpp is off: `enabled = false` under `[llama_cpp]` in `versions.toml`.
+With it off, the deploy removes `/opt/llama-cpp` and the `llama-cli`/`llama-server` links,
+keeps the `~/git/llama.cpp` source, and leaves `/opt/llama-cpp` out of llama-swap's `LD_LIBRARY_PATH`.
+The module, its build steps, and the commit pin stay in place.
+To use it again: set `enabled = true`, bump `commit` if needed, add a llama.cpp model to `catalog.py`
+(its command uses `LLAMA_CPP_SERVER`), and run `just terra`.
 
 ## Deploy and update
 

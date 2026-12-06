@@ -20,6 +20,8 @@ class LlamaCppModule(HostModule):
         # Pin to a known-good upstream revision from the stack manifest.
         # 6d05498314db supports both Muse Glimmer and Qwen3.8's qwen35 architecture.
         self.version = VERSIONS["llama_cpp"]["commit"]
+        # versions.toml switches the build on; off, the AI stack calls remove() instead of deploy().
+        self.enabled = bool(VERSIONS["llama_cpp"].get("enabled", False))
         # The service only needs llama-server, not the embedded UI assets.
         self.build_ui = os.environ.get("LLAMA_CPP_BUILD_UI", "OFF")
         self.required_rocm_packages = "rocm-dev hipblas-dev rocblas-dev rocwmma-dev"
@@ -160,7 +162,7 @@ class LlamaCppModule(HostModule):
         )
 
     def remove(self):
-        """Remove llama.cpp binaries and source."""
+        """Remove the llama.cpp install and its symlinks; keep the ~/git/llama.cpp source."""
         files.directory(
             name="Remove /opt/llama-cpp",
             path=self.bin_dir,
