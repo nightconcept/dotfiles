@@ -6,7 +6,6 @@ from modules.linux.programs.home_manager import HomeManagerModule
 from modules.linux.programs.huggingface import HuggingFaceModule
 from modules.linux.programs.koreader_sync.module import KoreaderSyncModule
 from modules.linux.programs.paseo.module import PaseoModule
-from modules.linux.programs.pinchflat.module import PinchflatModule
 from modules.linux.programs.ssh import SSHModule
 from modules.linux.programs.storage import StorageModule
 from modules.linux.programs.titan_backup.module import TitanBackupModule
@@ -26,7 +25,6 @@ docker = DockerModule()
 books = BooksModule()
 kosync = KoreaderSyncModule()
 paseo = PaseoModule(port=6767)
-pinchflat = PinchflatModule()
 watchtower = WatchtowerModule()
 titan_backup = TitanBackupModule()
 hf = HuggingFaceModule()
@@ -49,7 +47,6 @@ docker.deploy()
 books.deploy()
 kosync.deploy()
 paseo.deploy()
-pinchflat.deploy()
 watchtower.deploy()
 titan_backup.deploy()
 

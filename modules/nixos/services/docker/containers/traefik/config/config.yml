@@ -97,16 +97,6 @@ http:
       tls: {}
       service: usenet
 
-    pinchflat:
-      entryPoints:
-        - "https"
-      rule: "Host(`pinchflat.local.solivan.dev`)"
-      middlewares:
-        - default-headers
-        - https-redirectscheme
-      tls: {}
-      service: pinchflat
-
     kosync:
       entryPoints:
         - "https"
@@ -289,12 +279,6 @@ http:
           - url: "http://192.168.1.112:8080"
         # Use the backend host so SABnzbd's hostname validation accepts the proxy.
         passHostHeader: false
-
-    pinchflat:
-      loadBalancer:
-        servers:
-          - url: "http://192.168.1.111:8945"
-        passHostHeader: true
 
     kosync:
       loadBalancer:
