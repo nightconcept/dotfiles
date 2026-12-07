@@ -27,9 +27,6 @@ in {
     boot.loader.systemd-boot.configurationLimit = 5;
     boot.loader.efi.canTouchEfiVariables = true;
 
-    # Enable systemd in initrd for better Plymouth integration with LUKS
-    boot.initrd.systemd.enable = true;
-
     # Plymouth boot splash
     boot.plymouth = mkIf cfg.plymouth {
       enable = true;
@@ -51,6 +48,5 @@ in {
       else [];
 
     boot.consoleLogLevel = 0;
-    boot.initrd.verbose = false;
   };
 }

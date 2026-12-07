@@ -20,6 +20,10 @@ in {
     stylix = {
       enable = true;
 
+      # Stylix can lag Home Manager's development release version after branching.
+      # Keep compatibility warnings enabled for stable Home Manager releases.
+      enableReleaseChecks = config.home.version.isReleaseBranch;
+
       # Use Tokyo Night theme
       base16Scheme = "${pkgs.base16-schemes}/share/themes/tokyo-night-dark.yaml";
 

@@ -19,7 +19,9 @@ in {
       alsa.enable = true;
       alsa.support32Bit = true;
       pulse.enable = true;
-      jack.enable = true;
     };
+
+    # Run JACK applications with `pw-jack <command>`.
+    environment.systemPackages = [config.services.pipewire.package.jack];
   };
 }
