@@ -36,6 +36,7 @@
         distro = "nvchad";
       };
       ssh.enable = true;
+      worktrunk.enable = true;
     };
     secrets = {
       sops.enable = true;

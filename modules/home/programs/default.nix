@@ -28,6 +28,7 @@
     ./titan-mount.nix
     ./vscode.nix
     ./wezterm
+    ./worktrunk.nix
     ./zotero.nix
     ./xdg.nix
     ./zellij.nix
