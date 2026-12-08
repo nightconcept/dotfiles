@@ -15,7 +15,7 @@ Available container modules include:
 - **Infrastructure**: traefik, portainer, watchtower (Nicholas Fedor fork), cloudflare-tunnel
 - **Media requests**: seerr (the supported successor to Overseerr and Jellyseerr)
 - **Authentication**: vaultwarden
-- **Development**: forgejo, forgejo-runner, paseo
+- **Development**: forgejo, forgejo-runner
 - **Gaming**: minecraft, enshrouded, palworld
 - **Utilities**: freshrss, nextcloud, open-webui, searxng, wg-easy, ddclient, knot
 - **Remote access**: rustdesk

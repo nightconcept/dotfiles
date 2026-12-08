@@ -230,10 +230,6 @@ in {
             accepted_statuscodes = ["200-299" "300-399" "401"];
           })
         (http "Terra Calibre Web direct" "http://192.168.1.111:8083/")
-        ((http "Terra Paseo direct" "http://192.168.1.111:6767/")
-          // {
-            accepted_statuscodes = ["200-299" "300-399" "401" "403"];
-          })
         (http "Terra model API direct" "http://192.168.1.111:8080/v1/models")
 
         # Host-local aggregators inspect expected containers, Docker health,
