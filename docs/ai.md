@@ -1,17 +1,18 @@
 # Terra AI stack
 
 `modules/linux/ai/module.py` exposes `AIStackModule.deploy()` to Terra's host config.
-The module owns the model catalog, Strata, llama.cpp, llama-swap, Hermes, and Hermes alerts.
+The module owns the model catalog, Radiance, Strata, llama.cpp, llama-swap, Hermes, and Hermes alerts.
 Hugging Face CLI and Colab remain independent tooling in the host config.
 
 The deployment order is:
 
 1. Prepare model storage and catalog files.
-2. Prepare Strata and its model packs.
-3. Prepare llama.cpp when it is enabled; otherwise remove `/opt/llama-cpp`.
-4. Configure and restart llama-swap, unless Rotom's GPU lease window is open.
-5. Prepare the pinned Hermes runtime and update its model config.
-6. Restart Hermes and enable its alert timer.
+2. Pull the pinned Radiance image, verify its model container, and write `/etc/radiance/*.yaml`.
+3. Prepare Strata, its engine build, and its model packs.
+4. Prepare llama.cpp when it is enabled; otherwise remove `/opt/llama-cpp`.
+5. Configure and restart llama-swap, unless Rotom's GPU lease window is open.
+6. Prepare the pinned Hermes runtime and update its model config.
+7. Restart Hermes and enable its alert timer.
 
 Rotom remains the authority for GPU lease windows.
 The router does not start during an open window.
@@ -19,7 +20,8 @@ Hermes skips the router model-list check during that window.
 
 ## Software and model pins
 
-`modules/linux/ai/versions.toml` records software pins for llama.cpp, llama-swap, Strata, and Hermes.
+`modules/linux/ai/versions.toml` records software pins for Radiance, llama.cpp, llama-swap, Strata, and Hermes.
+The Radiance pin is a Docker image digest plus the model container's repository revision and SHA-256.
 Git source pins use full commit hashes.
 The Strata release label describes its commit and selects the initial shallow clone.
 The llama-swap binary downloads use architecture-specific SHA-256 hashes.
@@ -27,9 +29,32 @@ The Hermes pin selects the release; its PM lock selects Python and tools.
 Environment variables no longer override llama.cpp or llama-swap source versions.
 
 `modules/linux/ai/catalog.py` records model IDs, files, serving arguments, and the default model.
-The only model is `qwen4-35b-a3b` (Qwen4-35B-A3B UD-Q4_K_XL), served by llama-swap.
-Strata builds a single engine, `build-hip-q4lite` (q4_lite), under `~/git/Strata`.
-The Qwen3.8 Flash Next IQ2_XS GGUFs remain in `/mnt/storage/llm-models` as a parked fallback; nothing serves them.
+llama-swap serves two models and runs one at a time:
+
+- `qwen4-35b-a3b` (default, Hermes uses it): Qwen4-35B-A3B IQ4R-V4 + DFlash2 on Radiance 2.7.0, 262K context.
+  Benchmarks and tuning: `~/git/radiance-lab/README.md` (2026-12-09: ~245 t/s single-stream, EdeaBench 85.4).
+- `qwen3.8-flash-next-iq2_xs` (alias `qfn`): Qwen3.8 Flash Next IQ2_XS on Strata, an option, not the default.
+
+## Radiance
+
+Radiance runs in Docker (`stilldeadcode/radiance`, pinned by digest), so the host ROCm stays untouched: the
+image brings its own ROCm userland and gets `/dev/kfd` and `/dev/dri`. llama-swap starts the container
+`radiance-qwen4` on demand, proxies to its fixed port 8060 (Radiance reads its port from its YAML only),
+rewrites aliases to the YAML's model name (`useModelName`), and stops it with `docker stop`. The unit's
+`ExecStopPost` removes the container too, so it never holds the card after llama-swap stops.
+
+It needs 29 GB of VRAM and ~25 GB of host RAM, most of it pinned (the 19 GiB PLE n-gram table and the token
+embedding), so the container runs with `--ulimit memlock=-1:-1`; the host's limit is unchanged. The
+container is outside llama-swap's cgroup, so Rotom lists it as the `radiance-qwen4` GPU tenant
+(`evict = true`, in `~/.config/rotom/config.toml` and Vesper's `fleet/rotom.toml`). A GPU lease that
+starts it itself must `rotom gpu attach <lease> docker:radiance-qwen4` first, or Rotom stops it.
+
+The model file lives in `/mnt/storage/llm-models/radiance/`. The deploy downloads it at its pinned
+revision when missing and checks its SHA-256 once; a `.sha256-ok` stamp skips the 40 GB hash afterwards.
+
+## Strata
+
+Strata builds one engine, `build-hip-flashnext` (geometry `flash_next`), under `~/git/Strata`.
 Each model has its own config, written by the module, and the shared serve venv is `terminal/.venv`.
 The module does not build packs or MTP layers; their paths are checked and a missing one stops the deploy.
 Strata model shards retain their repository revision and SHA-256 hashes.

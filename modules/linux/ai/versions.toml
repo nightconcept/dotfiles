@@ -1,7 +1,7 @@
 # Update these pins directly, then deploy the full Terra host with `just terra`.
 # Release labels are descriptive; full commits select Git source revisions.
 [llama_cpp]
-# Off: terra serves only Strata. The deploy then removes /opt/llama-cpp and keeps ~/git/llama.cpp.
+# Off: terra serves Radiance and Strata. The deploy then removes /opt/llama-cpp and keeps ~/git/llama.cpp.
 # To use llama.cpp again: set enabled = true, bump commit if needed, add a llama.cpp model to
 # catalog.py, and run `just terra`.
 enabled = false
@@ -12,6 +12,18 @@ commit = "6d05498314db1b57f81c271080018aa2d0b89be9"
 version = "v250"
 sha256_amd64 = "1675b0bcdb0791f6172d22993ab22a8097c25a0adda4bb8467d2c31871fb77a0"
 sha256_arm64 = "b5d4c0a5634c2f043801905a9f1e4cd1e00f948dfdcd0e851752398bc248b73d"
+
+[radiance]
+# Radiance serves Qwen4-35B-A3B from its Docker image, which brings its own ROCm userland (radiance-lab, 2026-12-09).
+# Bump release and digest together: `docker pull stilldeadcode/radiance:<tag>` then read RepoDigests.
+release = "2.7.0"
+image = "stilldeadcode/radiance@sha256:bb04d773ddae7dd2ad0f4d66b82f8140be32bc5331b3533747ad7cbcc28c4a14"
+
+[radiance.qwen4]
+repo_id = "davetha/Qwen4-35B-A3B-Radiance-IQ4R-V4-DFlash2"
+revision = "7cec5d629cdc6d933266bef30302212e95e1ba53"
+filename = "qwen4-35b-a3b-iq4r-v4-df2.rad"
+sha256 = "4c352ed3c09b60c9f5846059f29b21cf05da381ecc34822845ef3a1cf98924d1"
 
 [strata]
 repo = "https://github.com/Niko1221/Strata.git"

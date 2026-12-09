@@ -5,7 +5,7 @@ import os
 
 from pyinfra.operations import files, server, systemd
 
-from modules.linux.ai.catalog import render_llama_swap_config
+from modules.linux.ai.catalog import RADIANCE_CONTAINER, render_llama_swap_config
 from modules.linux.ai.scheduler import gpu_window_open
 from modules.linux.ai.versions import VERSIONS
 from modules.linux.module import HostModule
@@ -35,6 +35,8 @@ User={user}
 Environment=ROCM_PATH=/opt/rocm
 Environment=LD_LIBRARY_PATH={lib_path}
 ExecStart=/opt/llama-swap/llama-swap --config /etc/llama-swap/config.yaml --listen {listen}
+# Radiance runs in Docker outside this unit's cgroup; never leave it holding the card.
+ExecStopPost=-/usr/bin/docker rm -f {radiance_container}
 Restart=on-failure
 RestartSec=5
 
@@ -137,7 +139,12 @@ class LlamaSwapModule(HostModule):
         rocm = "/opt/rocm/lib:/opt/rocm/lib64"
         llama_cpp_on = VERSIONS["llama_cpp"].get("enabled")
         lib_path = f"/opt/llama-cpp:{rocm}" if llama_cpp_on else rocm
-        unit = _SERVICE_UNIT.format(user=self.user, listen=self.listen, lib_path=lib_path)
+        unit = _SERVICE_UNIT.format(
+            user=self.user,
+            listen=self.listen,
+            lib_path=lib_path,
+            radiance_container=RADIANCE_CONTAINER,
+        )
         files.put(
             name="Deploy llama-swap systemd unit",
             src=io.StringIO(unit),

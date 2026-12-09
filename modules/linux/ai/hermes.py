@@ -7,7 +7,7 @@ from pathlib import Path
 
 from pyinfra.operations import files, server, systemd
 
-from modules.linux.ai.catalog import DEFAULT_MODEL_ID
+from modules.linux.ai.catalog import DEFAULT_CONTEXT, DEFAULT_MODEL_ID
 from modules.linux.ai.scheduler import gpu_window_open
 from modules.linux.ai.versions import VERSIONS
 from modules.linux.module import HostModule
@@ -75,7 +75,8 @@ class HermesModule(HostModule):
             name=f"Point Hermes config at {self.default_model}",
             commands=[
                 f"cd {self.repo_root} && uv run python scripts/update-hermes-model.py "
-                f"--config {self.config_path} --model {self.default_model} --context 131072"
+                f"--config {self.config_path} --model {self.default_model} "
+                f"--context {DEFAULT_CONTEXT}"
             ],
         )
 

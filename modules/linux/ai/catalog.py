@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import grp
 import json
 import shlex
 from typing import Any
@@ -10,8 +11,8 @@ from modules.linux.ai.versions import VERSIONS
 
 MODEL_DIR = "/mnt/storage/llm-models"
 LLAMA_CPP_SERVER = "/opt/llama-cpp/llama-server"
-# Strata serves Qwen4-35B-A3B. modules/linux/ai/strata/ clones it, builds the engine, fetches
-# the shards listed under each entry's "strata" key, and writes each entry's server config.
+# Strata serves Qwen3.8 Flash Next IQ2_XS as a non-default option. modules/linux/ai/strata/
+# clones it, builds the engine, fetches each "strata" entry's shards, and writes its config.
 STRATA_REPO = VERSIONS["strata"]["repo"]
 # Build this release's source for terra's R9700 (gfx1201), rather than using an older
 # packaged Qwen engine. Rerun comparisons on the same build after changing this pin.
@@ -23,15 +24,27 @@ STRATA_TERMINAL_DIR = f"{STRATA_DIR}/terminal"
 STRATA_PYTHON = f"{STRATA_TERMINAL_DIR}/.venv/bin/python"
 # The engine geometry is fixed at build time, so each geometry has its own build directory.
 STRATA_BUILDS = {
-    "q4_lite": f"{STRATA_DIR}/build-hip-q4lite",
+    "flash_next": f"{STRATA_DIR}/build-hip-flashnext",
 }
-QWEN4_DIR = f"{MODEL_DIR}/qwen4-strata"
-QWEN4_GGUF_DIR = f"{MODEL_DIR}/UD-Q4_K_XL"
 STRATA_ALLOWED_HOSTS = "terra,terra.nclabs.net,192.168.1.111"
 STRATA_DATA_DIR = f"{MODEL_DIR}/Strata-data"
-# EdeaBench (2026-12-04): Qwen4-35B-A3B UD-Q4_K_XL on Strata v0.2.26 won. It is the only model.
+QFN_PACK = f"{STRATA_DATA_DIR}/packs/iq2_xs"
+QFN_GGUF = f"{STRATA_DATA_DIR}/models/IQ2_XS/Qwen3.8-Flash-Next-GSQ-RCO-IQ2_XS"
+
+# Radiance serves Qwen4-35B-A3B from its Docker image (modules/linux/ai/radiance.py). The image
+# brings its own ROCm userland; the host gives /dev/kfd and /dev/dri. memlock is unlimited in the
+# container because the 19 GiB PLE n-gram table and the token embedding are pinned in host RAM.
+RADIANCE = VERSIONS["radiance"]
+RADIANCE_MODEL_DIR = f"{MODEL_DIR}/radiance"
+RADIANCE_CONFIG_DIR = "/etc/radiance"
+RADIANCE_CONTAINER = "radiance-qwen4"
+# Radiance reads its port from its YAML only, so llama-swap proxies to this fixed port.
+RADIANCE_PORT = 8060
+
+# radiance-lab (2026-12-09): Radiance 2.7.0 with davetha's IQ4R-V4 + DFlash2 container decodes at
+# ~245 t/s single-stream (Strata v0.2.26 Q4: 90) and ties it on EdeaBench (composite 85.4 vs 85.1).
 DEFAULT_MODEL_ID = "qwen4-35b-a3b"
-# EdeaBench 2026-12-03: Qwen4-35B-A3B matches the 27B and beats Qwen3.6 MoE, so both were dropped.
+DEFAULT_CONTEXT = 262144
 BENCHMARK_MODEL_IDS: list[str] = []
 
 
@@ -44,65 +57,152 @@ def strata_cmd(config_name: str) -> str:
     )
 
 
+def _gid(name: str, default: int) -> int:
+    """Return a host group's id; the container has no names for terra's video/render groups."""
+    try:
+        return grp.getgrnam(name).gr_gid
+    except KeyError:
+        return default
+
+
+def radiance_cmd(config_name: str) -> str:
+    """Return the llama-swap command that serves one Radiance YAML config in Docker.
+
+    A container left over from a crash would hold the name and the card, so it is removed first.
+    `exec` keeps docker in the foreground, so llama-swap's stop signal reaches the container.
+    """
+    run = [
+        "docker",
+        "run",
+        "--rm",
+        "--name",
+        RADIANCE_CONTAINER,
+        "--network",
+        "host",
+        "--ulimit",
+        "memlock=-1:-1",
+        "--device",
+        "/dev/kfd",
+        "--device",
+        "/dev/dri",
+        "--security-opt",
+        "seccomp=unconfined",
+        "--group-add",
+        str(_gid("video", 44)),
+        "--group-add",
+        str(_gid("render", 993)),
+        "-v",
+        f"{RADIANCE_MODEL_DIR}:/models:ro",
+        "-v",
+        f"{RADIANCE_CONFIG_DIR}:/configs:ro",
+        RADIANCE["image"],
+        "--config",
+        f"/configs/{config_name}",
+    ]
+    return f"sh -c 'docker rm -f {RADIANCE_CONTAINER} >/dev/null 2>&1; exec {shlex.join(run)}'"
+
+
+def render_radiance_config(model: dict[str, Any]) -> str:
+    """Return the Radiance YAML for a catalog entry that has a "radiance" key."""
+    rad = model["radiance"]
+    lines = [
+        "# Managed by dotfiles (modules/linux/ai/catalog.py).",
+        "# Tuning and benchmarks: ~/git/radiance-lab/README.md.",
+        f"server: {{host: 127.0.0.1, port: {RADIANCE_PORT}}}",
+        f"memory: {{gpu-headroom-mib: {rad['gpu_headroom_mib']}}}",
+        "models:",
+        f"  {model['id']}:",
+        f"    model: /models/{rad['path']}",
+    ]
+    lines += [f"    {key}: {value}" for key, value in rad["settings"].items()]
+    return "\n".join(lines) + "\n"
+
+
 MODEL_CATALOG: list[dict[str, Any]] = [
     {
-        # Strata serves its own packs and needs the whole GPU; llama-swap stops other models first.
-        # LD_LIBRARY_PATH is cleared so llama.cpp's libraries from the unit do not shadow Strata's.
-        # Strata refuses unknown Host headers, and llama-swap passes the client's through.
+        # Radiance needs the whole GPU (29 GB VRAM) and ~25 GB of pinned host RAM; llama-swap runs
+        # one model at a time. Rotom knows the container as the radiance-qwen4 GPU tenant.
         "id": "qwen4-35b-a3b",
         "files": [],
-        "cmd": strata_cmd("strata-qwen4-35b-a3b.json"),
-        "aliases": ["qwen4-35b-a3b-ud-q4_k_xl", "Qwen4-35B-A3B-UD-Q4_K_XL"],
+        "cmd": radiance_cmd("qwen4-35b-a3b.yaml"),
+        "cmd_stop": f"docker stop -t 30 {RADIANCE_CONTAINER}",
+        "proxy": f"http://127.0.0.1:{RADIANCE_PORT}",
+        "check_endpoint": "/v1/models",
+        "aliases": ["qwen4-35b-a3b-iq4r-df2"],
+        "context": DEFAULT_CONTEXT,
+        "radiance": {
+            "repo_id": RADIANCE["qwen4"]["repo_id"],
+            "revision": RADIANCE["qwen4"]["revision"],
+            "sha256": RADIANCE["qwen4"]["sha256"],
+            "path": f"iq4r-v4-df2/{RADIANCE['qwen4']['filename']}",
+            "config": f"{RADIANCE_CONFIG_DIR}/qwen4-35b-a3b.yaml",
+            "gpu_headroom_mib": 768,
+            # radiance-lab sweep: adaptive DFlash2 beat fixed depths and MTP; 8 seqs lifts the
+            # 8-stream aggregate from 425 to 588 t/s; 262K context backs 3.5 full sessions.
+            "settings": {
+                "tp": 1,
+                "kv-cache-dtype": "i8",
+                "max-num-seqs": 8,
+                "max-model-len": DEFAULT_CONTEXT,
+                "prefix-cache-mib": 2048,
+                "checkpoint-slots": 32,
+                "draft-window": "adaptive",
+            },
+        },
+    },
+    {
+        # Not the default: Qwen4 on Radiance replaced it (EdeaBench 84.6 vs 85.4 at 98 vs 177 t/s).
+        # Strata needs the whole GPU; llama-swap stops Radiance before starting it.
+        # LD_LIBRARY_PATH is cleared so the unit's libraries do not shadow Strata's.
+        # Strata refuses unknown Host headers, and llama-swap passes the client's through.
+        "id": "qwen3.8-flash-next-iq2_xs",
+        "files": [],
+        "cmd": strata_cmd("strata-iq2_xs.json"),
+        "aliases": ["qfn"],
         "context": 131072,
         "strata": {
-            "geometry": "q4_lite",
-            "config": f"{STRATA_DIR}/strata-qwen4-35b-a3b.json",
+            "geometry": "flash_next",
+            "config": f"{STRATA_DIR}/strata-iq2_xs.json",
             # The model files stay where they are; the module never downloads or moves them.
             "shards": [],
             "required_paths": [
-                f"{QWEN4_DIR}/pack-trunk40",
-                f"{QWEN4_DIR}/qwen4-35b-a3b-q4kxl-trunk40.gguf",
-                f"{QWEN4_DIR}/mtp-rt",
-                f"{QWEN4_DIR}/expert-profile.bin",
-                f"{QWEN4_GGUF_DIR}/Qwen4-35B-A3B-UD-Q4_K_XL-00002-of-00002.gguf",
+                QFN_PACK,
+                f"{QFN_GGUF}-00001-of-00002.gguf",
+                f"{QFN_GGUF}-00002-of-00002.gguf",
+                f"{STRATA_DATA_DIR}/mtp/rt",
+                f"{STRATA_TERMINAL_DIR}/data/expert-profile.bin",
             ],
             "server_config": {
                 "args": [
                     "--pack",
-                    f"{QWEN4_DIR}/pack-trunk40",
+                    QFN_PACK,
                     "--native",
-                    f"{QWEN4_DIR}/qwen4-35b-a3b-q4kxl-trunk40.gguf",
-                    "--native-dense-gguf",
-                    f"{QWEN4_DIR}/qwen4-35b-a3b-q4kxl-trunk40.gguf",
+                    f"{QFN_GGUF}-00001-of-00002.gguf",
                     "--ple-gguf",
-                    f"{QWEN4_GGUF_DIR}/Qwen4-35B-A3B-UD-Q4_K_XL-00002-of-00002.gguf",
+                    f"{QFN_GGUF}-00002-of-00002.gguf",
                     "--expert-profile",
-                    f"{QWEN4_DIR}/expert-profile.bin",
+                    f"{STRATA_TERMINAL_DIR}/data/expert-profile.bin",
                     "--expert-cache",
                     "auto",
                     "--prefill",
-                    "4096",
-                    "--vram-reserve-mib",
-                    "512",
-                    "--kv",
-                    "int8",
+                    "auto",
                     "--spec",
-                    "2",
+                    "4",
+                    "--spec-min-p",
+                    "0.5",
+                    "--mtp",
+                    f"{STRATA_DATA_DIR}/mtp/rt",
                     "--max-context",
                     "131072",
+                    "--kv",
+                    "int8",
                     "--kv-resident",
                     "32768",
                 ],
-                "tokenizer": f"{QWEN4_DIR}/pack-trunk40/tokenizer",
-                "model_name": "qwen4-35b-a3b-ud-q4_k_xl",
-                "arch": "qwen4exp_q4_lite",
-                "log": f"{STRATA_DIR}/strata-qwen4-35b-a3b.log",
-                "drafting": "off",
-                "effort": "high",
-                "thinking": "on",
-                "qwen4_mtp": f"{QWEN4_DIR}/mtp-rt",
-                "qwen4_mtp_mode": "on",
-                "qwen4_mtp_spec": 3,
+                "tokenizer": f"{QFN_PACK}/tokenizer",
+                "model_name": "qwen3.8-flash-next-iq2_xs",
+                "log": f"{STRATA_DIR}/strata-iq2_xs.log",
+                "drafting": "mtp",
             },
         },
     },
@@ -147,7 +247,7 @@ def render_llama_swap_config() -> str:
             [
                 f'  "{model["id"]}":',
                 f"    cmd: {json.dumps(cmd)}",
-                '    proxy: "http://127.0.0.1:${PORT}"',
+                f"    proxy: {json.dumps(model.get('proxy', 'http://127.0.0.1:${PORT}'))}",
                 f"    aliases: {json.dumps(model.get('aliases', []))}",
                 "    capabilities:",
                 f"      in: {json.dumps(capabilities['in'])}",
@@ -156,8 +256,20 @@ def render_llama_swap_config() -> str:
                 f"      context: {model['context']}",
             ]
         )
+        if "cmd_stop" in model:
+            lines.append(f"    cmdStop: {json.dumps(model['cmd_stop'])}")
+        if "check_endpoint" in model:
+            lines.append(f"    checkEndpoint: {json.dumps(model['check_endpoint'])}")
+        if "radiance" in model:
+            # Radiance only answers to the model name in its YAML, so aliases are rewritten to it.
+            lines.append(f"    useModelName: {json.dumps(model['id'])}")
 
     return "\n".join(lines) + "\n"
+
+
+def radiance_models() -> list[dict[str, Any]]:
+    """Return the catalog entries served by Radiance."""
+    return [model for model in MODEL_CATALOG if "radiance" in model]
 
 
 def strata_models() -> list[dict[str, Any]]:

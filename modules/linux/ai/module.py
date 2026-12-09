@@ -5,6 +5,7 @@ from modules.linux.ai.hermes import HermesModule
 from modules.linux.ai.llama_cpp import LlamaCppModule
 from modules.linux.ai.llama_swap import LlamaSwapModule
 from modules.linux.ai.llm_models import LLMModelsModule
+from modules.linux.ai.radiance import RadianceModule
 from modules.linux.ai.strata.module import StrataModule
 
 
@@ -18,6 +19,7 @@ class AIStackModule:
     def deploy(self):
         """Prepare models and engines before routing requests and updating Hermes."""
         LLMModelsModule().deploy()
+        RadianceModule().deploy()
         StrataModule().deploy()
         llama_cpp = LlamaCppModule()
         if llama_cpp.enabled:
