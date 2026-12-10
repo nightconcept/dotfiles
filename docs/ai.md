@@ -32,7 +32,7 @@ Environment variables no longer override llama.cpp or llama-swap source versions
 llama-swap serves two models and runs one at a time:
 
 - `qwen4-35b-a3b` (default, Hermes uses it): Qwen4-35B-A3B IQ4R-V4 + DFlash2 on Radiance 2.7.0, 262K context.
-  Benchmarks and tuning: `~/git/radiance-lab/README.md` (2026-12-09: ~245 t/s single-stream, EdeaBench 85.4).
+  Measured 2026-12-09: ~245 t/s single-stream, EdeaBench 85.4; see [Radiance tuning](#radiance-tuning).
 - `qwen3.8-flash-next-iq2_xs` (alias `qfn`): Qwen3.8 Flash Next IQ2_XS on Strata, an option, not the default.
 
 ## Radiance
@@ -51,6 +51,47 @@ starts it itself must `rotom gpu attach <lease> docker:radiance-qwen4` first, or
 
 The model file lives in `/mnt/storage/llm-models/radiance/`. The deploy downloads it at its pinned
 revision when missing and checks its SHA-256 once; a `.sha256-ok` stamp skips the 40 GB hash afterwards.
+
+### Radiance tuning
+
+Measured 2026-12-09 on terra (one R9700 at PCIe Gen4 x8, Resizable BAR off) with davetha's
+`Qwen4-35B-A3B-Radiance-IQ4R-V4-DFlash2` container on Radiance 2.7.0. The bench lab was temporary;
+its archive is `/mnt/lancelot/ai/archive/radiance-lab-2026-12-09.tar.zst` (configs, scripts, raw JSON).
+
+Single-stream decode, mean t/s over code, JSON, prose, math and edit tasks (1,024-token replies, Qwen4's
+own sampler); runs within ~10% are ties:
+
+| Drafter | mean | prose | aggregate at 1 / 2 / 4 / 8 streams |
+|---|---:|---:|---|
+| none | 121 | 121 | 120 / 203 / 309 / 285 |
+| MTP depth 2 (plain IQ4R-V4 container) | 185 | 158 | 173 / 282 / 404 / 423 |
+| DFlash2 fixed 3 | 212 | 161 | 202 / 338 / 465 / 431 |
+| **DFlash2 adaptive (live)** | **244** | 156 | 215 / 368 / 424 / 425; **588** at 8 seqs |
+
+Why the live settings (`catalog.py`):
+
+- `draft-window: adaptive`: beat fixed DFlash2 depths and MTP. DFlash2 gains most on JSON, math and
+  code, least on prose; the Hermes loop decodes at ~177 t/s because tool turns are short and prose-heavy.
+- `max-num-seqs: 8`: lifts the 8-stream aggregate from 425 to 588 t/s with no single-stream loss.
+- `max-model-len: 262144`: prefill holds 8,100-8,900 t/s up to 233K tokens; a needle was found at every
+  depth of a 187K prompt; the KV pool backs 3.5 full-length sessions.
+- `kv-cache-dtype: i8` (bf16 gave no speed); `gpu-headroom-mib: 768` (256 gave nothing);
+  `checkpoint-slots: 32` (repeated long prefixes resume instead of refilling; 2 GiB pinned).
+- MTP-only comparison container: `reference/iq4r-v4-mtp/` in the archive; MTP depth 2 beats 3 and 4.
+
+Quality (EdeaBench, k=3, judged by claude-opus-5-5.r1, scoring s2): composite 85.4, against 85.1 for the
+same model on Strata Q4 (90 t/s) and 84.6 for Qwen3.8 Flash Next IQ2_XS on Strata (98 t/s): a tie within
+the sample spread; the win is speed. Tool calls: 22-23 of 24, every call valid JSON.
+
+terra decodes ~10-15% under the same container's published numbers (prefill matches): the PLE n-gram
+table is read from host RAM over the link every token, and kernel arguments cross it at every launch.
+Enabling Above 4G Decoding + Re-Size BAR in firmware and finding why the slot trains at x8 would help.
+Radiance's startup report also flags the CPU governor (`performance`) and swappiness (`10`): during the
+bench, one ~20 s GPU stall cleared after the swap was flushed into RAM. These were set by hand and do not
+survive a reboot.
+
+Thinking: Qwen4's template takes `reasoning_effort` `off`, `low`, `high` (default) and `xhigh`; there is
+no `medium`.
 
 ## Strata
 

@@ -41,8 +41,9 @@ RADIANCE_CONTAINER = "radiance-qwen4"
 # Radiance reads its port from its YAML only, so llama-swap proxies to this fixed port.
 RADIANCE_PORT = 8060
 
-# radiance-lab (2026-12-09): Radiance 2.7.0 with davetha's IQ4R-V4 + DFlash2 container decodes at
-# ~245 t/s single-stream (Strata v0.2.26 Q4: 90) and ties it on EdeaBench (composite 85.4 vs 85.1).
+# Measured 2026-12-09 (docs/ai.md, Radiance tuning): Radiance 2.7.0 with davetha's IQ4R-V4 +
+# DFlash2 container decodes at ~245 t/s single-stream (Strata v0.2.26 Q4: 90) and ties it on
+# EdeaBench (composite 85.4 vs 85.1).
 DEFAULT_MODEL_ID = "qwen4-35b-a3b"
 DEFAULT_CONTEXT = 262144
 BENCHMARK_MODEL_IDS: list[str] = []
@@ -107,7 +108,7 @@ def render_radiance_config(model: dict[str, Any]) -> str:
     rad = model["radiance"]
     lines = [
         "# Managed by dotfiles (modules/linux/ai/catalog.py).",
-        "# Tuning and benchmarks: ~/git/radiance-lab/README.md.",
+        "# Tuning and benchmarks: dotfiles docs/ai.md, Radiance tuning.",
         f"server: {{host: 127.0.0.1, port: {RADIANCE_PORT}}}",
         f"memory: {{gpu-headroom-mib: {rad['gpu_headroom_mib']}}}",
         "models:",
@@ -137,7 +138,7 @@ MODEL_CATALOG: list[dict[str, Any]] = [
             "path": f"iq4r-v4-df2/{RADIANCE['qwen4']['filename']}",
             "config": f"{RADIANCE_CONFIG_DIR}/qwen4-35b-a3b.yaml",
             "gpu_headroom_mib": 768,
-            # radiance-lab sweep: adaptive DFlash2 beat fixed depths and MTP; 8 seqs lifts the
+            # Bench sweep (docs/ai.md): adaptive DFlash2 beat fixed depths and MTP; 8 seqs lifts the
             # 8-stream aggregate from 425 to 588 t/s; 262K context backs 3.5 full sessions.
             "settings": {
                 "tp": 1,

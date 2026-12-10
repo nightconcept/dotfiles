@@ -14,7 +14,7 @@ sha256_amd64 = "1675b0bcdb0791f6172d22993ab22a8097c25a0adda4bb8467d2c31871fb77a0
 sha256_arm64 = "b5d4c0a5634c2f043801905a9f1e4cd1e00f948dfdcd0e851752398bc248b73d"
 
 [radiance]
-# Radiance serves Qwen4-35B-A3B from its Docker image, which brings its own ROCm userland (radiance-lab, 2026-12-09).
+# Radiance serves Qwen4-35B-A3B from its Docker image, which brings its own ROCm userland (measured 2026-12-09, docs/ai.md).
 # Bump release and digest together: `docker pull stilldeadcode/radiance:<tag>` then read RepoDigests.
 release = "2.7.0"
 image = "stilldeadcode/radiance@sha256:bb04d773ddae7dd2ad0f4d66b82f8140be32bc5331b3533747ad7cbcc28c4a14"
