@@ -10,6 +10,8 @@
   containerPath = "/var/lib/docker-containers/${containerName}";
   usesTitan = lib.hasPrefix "/mnt/titan" cfg.remoteDataPath;
 in {
+  imports = [./ci-health.nix];
+
   options.modules.nixos.docker.containers.forgejo = {
     enable = lib.mkEnableOption "Forgejo git forge";
 

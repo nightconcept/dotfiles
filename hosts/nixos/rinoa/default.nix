@@ -285,6 +285,13 @@ in {
       signingKey = "1C5E44D950920340"; # Your GPG key ID
       signingName = "Danny Solivan";
       signingEmail = "dark@nightconcept.net";
+      # Runner and queue health for Vincent's Uptime Kuma (docs/forgejo-runners.md).
+      # Add "auron" once it is registered.
+      ciHealth = {
+        enable = true;
+        listenAddress = "192.168.1.110";
+        expectedRunners = ["vincent-runner-1" "vincent-runner-2" "vincent-runner-3" "cloud-windows"];
+      };
     };
     zotero-webdav.enable = true;
     obsidian-livesync = {
