@@ -149,10 +149,22 @@ in {
   };
 
   # Forgejo Runners
+  # Linux pool of the CI label contract (docs/forgejo-runners.md): 3 replicas x
+  # 2 slots. Jobs are short (p50 under a minute); the 6 slots share dindLimits'
+  # 8 CPUs, so a burst queues less but cannot take the whole host.
   modules.nixos.docker.containers.forgejo-runner = {
     enable = true;
     replicas = 3;
-    labels = ["docker" "amd64" "linux" "vincent" "ubuntu-latest:docker://ghcr.io/catthehacker/ubuntu:act-22.04"];
+    capacity = 2;
+    labels = [
+      "docker"
+      "amd64"
+      "linux"
+      "vincent"
+      "ubuntu-latest:docker://ghcr.io/catthehacker/ubuntu:act-22.04"
+      "ubuntu-22.04:docker://ghcr.io/catthehacker/ubuntu:act-22.04"
+      "ubuntu-24.04:docker://ghcr.io/catthehacker/ubuntu:act-24.04"
+    ];
     # From vincent's measured load (Ember's docs/plans/ember-server.md, 5.1):
     # CI pegged all 10 vCPUs and wrote bursts of 141 MB/s. These keep CI from
     # starving the host's steady services and Ember's file and save server.

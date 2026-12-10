@@ -30,14 +30,31 @@
       + blkioEntries "device_write_bps" limits.deviceWriteBps (rate: "'${rate}'")
       + blkioEntries "device_write_iops" limits.deviceWriteIops toString
     );
+  # Labels go in config.yml as well as in the registration: the daemon declares
+  # them to Forgejo on every start, so a label change needs no re-registration.
+  configLabels = lib.concatMapStringsSep "\n" (l: "    - \"${l}\"") cfg.labels;
 in {
   options.modules.nixos.docker.containers.forgejo-runner = {
     enable = lib.mkEnableOption "Forgejo Actions runners";
 
     image = lib.mkOption {
       type = lib.types.str;
-      default = "code.forgejo.org/forgejo/runner:13";
+      # Pinned. CI containers are not on Watchtower: on 2026-12-10 it tried to
+      # replace a wedged dind under the runners. Bump the tags by hand.
+      default = "code.forgejo.org/forgejo/runner:13.3.0";
       description = "Docker image to use for Forgejo runners";
+    };
+
+    dindImage = lib.mkOption {
+      type = lib.types.str;
+      default = "docker:29.10.1-dind";
+      description = "Docker-in-Docker image that runs the job containers";
+    };
+
+    capacity = lib.mkOption {
+      type = lib.types.ints.positive;
+      default = 1;
+      description = "Concurrent jobs per runner replica. Total slots = replicas x capacity.";
     };
 
     replicas = lib.mkOption {
@@ -148,12 +165,13 @@ in {
 
         runner:
           file: .runner
-          capacity: 1
+          capacity: ${toString cfg.capacity}
           timeout: 3h
           insecure: false
           fetch_timeout: 5s
           fetch_interval: 2s
-          labels: []
+          labels:
+        ${configLabels}
 
         cache:
           enabled: true
@@ -189,10 +207,8 @@ in {
         cat > ${containerPath}/docker-compose.yml <<'EOF'
         services:
           docker-in-docker:
-            image: docker:dind
+            image: ${cfg.dindImage}
             container_name: forgejo-dind
-            labels:
-              com.centurylinklabs.watchtower.enable: "true"
             privileged: true
             command: ['dockerd', '-H', 'tcp://0.0.0.0:2375', '--tls=false']
             restart: unless-stopped
@@ -214,8 +230,6 @@ in {
             image: ${cfg.image}
             container_name: forgejo-cache
             restart: unless-stopped
-            labels:
-              com.centurylinklabs.watchtower.enable: "true"
             user: "0:0"
             volumes:
               - forgejo-cache-data:/cache
@@ -232,8 +246,6 @@ in {
                 image: ${cfg.image}
                 container_name: forgejo-runner-${toString runnerNum}
                 restart: unless-stopped
-                labels:
-                  com.centurylinklabs.watchtower.enable: "true"
                 depends_on:
                   - docker-in-docker
                   - forgejo-cache
