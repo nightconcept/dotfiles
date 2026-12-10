@@ -82,7 +82,7 @@ Forgejo officially supports and tests its runner on Linux; this Windows build
 needs validation against real workflows. Matching GitHub labels does not promise
 full GitHub Actions compatibility, including checkout, cache, and artifacts.
 The cache server is initially disabled. Existing Linux runners on Vincent are
-unaffected.
+unaffected. Labels for every pool: [forgejo-runners.md](forgejo-runners.md).
 
 `just cloud` updates the shared provisioning files and uses Docker's build cache.
 A new `run.ps1` is copied into the VM by the running launcher and applies the next

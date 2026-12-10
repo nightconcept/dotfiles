@@ -28,6 +28,8 @@ Rinoa runs the maintained `ghcr.io/nicholas-fedor/watchtower` fork daily at
 `com.centurylinklabs.watchtower.enable=true` label are updated, and superseded
 images are removed afterward. Watchtower follows the configured image tag; it
 does not promote a pinned tag such as `3.5.2` to a newer release line.
+CI containers on Vincent (runners, dind, cache) are not on Watchtower; their
+tags are pinned and bumped by hand (see [forgejo-runners.md](forgejo-runners.md)).
 
 ## Gotify Notifications (Vincent)
 

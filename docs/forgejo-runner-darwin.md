@@ -1,32 +1,55 @@
 # Forgejo runner on macOS (auron)
 
 Module: `modules/darwin/forgejo-runner`, enabled in `hosts/darwin/auron`.
-It runs two launchd user agents:
+Auron is the macOS pool of the label contract in [forgejo-runners.md](forgejo-runners.md).
+The module runs launchd user agents:
 
-- `colima`: a Lima VM (Apple Virtualization framework) that serves Docker. Lighter
-  than Docker Desktop.
 - `forgejo-runner`: the Forgejo runner (`forgejo-runner daemon`).
+- `colima` (off on auron): a Lima VM that serves Docker for Linux container jobs.
 
 ## Labels
 
 | Label | Runs | Use for |
 |---|---|---|
-| `macos`, `macos-arm64`, `darwin`, `arm64` (`:host`) | Directly on macOS | Xcode, Swift, signing, anything that needs macOS |
-| `ubuntu-latest` (`:docker://ubuntu:22.04`) | In a Linux container in Colima | Linux jobs. Runs arm64 images, not amd64. |
+| `macos-latest`, `macos-arm64` (also `macos`, `darwin`, `arm64`) | Directly on macOS (`:host`) | Xcode, Swift, Metal, signing, darwin Nix builds |
+| `ubuntu-latest-arm64` | In Colima, only when `colima.enable = true` | arm64 Linux jobs. Not on auron. |
 
-Set `runs-on: macos-arm64` in a workflow to target the Mac.
+Set `runs-on: macos-latest` (or `macos-arm64`) in a Forgejo workflow to target the
+Mac. Versioned labels such as `macos-15` match no runner.
+
+Labels are written into the runner's config, which the daemon declares to
+Forgejo on each start. A label change needs a rebuild and a runner restart, not
+a new registration.
 
 ## Resources (8 GB Mac mini)
 
-Defaults: Colima 2 CPUs, 4 GiB RAM, 40 GiB disk; runner capacity 1. Change them
-with `modules.darwin.forgejoRunner.colima.*` and `.capacity`. Colima can disk-grow
-but not shrink. Host jobs share the remaining RAM with macOS.
+Auron runs host jobs only, capacity 1, with Colima off. Xcode and Metal builds
+need the RAM, and vincent already serves Linux jobs. For another Mac, Colima's
+defaults are 2 CPUs, 4 GiB RAM and 40 GiB disk (`modules.darwin.forgejoRunner.colima.*`).
+Colima's disk can grow but not shrink.
+
+## Agent work on auron
+
+Auron also takes Mac-only agent work (an Xcode or Metal fix loop), one lane at a
+time. Host jobs run as `danny`, in the same account and RAM as agent sessions, so
+a CI job and an agent build must not run together. Before a long agent session,
+stop the runner; start it again after:
+
+```bash
+launchctl bootout gui/$(id -u)/org.nixos.forgejo-runner      # pause CI on auron
+launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/org.nixos.forgejo-runner.plist
+```
+
+Jobs for `macos-latest` wait in the queue while the runner is stopped. The queue
+monitor alerts after 15 minutes.
 
 ## First-time setup
 
 1. Deploy: `sudo darwin-rebuild switch --flake .#auron` (run on auron).
-2. In Forgejo open <https://forge.solivan.dev/user/settings/actions/runners>
-   (or the organization's runner page) and copy a registration token.
+2. In Forgejo open the **instance** runner page,
+   <https://forge.solivan.dev/admin/actions/runners>, choose **Create new runner**
+   and copy the registration token. A token from a user's or repository's
+   settings registers a runner that takes only that owner's jobs.
 3. On auron, write it to the token file. Do not put it in a shell command or the repo:
 
    ```bash
@@ -37,23 +60,24 @@ but not shrink. Host jobs share the remaining RAM with macOS.
 
 4. The agent retries every 30 s, registers once (state in
    `~/.local/state/forgejo-runner/.runner`), and appears online in Forgejo.
+5. Add `"auron"` to `ciHealth.expectedRunners` in `hosts/nixos/rinoa/default.nix`
+   and rebuild rinoa, so an offline Mac raises an alert.
 
-To re-register (new labels or name): stop the agent, delete `.runner`, put a fresh
-token in the token file, start the agent.
+To re-register (new name): stop the agent, delete `.runner`, put a fresh token in
+the token file, start the agent.
 
 ## Requirements
 
-- **Auto-login.** User agents run only while danny is logged in. Enable automatic
-  login in System Settings for a headless Mac. Colima uses the Virtualization
-  framework, which needs that session.
+- **Auto-login.** User agents run only while danny is logged in. Auron logs in
+  automatically (see [darwin-desktops.md](darwin-desktops.md)).
 - **Homebrew cleanup.** The Homebrew module uses `cleanup = "zap"`. Anything not in
   the config is removed on rebuild. This module uses Nix packages, not brew.
+- **SSH.** Reach auron at `auron.local` (192.168.1.76, mDNS). Accept its host key
+  once by hand on each client after you verify it on the Mac.
 
 ## Operate
 
 ```bash
-tail -f ~/Library/Logs/forgejo-runner.log ~/Library/Logs/colima.log
+tail -f ~/Library/Logs/forgejo-runner.log
 launchctl kickstart -k gui/$(id -u)/org.nixos.forgejo-runner   # restart runner
-launchctl kickstart -k gui/$(id -u)/org.nixos.colima           # restart Colima
-DOCKER_HOST=unix://$HOME/.colima/default/docker.sock docker ps
 ```

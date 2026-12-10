@@ -15,7 +15,8 @@ Personal dotfiles as a Nix flake supporting NixOS, nix-darwin, and home-manager.
 - [AI Stack](docs/ai.md) - Terra inference and Hermes module, software pins, deployment, and upgrade flow.
 - [Yuffie](docs/yuffie.md) - Nightly flake update builder: update policy, build gate, binary cache, reprovisioning runbook.
 - [Terminal](docs/terminal.md) - Installation guide for Ghostty and WezTerm.
-- [Forgejo runner (macOS)](docs/forgejo-runner-darwin.md) - Auron as a Forgejo runner: Colima, labels, token, ops.
+- [Forgejo runners](docs/forgejo-runners.md) - CI label contract, runner hosts, health alerts, wedged-dind recovery.
+- [Forgejo runner (macOS)](docs/forgejo-runner-darwin.md) - Auron as the macOS runner: labels, token, agent lane, ops.
 - [Backups](docs/backups.md) - Terra's Jeanne and Lancelot mounts and the weekly titan-backup job.
 - [Mac mini desktops](docs/darwin-desktops.md) - Auron and Yuna: auto login, power recovery, RustDesk.
 
