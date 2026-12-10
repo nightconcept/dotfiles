@@ -32,7 +32,8 @@ with lib; let
       insecure: false
       fetch_timeout: 5s
       fetch_interval: 2s
-      labels: []
+      labels:
+    ${concatMapStringsSep "\n" (l: "    - \"${l}\"") cfg.labels}
 
     cache:
       enabled: true
@@ -114,16 +115,20 @@ in {
 
     labels = mkOption {
       type = types.listOf types.str;
-      default = [
-        "macos:host"
-        "macos-arm64:host"
-        "darwin:host"
-        "arm64:host"
-        "ubuntu-latest:docker://ubuntu:22.04"
-      ];
+      default =
+        [
+          "macos-latest:host"
+          "macos:host"
+          "macos-arm64:host"
+          "darwin:host"
+          "arm64:host"
+        ]
+        ++ optional cfg.colima.enable "ubuntu-latest-arm64:docker://ubuntu:24.04";
+      defaultText = literalExpression ''[ "macos-latest:host" "macos:host" "macos-arm64:host" "darwin:host" "arm64:host" ] ++ (Colima arm64 Linux label when colima.enable)'';
       description = ''
         Runner labels. `:host` jobs run directly on macOS. `:docker://` jobs run in
-        Colima, so remove those labels when `colima.enable = false`.
+        Colima. The Colima label is `ubuntu-latest-arm64`, not `ubuntu-latest`, so
+        amd64 Linux jobs never land on the Mac (see docs/forgejo-runners.md).
       '';
     };
 
@@ -149,7 +154,7 @@ in {
       enable = mkOption {
         type = types.bool;
         default = true;
-        description = "Run Colima so jobs can use Docker";
+        description = "Run Colima so jobs can use Docker (arm64 Linux containers)";
       };
       package = mkOption {
         type = types.package;

@@ -21,11 +21,14 @@
       restartAfterPowerFailure = true;
       neverSleep = true;
     };
-    # Forgejo CI runner (native macOS jobs + Linux containers in Colima).
-    # Setup and token: docs/forgejo-runner-darwin.md
+    # Forgejo CI runner: the macOS pool of the label contract (docs/forgejo-runners.md).
+    # Host jobs only. Linux jobs go to vincent; Colima's VM would take half of
+    # the 8 GB that Xcode and Metal builds need. Setup: docs/forgejo-runner-darwin.md
     forgejoRunner = {
       enable = true;
       runnerName = "auron";
+      capacity = 1;
+      colima.enable = false;
     };
   };
 
