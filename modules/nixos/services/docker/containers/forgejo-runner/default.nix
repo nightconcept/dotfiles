@@ -13,6 +13,23 @@
   # whichever runner picks it up (each runner's built-in server only saw its
   # own jobs). The runners' cache proxies reach it over runner-network.
   cachePort = 4001;
+
+  # Compose keys for forgejo-dind's limits, indented as service keys.
+  limits = cfg.dindLimits;
+  blkioEntries = key: devices: render:
+    lib.optionalString (devices != {}) (
+      "      ${key}:\n"
+      + lib.concatStrings (lib.mapAttrsToList (path: rate: "        - path: ${path}\n          rate: ${render rate}\n") devices)
+    );
+  dindLimitLines =
+    lib.optionalString (limits.cpus != null) "    cpus: '${limits.cpus}'\n"
+    + lib.optionalString (limits.cpuShares != null) "    cpu_shares: ${toString limits.cpuShares}\n"
+    + lib.optionalString (limits.memory != null) "    mem_limit: ${limits.memory}\n    memswap_limit: ${limits.memory}\n"
+    + lib.optionalString (limits.deviceWriteBps != {} || limits.deviceWriteIops != {}) (
+      "    blkio_config:\n"
+      + blkioEntries "device_write_bps" limits.deviceWriteBps (rate: "'${rate}'")
+      + blkioEntries "device_write_iops" limits.deviceWriteIops toString
+    );
 in {
   options.modules.nixos.docker.containers.forgejo-runner = {
     enable = lib.mkEnableOption "Forgejo Actions runners";
@@ -64,6 +81,45 @@ in {
       type = lib.types.bool;
       default = true;
       description = "Enable privileged mode for containers (required for ISO building with mkarchiso)";
+    };
+
+    # Every CI job runs inside forgejo-dind, so these cap CI as a whole and
+    # leave room for the host's other services. Unset means no limit.
+    dindLimits = {
+      cpus = lib.mkOption {
+        type = lib.types.nullOr lib.types.str;
+        default = null;
+        description = "Most CPUs forgejo-dind may use (compose cpus)";
+        example = "8";
+      };
+
+      cpuShares = lib.mkOption {
+        type = lib.types.nullOr lib.types.int;
+        default = null;
+        description = "Relative CPU weight under contention (compose cpu_shares; cgroup v2 maps it to cpu.weight, 256 to about 10 and 1024 to about 40, while an unset container has 100)";
+        example = 256;
+      };
+
+      memory = lib.mkOption {
+        type = lib.types.nullOr lib.types.str;
+        default = null;
+        description = "Memory cap for forgejo-dind, set as both mem_limit and memswap_limit so it cannot swap past it";
+        example = "18g";
+      };
+
+      deviceWriteBps = lib.mkOption {
+        type = lib.types.attrsOf lib.types.str;
+        default = {};
+        description = "Write bandwidth cap per host block device (blkio_config.device_write_bps)";
+        example = {"/dev/sda" = "100mb";};
+      };
+
+      deviceWriteIops = lib.mkOption {
+        type = lib.types.attrsOf lib.types.int;
+        default = {};
+        description = "Write IOPS cap per host block device (blkio_config.device_write_iops)";
+        example = {"/dev/sda" = 2000;};
+      };
     };
   };
 
@@ -140,6 +196,7 @@ in {
             privileged: true
             command: ['dockerd', '-H', 'tcp://0.0.0.0:2375', '--tls=false']
             restart: unless-stopped
+        ${dindLimitLines}
             healthcheck:
               test: ['CMD', 'docker', '--host', 'tcp://127.0.0.1:2375', 'info']
               interval: 30s

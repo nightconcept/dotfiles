@@ -153,6 +153,17 @@ in {
     enable = true;
     replicas = 3;
     labels = ["docker" "amd64" "linux" "vincent" "ubuntu-latest:docker://ghcr.io/catthehacker/ubuntu:act-22.04"];
+    # From vincent's measured load (Ember's docs/plans/ember-server.md, 5.1):
+    # CI pegged all 10 vCPUs and wrote bursts of 141 MB/s. These keep CI from
+    # starving the host's steady services and Ember's file and save server.
+    # The write caps are provisional: Ember's S7 sizes them under a CI burst.
+    dindLimits = {
+      cpus = "8";
+      cpuShares = 256;
+      memory = "18g";
+      deviceWriteBps = {"/dev/sda" = "100mb";};
+      deviceWriteIops = {"/dev/sda" = 2000;};
+    };
   };
 
   # Additional container management
