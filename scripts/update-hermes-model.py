@@ -18,6 +18,8 @@ def update_config(config: dict[str, Any], model: str, context: int) -> None:
     if not isinstance(model_config, dict):
         raise ValueError("Hermes config has no model mapping")
     model_config["default"] = model
+    if "context_length" in model_config:  # Hermes reads this one first; keep it with the provider's
+        model_config["context_length"] = context
 
     providers = config.get("custom_providers")
     if not isinstance(providers, list):
