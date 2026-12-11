@@ -1,6 +1,6 @@
-"""Cloud — Debian Docker host with a Windows Forgejo Actions runner.
+"""Quistis (formerly cloud) — Debian Docker host with a Windows Forgejo Actions runner.
 
-Deploy the complete host with: just cloud
+Deploy the complete host with: just quistis
 """
 
 from modules.linux.programs.docker import DockerModule
@@ -10,7 +10,7 @@ from modules.linux.services.unattended_upgrades import UnattendedUpgradesModule
 
 UnattendedUpgradesModule().deploy()
 # The desktop (KDE, NoMachine) stays installed but off; its RAM goes to the
-# Windows VM. To turn it back on: HeadlessModule().remove() (docs/cloud.md).
+# Windows VM. To turn it back on: HeadlessModule().remove() (docs/quistis.md).
 HeadlessModule().deploy()
 DockerModule().deploy()
 WindowsRunnerModule().deploy()

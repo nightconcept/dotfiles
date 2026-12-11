@@ -89,7 +89,7 @@ See [Network](network.md) for direct access, VM placement, bridge topology, and 
 - `yuna` - Mac Mini M1 (same settings as auron)
 
 ### Active Linux Hosts (Non-Nix, managed via pyinfra)
-- `cloud` - Debian Docker host with a Windows Server 2025 Forgejo runner VM; deploy with `just cloud`; see [Cloud](cloud.md)
+- `quistis` (formerly `cloud`) - Debian Docker host with a Windows Server 2025 Forgejo runner VM; deploy with `just quistis`; see [Quistis](quistis.md)
 - `terra` - Ubuntu-based LLM inference server; home-manager profile: `desktop`; Tailscale client using the hosted coordination service. Rinoa provides the home subnet route after enrollment and route approval
 - `barrett` - Debian VPN torrent server with NordVPN; home-manager profile: `server`
 

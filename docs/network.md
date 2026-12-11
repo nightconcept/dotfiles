@@ -113,7 +113,7 @@ Cloudflare tunnel ingress configuration resides outside this repository.
 | **aerith** | 192.168.1.118 | Plex (Docker, 32400), Jellyfin (8096), Sonarr (8989), Sonarr Anime (8990), Radarr (7878), Recyclarr, Watchtower, download sweeper | Locke (VM 105) |
 | **terra** | 192.168.1.111 (ethernet `enp4s0`, DHCP; previously 192.168.1.173 on Wi-Fi, MAC `8c:86:dd:77:63:28`) | Central remote development PC and GPU host (AMD Radeon AI PRO R9700): LLM inference, Hermes, OpenRig. Ubuntu, pyinfra-managed | bare metal, not a VM |
 | **tidus** | 192.168.1.159 | NixOS Linux development PC (Dell Latitude 7420, Hyprland) | bare metal |
-| **cloud** | 192.168.1.204 | Windows Forgejo CI runner; runs Windows in Docker. Debian 13 | bare metal (laptop, i7-1165G7, 16 GB) |
+| **quistis** (formerly cloud; rename pending, see [quistis.md](quistis.md#rename-from-cloud)) | 192.168.1.204 (DHCP, Wi-Fi) | Windows Forgejo CI runner; runs Windows in Docker. Debian 13 | bare metal (laptop, i7-1165G7, 16 GB) |
 | **auron** | 192.168.1.76 (DHCP, `auron.local`) | macOS Forgejo CI runner and Mac-only agent lane. Mac mini M1, 8 GB | bare metal |
 | **waver** | 192.168.1.162 (DHCP, Wi-Fi) | Danny's MacBook Pro M1 (16 GB): thin client for remote sessions | bare metal |
 | **celes** | 192.168.1.105 | Danny's Windows desktop (WSL). Not managed by this repo; agents do not reach it | bare metal |

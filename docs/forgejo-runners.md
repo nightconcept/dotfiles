@@ -13,7 +13,7 @@ no runner has makes the job wait forever. Use only these labels:
 | Pool | Host | Labels to use in `runs-on` | Slots |
 |---|---|---|---|
 | Linux amd64 | vincent | `ubuntu-latest`, `ubuntu-24.04`, `ubuntu-22.04`, `linux`, `docker` | 6 (3 replicas x 2) |
-| Windows x64 | cloud | `windows-latest`, `windows-2025` | 2 |
+| Windows x64 | quistis | `windows-latest`, `windows-2025` | 2 |
 | macOS arm64 | auron | `macos-latest`, `macos-arm64` | 1 |
 
 - `ubuntu-latest` and `ubuntu-22.04` are `catthehacker/ubuntu:act-22.04`.
@@ -33,7 +33,7 @@ no runner has makes the job wait forever. Use only these labels:
   cache server. Labels and capacity are written into `config.yml`; the daemon
   declares them to Forgejo at each start, so a label change needs only a
   rebuild, not a new registration.
-- **cloud** (Debian, Windows VM in Docker): [cloud.md](cloud.md).
+- **quistis** (formerly cloud; Debian, Windows VM in Docker): [quistis.md](quistis.md).
 - **auron** (Mac mini M1, 8 GB): [forgejo-runner-darwin.md](forgejo-runner-darwin.md).
   Host jobs only, capacity 1.
 

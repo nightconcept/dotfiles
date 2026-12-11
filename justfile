@@ -67,9 +67,9 @@ terra:
 barrett:
     uv run --with pyinfra --with requests pyinfra -y @local hosts/linux/barrett/main.py
 
-# Deploy Cloud host (Debian Docker + Windows Forgejo runner)
-cloud:
-    uv run --with pyinfra --with requests pyinfra -y --sudo --use-sudo-password @local hosts/linux/cloud/main.py
+# Deploy Quistis host (Debian Docker + Windows Forgejo runner; formerly cloud)
+quistis:
+    uv run --with pyinfra --with requests pyinfra -y --sudo --use-sudo-password @local hosts/linux/quistis/main.py
 
 # Deploy Kids host (Arch desktop) using pyinfra
 kids:

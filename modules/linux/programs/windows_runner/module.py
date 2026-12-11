@@ -1,4 +1,4 @@
-"""Manage Cloud's persistent Windows VM and Forgejo runner provisioning."""
+"""Manage Quistis's persistent Windows VM and Forgejo runner provisioning."""
 
 from pathlib import Path
 
@@ -79,7 +79,7 @@ class WindowsRunnerModule(HostModule):
     def service(self):
         """Start the VM without waiting for the Windows installation to finish."""
         server.shell(
-            name="Start Cloud Windows runner VM",
+            name="Start Windows runner VM",
             commands=f"docker compose --project-directory {self.base} up -d",
             _sudo=True,
         )
@@ -87,7 +87,7 @@ class WindowsRunnerModule(HostModule):
     def remove(self):
         """Stop the VM while preserving its disk and registration."""
         server.shell(
-            name="Stop Cloud Windows runner VM",
+            name="Stop Windows runner VM",
             commands=f"docker compose --project-directory {self.base} down",
             _sudo=True,
         )

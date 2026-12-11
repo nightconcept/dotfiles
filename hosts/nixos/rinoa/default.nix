@@ -286,7 +286,8 @@ in {
       signingName = "Danny Solivan";
       signingEmail = "dark@nightconcept.net";
       # Runner and queue health for Vincent's Uptime Kuma (docs/forgejo-runners.md).
-      # Add "auron" once it is registered.
+      # Add "auron" once it is registered. "cloud-windows" becomes
+      # "quistis-windows" at the rename cutover (docs/quistis.md).
       ciHealth = {
         enable = true;
         listenAddress = "192.168.1.110";

@@ -103,7 +103,7 @@ in {
       type = lib.types.listOf lib.types.str;
       default = [];
       description = "Runner names that must be polling Forgejo.";
-      example = ["vincent-runner-1" "cloud-windows"];
+      example = ["vincent-runner-1" "quistis-windows"];
     };
 
     maxWaitMinutes = lib.mkOption {

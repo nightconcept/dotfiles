@@ -1,10 +1,10 @@
-# Cloud Windows CI runner
+# Quistis: Windows CI runner
 
-Cloud is the Debian 13 PC, managed through `hosts/linux/cloud/main.py`.
+Quistis is the Debian 13 PC, managed through `hosts/linux/quistis/main.py`.
 Deploy the complete host from the repository root:
 
 ```bash
-just cloud
+just quistis
 ```
 
 The command prompts for sudo, manages Docker Engine from Docker's Debian
@@ -16,14 +16,20 @@ The first automatic login runs provisioning, which then disables automatic login
 and removes the image's Windows Update pause settings.
 Windows needs an appropriate license for ongoing use.
 
+Quistis was named `cloud` until December 2026. The runner's paths
+(`/opt/cloud-windows-runner`, `/var/lib/cloud-windows-runner`), its container
+(`cloud-windows-runner`) and the Windows account (`cloud-admin`) keep the old
+name: they hold the VM disk and credentials, and renaming them gains nothing.
+Cutover steps: [Rename from cloud](#rename-from-cloud).
+
 ## Resources and storage
 
-- Four virtual CPUs, 10 GiB RAM, two concurrent jobs. Cloud has 16 GB; the
+- Four virtual CPUs, 10 GiB RAM, two concurrent jobs. Quistis has 16 GB; the
   host keeps about 4 GB with the desktop off. A RAM change applies when
-  `just cloud` recreates the container, which restarts Windows: deploy when no
+  `just quistis` recreates the container, which restarts Windows: deploy when no
   job runs.
 - A growable 90 GiB qcow2 disk under `/var/lib/cloud-windows-runner`.
-- Keep at least 20–30 GiB free on Cloud for Debian, Docker, and image builds.
+- Keep at least 20–30 GiB free on Quistis for Debian, Docker, and image builds.
 - Persistent provisioning and credentials live under `/opt/cloud-windows-runner`,
   owned by root with restricted permissions. The administrator password is
   generated once in its `.env`; deployment never prints it.
@@ -33,14 +39,14 @@ Windows needs an appropriate license for ongoing use.
 
 ## Desktop (off)
 
-Cloud boots to text mode (`HeadlessModule` in `hosts/linux/cloud/main.py`).
+Quistis boots to text mode (`HeadlessModule` in `hosts/linux/quistis/main.py`).
 KDE, SDDM, NoMachine, CUPS, Bluetooth and ModemManager stay installed but do
-not run. Their RAM goes to the Windows VM. Reach cloud over SSH. The Windows
+not run. Their RAM goes to the Windows VM. Reach quistis over SSH. The Windows
 console is still at <http://127.0.0.1:8006> through an SSH tunnel
-(`ssh -L 8006:127.0.0.1:8006 cloud`).
+(`ssh -L 8006:127.0.0.1:8006 quistis`).
 
 To turn the desktop back on, replace `HeadlessModule().deploy()` with
-`HeadlessModule().remove()` in `main.py` and run `just cloud`. That sets
+`HeadlessModule().remove()` in `main.py` and run `just quistis`. That sets
 `graphical.target`, starts the display manager and re-enables the other
 services. Lower `RAM_SIZE` to 8G first, or the host runs short of memory.
 
@@ -50,7 +56,7 @@ The runner serves the whole instance. Register it from the administrator page,
 <https://forge.solivan.dev/admin/actions/runners>, not from a repository's or a
 user's settings: a runner registered there only takes that repository's or
 user's jobs, and every other repository's Windows jobs wait forever. Choose
-**Create new runner**, name it `cloud-windows`, and copy its UUID and token.
+**Create new runner**, name it `quistis-windows`, and copy its UUID and token.
 
 After the first deployment creates the provisioning directory, edit:
 
@@ -76,7 +82,7 @@ share every 30 seconds, and it restarts the runner 15 seconds after it exits.
 Credentials take effect within about a minute of saving the file, with no VM or
 container restart: the launcher restarts the runner when the file's contents
 change (a running job is interrupted). It combines this connection block with the
-managed runner configuration inside the VM. Confirm `cloud-windows` appears online
+managed runner configuration inside the VM. Confirm `quistis-windows` appears online
 in Forgejo. The launcher's own log is `C:\ForgejoRunner\run.log`; it never
 records connection values.
 
@@ -100,7 +106,7 @@ full GitHub Actions compatibility, including checkout, cache, and artifacts.
 The cache server is initially disabled. Existing Linux runners on Vincent are
 unaffected. Labels for every pool: [forgejo-runners.md](forgejo-runners.md).
 
-`just cloud` updates the shared provisioning files and uses Docker's build cache.
+`just quistis` updates the shared provisioning files and uses Docker's build cache.
 A new `run.ps1` is copied into the VM by the running launcher and applies the next
 time the `ForgejoRunner` task starts (a reboot, or restart the task inside Windows).
 Restart the task, when no job is running, to load a rebuilt executable or updated
@@ -109,8 +115,8 @@ Changes to `bootstrap.ps1` only apply on a fresh Windows install.
 
 Validation after installation: confirm the runner appears online, run a workflow
 with `runs-on: windows-latest` that checks out its repository and executes `pwsh`,
-then test an artifact upload/download and a real project build. Reboot Cloud and
-confirm the runner returns online. Rerun `just cloud` to verify disk and runner
+then test an artifact upload/download and a real project build. Reboot Quistis and
+confirm the runner returns online. Rerun `just quistis` to verify disk and runner
 identity are retained.
 
 Runner daemon logs are written inside Windows to
@@ -125,3 +131,25 @@ terminating errors when task output is redirected.
 - [Forgejo runner source and platform support](https://code.forgejo.org/forgejo/runner)
 - [Forgejo runner labels](https://forgejo.org/docs/latest/admin/actions/configuration/)
 - [GitHub runner images](https://github.com/actions/runner-images)
+
+## Rename from cloud
+
+The repository already uses the new name. The machine, DNS, Forgejo and rotom
+change in this order. Do it when no job runs.
+
+1. On the host: `sudo hostnamectl set-hostname quistis`, then change the
+   `127.0.1.1` line in `/etc/hosts` to `quistis.nclabs.net quistis`.
+2. Pull dotfiles on the host and run `just quistis`.
+3. Reboot. The DHCP lease then carries the new name, and the UCG registers
+   `quistis.nclabs.net`. Check it with `ssh quistis hostname`. If the name does not
+   resolve, add a local DNS record for `192.168.1.204` and remove the `cloud` one.
+4. On each SSH client, accept the new name's host key. First compare its
+   fingerprint with the old entry (`ssh-keygen -F cloud -l`). Then remove the old
+   entry: `ssh-keygen -R cloud`.
+5. In Forgejo, create an instance runner named `quistis-windows` (see
+   [Registration](#registration)). Put its UUID and token in `connection.yml`, then
+   confirm it is online. Delete the `cloud-windows` runner.
+6. In `hosts/nixos/rinoa/default.nix`, change `cloud-windows` to `quistis-windows` in
+   `ciHealth.expectedRunners`. Then run `flake-rebuild rinoa`.
+7. On terra, rename `[host.cloud]` to `[host.quistis]` in `~/.config/rotom/config.toml`
+   (two tables and the `order` list). Update its `ssh` address if it uses the name.
