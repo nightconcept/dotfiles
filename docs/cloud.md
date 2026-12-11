@@ -18,7 +18,10 @@ Windows needs an appropriate license for ongoing use.
 
 ## Resources and storage
 
-- Four virtual CPUs, 8 GiB RAM, two concurrent jobs.
+- Four virtual CPUs, 10 GiB RAM, two concurrent jobs. Cloud has 16 GB; the
+  host keeps about 4 GB with the desktop off. A RAM change applies when
+  `just cloud` recreates the container, which restarts Windows: deploy when no
+  job runs.
 - A growable 90 GiB qcow2 disk under `/var/lib/cloud-windows-runner`.
 - Keep at least 20–30 GiB free on Cloud for Debian, Docker, and image builds.
 - Persistent provisioning and credentials live under `/opt/cloud-windows-runner`,
@@ -27,6 +30,19 @@ Windows needs an appropriate license for ongoing use.
 - The VM container image is pinned by digest. Changing `VERSION` on an existing
   disk does not upgrade or reinstall Windows. Maintain Windows through Windows Update.
 - Container recreation and `docker compose down` preserve the guest disk.
+
+## Desktop (off)
+
+Cloud boots to text mode (`HeadlessModule` in `hosts/linux/cloud/main.py`).
+KDE, SDDM, NoMachine, CUPS, Bluetooth and ModemManager stay installed but do
+not run. Their RAM goes to the Windows VM. Reach cloud over SSH. The Windows
+console is still at <http://127.0.0.1:8006> through an SSH tunnel
+(`ssh -L 8006:127.0.0.1:8006 cloud`).
+
+To turn the desktop back on, replace `HeadlessModule().deploy()` with
+`HeadlessModule().remove()` in `main.py` and run `just cloud`. That sets
+`graphical.target`, starts the display manager and re-enables the other
+services. Lower `RAM_SIZE` to 8G first, or the host runs short of memory.
 
 ## Registration
 

@@ -5,8 +5,12 @@ Deploy the complete host with: just cloud
 
 from modules.linux.programs.docker import DockerModule
 from modules.linux.programs.windows_runner.module import WindowsRunnerModule
+from modules.linux.services.headless import HeadlessModule
 from modules.linux.services.unattended_upgrades import UnattendedUpgradesModule
 
 UnattendedUpgradesModule().deploy()
+# The desktop (KDE, NoMachine) stays installed but off; its RAM goes to the
+# Windows VM. To turn it back on: HeadlessModule().remove() (docs/cloud.md).
+HeadlessModule().deploy()
 DockerModule().deploy()
 WindowsRunnerModule().deploy()
