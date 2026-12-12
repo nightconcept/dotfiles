@@ -50,6 +50,7 @@ class CatalogTest(unittest.TestCase):
         self.assertIn(f"port: {RADIANCE_PORT}", yaml)
         self.assertIn(f"  {DEFAULT_MODEL_ID}:\n", yaml)
         self.assertIn("draft-window: adaptive", yaml)
+        self.assertIn("thinking-token-budget: 12288", yaml)
         self.assertIn(f"max-model-len: {DEFAULT_CONTEXT}", yaml)
         self.assertIn("kv-cache-dtype: i8", yaml)
 

@@ -77,6 +77,7 @@ Why the live settings (`catalog.py`):
   depth of a 187K prompt; the KV pool backs 3.5 full-length sessions.
 - `kv-cache-dtype: i8` (bf16 gave no speed); `gpu-headroom-mib: 768` (256 gave nothing);
   `checkpoint-slots: 32` (repeated long prefixes resume instead of refilling; 2 GiB pinned).
+- `thinking-token-budget: 12288`: see [Thinking budget](#thinking-budget).
 - MTP-only comparison container: `reference/iq4r-v4-mtp/` in the archive; MTP depth 2 beats 3 and 4.
 
 Quality (EdeaBench, k=3, judged by claude-opus-5-5.r1, scoring s2): composite 85.4, against 85.1 for the
@@ -92,6 +93,17 @@ survive a reboot.
 
 Thinking: Qwen4's template takes `reasoning_effort` `off`, `low`, `high` (default) and `xhigh`; there is
 no `medium`.
+
+### Thinking budget
+
+Qwen4 sometimes ends a long thinking turn with end-of-turn instead of `</think>`, mid-plan, so the
+reply has no answer and no tool call (EdeaBench v2.5 FI8/FI9 lost whole tasks to it). Replays on
+2026-12-12 of two such turns, 6 tries each: Radiance 2.7.0 with DFlash2 2 of 6 empty, 2.9.0 with
+DFlash2 4 of 6, 2.9.0 and 2.7.0 without a drafter 2 of 6 each. So it is the model, not the engine
+version or the drafter; upstream 2.8.0/2.9.0 have no fix. With `thinking-token-budget` (the server
+forces `</think>` at the budget) no reply was empty: 8K 0 of 6, 12K 0 of 6 on 2.7.0 and 0 of 6 on
+2.9.0; every turn went on to a tool call. 12K keeps more room to plan. A request's own
+`thinking_token_budget` overrides it.
 
 ## Strata
 

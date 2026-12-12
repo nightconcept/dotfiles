@@ -148,6 +148,9 @@ MODEL_CATALOG: list[dict[str, Any]] = [
                 "prefix-cache-mib": 2048,
                 "checkpoint-slots": 32,
                 "draft-window": "adaptive",
+                # Qwen4 ends ~1 in 3 long thinking turns with no answer (docs/ai.md, Thinking
+                # budget); forcing </think> at 12K tokens stopped it in 18 of 18 replays.
+                "thinking-token-budget": 12288,
             },
         },
     },
