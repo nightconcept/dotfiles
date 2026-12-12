@@ -10,6 +10,7 @@ Personal dotfiles as a Nix flake supporting NixOS, nix-darwin, and home-manager.
 - [SOPS](docs/sops.md) - Secret management and storage conventions.
 - [Docker](docs/docker.md) - Container modules and networking.
 - [Network](docs/network.md) - LAN topology, hypervisors, VM/IP map, troubleshooting order.
+- [UniFi](docs/unifi.md) - DHCP reservations from `lib/hosts.toml`, `just lan-check`, the unifi-network MCP.
 - [Hyprland](docs/hyprland.md) - Desktop environment components and keybindings.
 - [Hermes](docs/hermes.md) - Hermes agent on terra: model-safety alerts (Gotify), approval deny rules, Pi-hole blocks.
 - [AI Stack](docs/ai.md) - Terra inference and Hermes module, software pins, deployment, and upgrade flow.

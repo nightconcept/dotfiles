@@ -1,52 +1,78 @@
-# LAN addresses of the machines in docs/network.md, in one place.
+# The LAN's machines: name, address, and the MAC the UCG reserves it for.
+# This file is the record; the UCG follows it. See docs/unifi.md.
 #
-# Home Manager's SSH module turns each entry into a `Host` block, so `ssh vincent`
-# works at home and over the tailnet (rinoa routes 192.168.1.0/24), without DNS.
-# Nix reads this with builtins.fromTOML; Python can read it with tomllib.
+# - Home Manager's SSH module writes a `Host` block for each entry (and its
+#   aliases), so `ssh vincent` works at home and over the tailnet.
+# - `just lan-check` compares it with the UCG's reservations and live clients;
+#   vincent runs the same check daily and alerts through Gotify on drift.
+# - `just lan-apply` creates or fixes the UCG reservations to match.
 #
-# dhcp = true marks an address without a reservation: it can change. See
-# home's docs/plans/dhcp-migration.md. Keep docs/network.md in step.
+# Fields: ip (required); mac (the LAN NIC; required for a reservation);
+# reserve (default: true when mac is set); static = true for a host that sets
+# its own address (no reservation); aliases (extra SSH names); ssh = false for
+# a device with no SSH block. Every UCG reservation must have an entry here.
+# Keep docs/network.md in step. Read with builtins.fromTOML or Python's tomllib.
 
+# Network and DNS (no SSH block)
+[cyan]
+ip = "192.168.1.101" # Pi-hole DNS
+mac = "0a:97:49:e3:29:8e"
+ssh = false
+
+[r7800]
+ip = "192.168.1.160" # Netgear in AP mode, UCG port 3
+mac = "b0:39:56:94:fe:63"
+ssh = false
+
+# Hypervisors
 [locke]
 ip = "192.168.1.188"
+static = true # set on the host; reservation pending (needs its MAC)
 
 [valefor]
 ip = "192.168.1.119"
+mac = "68:1d:ef:3a:f0:75"
 
+# Servers and VMs
 [rinoa]
 ip = "192.168.1.110"
-
-[mog]
-ip = "192.168.1.167"
-
-[vincent]
-ip = "192.168.1.185"
-
-[garnet]
-ip = "192.168.1.133"
+mac = "bc:24:11:5e:52:23"
 
 [barrett]
 ip = "192.168.1.112"
+mac = "bc:24:11:39:96:98"
 
 [aerith]
 ip = "192.168.1.118"
+mac = "bc:24:11:59:7c:6e"
 
+[garnet]
+ip = "192.168.1.133"
+mac = "bc:24:11:23:d6:84"
+
+[mog]
+ip = "192.168.1.167"
+mac = "bc:24:11:91:87:d2"
+
+[vincent]
+ip = "192.168.1.185"
+mac = "bc:24:11:de:fc:9c"
+
+# PCs and Macs
 [terra]
 ip = "192.168.1.111"
-dhcp = true
-
-[tidus]
-ip = "192.168.1.159"
-
-[quistis]
-ip = "192.168.1.204"
-dhcp = true
-aliases = ["cloud"] # old name; drop after the rename is done
-
-[auron]
-ip = "192.168.1.76"
-dhcp = true
+mac = "a8:a1:59:a4:63:96"
 
 [waver]
-ip = "192.168.1.162"
-dhcp = true
+ip = "192.168.1.121"
+mac = "74:8f:3c:bb:bb:3e"
+
+[tidus]
+ip = "192.168.1.159" # dynamic lease; add mac to reserve it
+
+[quistis]
+ip = "192.168.1.204" # dynamic lease, Wi-Fi; add mac to reserve it
+aliases = ["cloud"]  # old name; drop after the rename is done
+
+[auron]
+ip = "192.168.1.76" # dynamic lease; add mac to reserve it

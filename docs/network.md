@@ -205,9 +205,9 @@ Host names over the tailnet:
   A browser with its own secure DNS (DNS over HTTPS) skips the system resolver
   and cannot resolve them; turn that setting off or exempt the domain.
 - Bare machine names (`ssh vincent`): Pi-hole is LAN-only, so these come from SSH
-  config instead. `lib/hosts.toml` lists each machine's LAN IP, and the Home
-  Manager SSH module writes a `Host` block for each. Keep it in step with the
-  table above. `sshj <host>` (ProxyJump through Rinoa) also works for any name
+  config instead. `lib/hosts.toml` lists each machine's LAN IP and MAC, and the
+  Home Manager SSH module writes a `Host` block for each. The same file drives
+  the UCG's DHCP reservations, with a daily drift check: [unifi.md](unifi.md). `sshj <host>` (ProxyJump through Rinoa) also works for any name
   Pi-hole knows.
 
 This configuration does not advertise an exit node or enable Tailscale SSH.

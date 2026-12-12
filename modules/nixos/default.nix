@@ -17,6 +17,7 @@
     ./services/docker
     ./services/download-sweeper
     ./services/flake-updater
+    ./services/lan-hosts-check
     ./services/openssh
     ./security
   ];

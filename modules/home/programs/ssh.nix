@@ -10,7 +10,8 @@
   # One Host block per LAN machine (and its aliases), so names work off the LAN.
   lanHosts = builtins.fromTOML (builtins.readFile ../../../lib/hosts.toml);
   lanHostBlocks = lib.concatMapAttrs (name: host:
-    lib.genAttrs ([name] ++ (host.aliases or [])) (_: {HostName = host.ip;}))
+    lib.optionalAttrs (host.ssh or true)
+    (lib.genAttrs ([name] ++ (host.aliases or [])) (_: {HostName = host.ip;})))
   lanHosts;
 in {
   options.modules.home.programs.ssh = {

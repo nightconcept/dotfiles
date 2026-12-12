@@ -109,6 +109,15 @@ in {
     ];
   };
 
+  # Daily check that lib/hosts.toml matches the UCG's DHCP reservations.
+  # Off until the `unifi/network_env` secret is in sops common.yaml: sops-nix
+  # fails activation for a declared secret it cannot find. See docs/unifi.md.
+  modules.nixos.services.lanHostsCheck = {
+    enable = false;
+    gotifyUrl = "http://${gotify.listenAddress}:${toString gotify.port}";
+    gotifyTokenFile = "${gotify.tokenDir}/lan-hosts.token";
+  };
+
   # Enable Docker
   modules.nixos.docker.enable = true;
 
@@ -196,7 +205,7 @@ in {
     gotify = {
       enable = true;
       listenAddress = "192.168.1.185";
-      applications = ["uptime-kuma" "watchtower" "hermes-alerts" "flake-updater"];
+      applications = ["uptime-kuma" "watchtower" "hermes-alerts" "flake-updater" "lan-hosts"];
       diskAlert.enable = true;
     };
 

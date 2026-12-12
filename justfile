@@ -79,6 +79,22 @@ kids:
 barrett-check:
     python3 scripts/barrett-validate.py
 
+# LAN hosts (lib/hosts.toml) against the UCG's DHCP reservations; see docs/unifi.md.
+# Credentials: UNIFI_NETWORK_* from home's .env, the file the unifi-network MCP reads.
+unifi_env := env_var_or_default("UNIFI_ENV_FILE", home_directory() / "git/home/.env")
+
+# Report drift between hosts.toml and the UCG (read-only)
+lan-check:
+    UNIFI_ENV_FILE={{unifi_env}} python3 scripts/lan-hosts.py check
+
+# Create or fix UCG reservations to match hosts.toml (asks first)
+lan-apply:
+    UNIFI_ENV_FILE={{unifi_env}} python3 scripts/lan-hosts.py apply
+
+# List every client the UCG knows, with reservation and live IP
+lan-dump:
+    UNIFI_ENV_FILE={{unifi_env}} python3 scripts/lan-hosts.py dump
+
 # Format all Nix files
 fmt:
     find . -name "*.nix" -type f | xargs nix fmt

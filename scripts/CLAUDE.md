@@ -24,6 +24,7 @@ The script:
 | `check-repo-deps.py` | Report repos behind `shared/dev-builds.toml` (`just check-repo-deps [paths]`, default `~/git`) |
 | `bench-qwen38-spec.py` | Benchmark Qwen3.8 server speculation and restore Hermes |
 | `setup-keys.sh` | SSH key setup |
+| `lan-hosts.py` | Compare `lib/hosts.toml` with UCG DHCP reservations; apply fixes (`just lan-check`, `lan-apply`, `lan-dump`; see `docs/unifi.md`) |
 | `locke-pool-alert.sh` | Gotify alert when Locke's thin pool passes 90 % (hand-installed on Locke; see `docs/network.md`) |
 | `install-terminal.sh` | Install terminal emulator (Ghostty/WezTerm) |
 | `switch-to-upstream-nix.sh` | Switch from distro Nix to upstream |
