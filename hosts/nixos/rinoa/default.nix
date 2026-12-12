@@ -73,7 +73,9 @@ in {
     resolveLocalQueries = false;
     settings = {
       interface = "tailscale0";
-      bind-interfaces = true;
+      # bind-dynamic, not bind-interfaces: dnsmasq can start before tailscaled
+      # gives tailscale0 its IPv4, and bind-interfaces then never binds it.
+      bind-dynamic = true;
       no-resolv = true;
       address = "/local.solivan.dev/100.119.130.39";
     };
