@@ -1,0 +1,52 @@
+# LAN addresses of the machines in docs/network.md, in one place.
+#
+# Home Manager's SSH module turns each entry into a `Host` block, so `ssh vincent`
+# works at home and over the tailnet (rinoa routes 192.168.1.0/24), without DNS.
+# Nix reads this with builtins.fromTOML; Python can read it with tomllib.
+#
+# dhcp = true marks an address without a reservation: it can change. See
+# home's docs/plans/dhcp-migration.md. Keep docs/network.md in step.
+
+[locke]
+ip = "192.168.1.188"
+
+[valefor]
+ip = "192.168.1.119"
+
+[rinoa]
+ip = "192.168.1.110"
+
+[mog]
+ip = "192.168.1.167"
+
+[vincent]
+ip = "192.168.1.185"
+
+[garnet]
+ip = "192.168.1.133"
+
+[barrett]
+ip = "192.168.1.112"
+
+[aerith]
+ip = "192.168.1.118"
+
+[terra]
+ip = "192.168.1.111"
+dhcp = true
+
+[tidus]
+ip = "192.168.1.159"
+
+[quistis]
+ip = "192.168.1.204"
+dhcp = true
+aliases = ["cloud"] # old name; drop after the rename is done
+
+[auron]
+ip = "192.168.1.76"
+dhcp = true
+
+[waver]
+ip = "192.168.1.162"
+dhcp = true

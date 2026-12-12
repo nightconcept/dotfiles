@@ -6,6 +6,12 @@
   # Import our custom lib functions
   moduleLib = import ../../../lib/module {inherit lib;};
   inherit (moduleLib) mkBoolOpt enabled disabled;
+
+  # One Host block per LAN machine (and its aliases), so names work off the LAN.
+  lanHosts = builtins.fromTOML (builtins.readFile ../../../lib/hosts.toml);
+  lanHostBlocks = lib.concatMapAttrs (name: host:
+    lib.genAttrs ([name] ++ (host.aliases or [])) (_: {HostName = host.ip;}))
+  lanHosts;
 in {
   options.modules.home.programs.ssh = {
     enable = mkBoolOpt true "Enable SSH configuration with custom host blocks";
@@ -17,26 +23,28 @@ in {
       enable = true;
       enableDefaultConfig = false;
 
-      settings = {
-        "*" = {
-          IdentityFile = "${config.home.homeDirectory}/.ssh/id_sdev";
-          # Terra's Wi-Fi path drops DSCP-marked packets, so SSH connects time out.
-          IPQoS = "none";
-        };
+      settings =
+        lanHostBlocks
+        // {
+          "*" = {
+            IdentityFile = "${config.home.homeDirectory}/.ssh/id_sdev";
+            # Terra's Wi-Fi path drops DSCP-marked packets, so SSH connects time out.
+            IPQoS = "none";
+          };
 
-        "github.com" = {
-          HostName = "ssh.github.com";
-          Port = 443;
-          User = "git";
-          IdentityFile = "${config.home.homeDirectory}/.ssh/id_sdev";
-        };
+          "github.com" = {
+            HostName = "ssh.github.com";
+            Port = 443;
+            User = "git";
+            IdentityFile = "${config.home.homeDirectory}/.ssh/id_sdev";
+          };
 
-        "siren.nclabs.net" = {
-          HostName = "siren.nclabs.net";
-          User = "danny";
-          IdentityFile = "${config.home.homeDirectory}/.ssh/id_sdev";
+          "siren.nclabs.net" = {
+            HostName = "siren.nclabs.net";
+            User = "danny";
+            IdentityFile = "${config.home.homeDirectory}/.ssh/id_sdev";
+          };
         };
-      };
     };
 
     # Deploy the public key (not sensitive, doesn't need encryption)

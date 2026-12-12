@@ -199,6 +199,17 @@ After deployment:
 7. On the phone, sign in to hosted Tailscale. Remove the old custom Headscale server selection.
 8. Disable phone Wi-Fi and open a permitted LAN service to verify remote access.
 
+Host names over the tailnet:
+
+- `*.local.solivan.dev`: Tailscale split DNS sends these to Rinoa's dnsmasq (step 5).
+  A browser with its own secure DNS (DNS over HTTPS) skips the system resolver
+  and cannot resolve them; turn that setting off or exempt the domain.
+- Bare machine names (`ssh vincent`): Pi-hole is LAN-only, so these come from SSH
+  config instead. `lib/hosts.toml` lists each machine's LAN IP, and the Home
+  Manager SSH module writes a `Host` block for each. Keep it in step with the
+  table above. `sshj <host>` (ProxyJump through Rinoa) also works for any name
+  Pi-hole knows.
+
 This configuration does not advertise an exit node or enable Tailscale SSH.
 Rinoa must remain online for subnet access.
 No router port forwarding or public VPN hostname is required.
