@@ -32,18 +32,16 @@ docker compose up -d
 
 ## SSH Configuration
 
-To use SSH for git operations, configure your SSH client:
+`forge.solivan.dev` is behind Cloudflare, which proxies only HTTP(S), so git over SSH uses
+a DNS-only name, `forge-ssh.solivan.dev`, that points at Rinoa's LAN address (reachable on
+the LAN and over the tailnet subnet route). Port 2222 is not forwarded from the internet.
 
-```bash
-# Add to ~/.ssh/config
-Host forge.local.solivan.dev
-    Port 2222
-    User git
-
-Host forge.solivan.dev
-    Port 2222
-    User git
 ```
+git clone ssh://git@forge-ssh.solivan.dev:2222/nightconcept/<repo>.git
+```
+
+The port is in the URL, so no `~/.ssh/config` alias is needed. Add your public key under
+Forgejo Settings, SSH Keys.
 
 ## Environment Variables
 
