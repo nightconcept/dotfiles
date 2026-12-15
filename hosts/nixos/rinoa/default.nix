@@ -119,6 +119,7 @@ in {
         "rustdesk-hbbs"
         "rustdesk-hbbr"
         "seerr"
+        "sportarr"
         "obsidian-livesync"
         "searxng"
         "actual-budget"
@@ -157,6 +158,10 @@ in {
         {
           name = "Flaresolverr direct";
           url = "http://127.0.0.1:8191/";
+        }
+        {
+          name = "Sportarr direct";
+          url = "http://127.0.0.1:1867/ping";
         }
         {
           name = "Prowlarr direct";
@@ -235,6 +240,7 @@ in {
         "docker-container-opengist.service"
         "docker-container-rustdesk.service"
         "docker-container-seerr.service"
+        "docker-container-sportarr.service"
         "docker-container-obsidian-livesync.service"
         "docker-container-searxng.service"
       ]
@@ -305,6 +311,7 @@ in {
     rustdesk.enable = true;
     pricebuddy.enable = true;
     seerr.enable = true;
+    sportarr.enable = true;
     searxng.enable = true;
     # Enable after the external setup in docs/docker.md (Firebase, Turnstile,
     # SOPS values, gateway phone). httpSMS first, then events.

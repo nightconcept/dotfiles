@@ -105,7 +105,7 @@ Cloudflare tunnel ingress configuration resides outside this repository.
 
 | Host | IP | Role | Runs on |
 |---|---|---|---|
-| **rinoa** | 192.168.1.110 | Docker host: **Traefik reverse proxy**, Forgejo, Prowlarr, Seerr, CrowdSec, Obsidian LiveSync, BookOrbit | Valefor |
+| **rinoa** | 192.168.1.110 | Docker host: **Traefik reverse proxy**, Forgejo, Prowlarr, Sportarr, Seerr, CrowdSec, Obsidian LiveSync, BookOrbit | Valefor |
 | **mog** | 192.168.1.167 | SMB file server | Locke |
 | **vincent** | 192.168.1.185 | Linux Forgejo CI runners ([forgejo-runners.md](forgejo-runners.md)), Uptime Kuma (3001), Gotify (8070), DGM package server (nginx 8088, Titan `Games` read-only over vmbr3) | Locke |
 | **garnet** | 192.168.1.133 | Ubuntu VM, Titan client | Locke |

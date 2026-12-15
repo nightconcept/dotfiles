@@ -1,0 +1,42 @@
+services:
+  sportarr:
+    image: sportarr/sportarr:latest
+    container_name: sportarr
+    restart: always
+    networks:
+      - proxy
+    environment:
+      - PUID=${PUID}
+      - PGID=${PGID}
+      - UMASK=002
+      - TZ=${TZ}
+    # The image's own HEALTHCHECK curls /ping on 1867; compose --wait uses it.
+    ports:
+      - "${WEBUI_PORT}:1867"
+    volumes:
+      - type: bind
+        source: ${CONFIG_PATH}
+        target: /config
+      - type: bind
+        source: ${DOWNLOADS_PATH}
+        target: /mnt/titan/downloads
+      - type: bind
+        source: ${SPORTS_PATH}
+        target: /sports
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.sportarr.entrypoints=http"
+      - "traefik.http.routers.sportarr.rule=Host(`sportarr.local.solivan.dev`)"
+      - "traefik.http.routers.sportarr.middlewares=https-redirectscheme@file"
+      - "traefik.http.routers.sportarr-secure.entrypoints=https"
+      - "traefik.http.routers.sportarr-secure.rule=Host(`sportarr.local.solivan.dev`)"
+      - "traefik.http.routers.sportarr-secure.tls=true"
+      - "traefik.http.routers.sportarr-secure.middlewares=secured@file"
+      - "traefik.http.routers.sportarr-secure.service=sportarr"
+      - "traefik.http.services.sportarr.loadbalancer.server.port=1867"
+      - "traefik.docker.network=proxy"
+      - "com.centurylinklabs.watchtower.enable=true"
+
+networks:
+  proxy:
+    external: true

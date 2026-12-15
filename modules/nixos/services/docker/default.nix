@@ -59,6 +59,7 @@ in {
     ./containers/rustdesk
     ./containers/pricebuddy
     ./containers/seerr
+    ./containers/sportarr
     # ./containers/open-webui
     # ./containers/palworld
     ./containers/prowlarr-abb

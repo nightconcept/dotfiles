@@ -9,7 +9,7 @@ Docker services are managed as Nix modules in `/modules/nixos/services/docker/co
 
 Available container modules include:
 - **Media**: jellyfin, plex
-- ***arr Stack**: sonarr, sonarr-anime, radarr, recyclarr, prowlarr, readarr, flaresolverr
+- ***arr Stack**: sonarr, sonarr-anime, radarr, sportarr, recyclarr, prowlarr, readarr, flaresolverr
 - **Books**: audiobookshelf, calibre, calibre-web, readarr-books
 - **Home Automation**: homepage, uptime-kuma, gotify
 - **Infrastructure**: traefik, portainer, watchtower (Nicholas Fedor fork), cloudflare-tunnel
@@ -366,6 +366,31 @@ web route and PriceBuddy route remain restricted to the LAN.
 Upstream PriceBuddy prints environment variables and the initial password on
 startup. Its Docker log driver is disabled to avoid storing those credentials.
 Application logs in the persistent storage volume remain available for diagnosis.
+
+## Sportarr on Rinoa
+
+Sportarr is a sports PVR in the *arr style. It runs as `sportarr` on Rinoa:
+web UI at `https://sportarr.local.solivan.dev` (LAN and Tailscale only) or
+`http://192.168.1.110:1867`. Its config and database live in
+`/home/danny/docker/sportarr/config`; the library is `/mnt/titan/Sports`,
+mounted at `/sports`.
+
+Downloads go to Barrett, like Sonarr's:
+
+- qBittorrent `192.168.1.112:8112`, category `sportarr` (saves under
+  `/mnt/titan/downloads/sportarr`).
+- SABnzbd `192.168.1.112:8080`, category `sportarr` (completes under
+  `/mnt/titan/downloads/usenet/complete/sportarr`).
+
+The container mounts Titan's downloads at the same `/mnt/titan/downloads` path
+Barrett reports, so no remote path mapping is needed. Client credentials and
+Sportarr's own login live in its database, not in Git. Add the Pi-hole record
+`sportarr.local.solivan.dev` → `192.168.1.110` for the named route.
+
+Indexers: until Prowlarr ships its native Sportarr app type, add Sportarr in
+Prowlarr under **Settings > Apps** as a *Sonarr* app with URL
+`http://sportarr:1867`, Sportarr's API key, and categories 5000 (TV) and 5060
+(TV/Sport).
 
 ## artifacts on Rinoa
 

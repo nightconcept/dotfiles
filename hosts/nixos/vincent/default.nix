@@ -283,6 +283,7 @@ in {
         (http "Sonarr" "https://sonarr.local.solivan.dev/ping")
         (http "Sonarr Anime" "https://sonarr-anime.local.solivan.dev/ping")
         (http "Radarr" "https://radarr.local.solivan.dev/ping")
+        (http "Sportarr" "https://sportarr.local.solivan.dev/ping")
         (http "Jellyfin LAN" "https://jellyfin.local.solivan.dev/health")
         (http "Audiobookshelf LAN" "https://audiobookshelf.local.solivan.dev/healthcheck")
         (http "Forgejo LAN" "https://forge.local.solivan.dev/api/healthz")

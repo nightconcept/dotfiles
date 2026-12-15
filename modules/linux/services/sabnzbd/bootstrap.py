@@ -26,7 +26,7 @@ def configure(credentials: dict[str, str]) -> None:
     config = ConfigObj(str(config_path), encoding="utf-8")
     if not config_path.exists():
         # Shared data directories must remain traversable by the arr applications.
-        categories = ("sonarr", "sonarr-anime", "radarr")
+        categories = ("sonarr", "sonarr-anime", "radarr", "sportarr")
         paths = [DOWNLOAD_ROOT, DOWNLOAD_ROOT / "incomplete", DOWNLOAD_ROOT / "complete"]
         paths.extend(DOWNLOAD_ROOT / "complete" / name for name in categories)
         for path in paths:
