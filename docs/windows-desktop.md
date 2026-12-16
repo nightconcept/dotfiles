@@ -3,6 +3,24 @@
 How celes' desktop is declared with Yuki, what is applied, and how to undo it. The plan and
 its phases are Yuki's `project/proposals/windows-desktop.md`.
 
+## Fresh machine
+
+1. In Windows PowerShell, run `windows/install-windows.ps1` (from a copy of this repo, or
+   fetched raw). It installs PowerShell 7, Git and the VC++ runtime with winget, clones this repo
+   to `~/git/dotfiles`, and installs Scoop.
+2. It then builds Yuki from source at the Yuki commit pinned in the script (`$YukiRev`): Visual
+   Studio Build Tools with the C++ workload (winget), Rust through Scoop's `rustup`, then
+   `cargo install --git … --rev $YukiRev yuki-cli --root ~/.local`, so `yuki.exe` lands in
+   `~/.local/bin` (added to the user PATH). It skips the build when `~/.local/.crates.toml`
+   already records that commit. A release build would do: the last release, v0.3.0, predates
+   `yuki.system`, the tweaks, `yuki.startup`, `yuki.shell` and `remove` lists.
+3. It runs `yuki rebuild` in `windows/`: packages, config files, the desktop and the machine
+   settings. The elevated part asks for one UAC prompt on a fresh machine (prompts are still on
+   then); later rebuilds are silent.
+4. It finishes with the PowerShell profile and Terminal-Icons.
+
+To move to a newer Yuki, change `$YukiRev` in the script with the config change that needs it.
+
 ## Files
 
 - `windows/yuki/system.lua`: machine settings from `yuki.tweaks` (what WinUtil applied).
@@ -48,8 +66,13 @@ Not applied: no restore point, nothing elevated, no HKLM values, WinUtil untouch
 - The taskbar's File Explorer icon bypasses the handler: unpin it and pin Arke.
 - Win+E: on Windows builds that send Win+E straight to File Explorer, the registered handler is
   skipped. Arke takes Win+E with a hook only when its own "Win+E opens Arke" setting is on.
-- `yuki bench` reads sign-in time from the Diagnostics-Performance log, which needs an
-  elevated shell; unelevated runs record it as unavailable.
+- `yuki bench` reads sign-in time from the Diagnostics-Performance log, which needs
+  administrator rights: run `yuki bench --elevated` (it reads the log through Yuki's elevated
+  child) or run it from an elevated shell. Unelevated runs record it as unavailable, as every
+  phase file up to phase 4 does.
+- The phase bench files (baseline to phase 4) were all taken without a reboot between phases:
+  services set to disabled or manual kept running, so they understate the change. Only a
+  bench after a restart shows the full effect, and the sign-in time is always the last boot's.
 
 ## Phase 3: system settings (2026-12-16)
 
@@ -69,7 +92,8 @@ else was already set and was adopted):
 - HKLM: telemetry, activity history, location (`Deny`), Maps updates, Defender sample
   submission off, Game DVR policy, hibernate flyout, Bing suggestions policy.
 - HKCU: privacy and input values, Storage Sense off, Game DVR off.
-- `EnableLUA` stays 1; UAC prompts were already off and are now declared.
+- `EnableLUA` stays 1 (declared since the review fixes, so drift to 0 is fixed); UAC prompts
+  were already off and are now declared.
 - WSL and VirtualMachinePlatform were already on: no restart needed.
 
 `yuki system restore` was tested on celes (everything went back), then `yuki rebuild` applied
@@ -81,7 +105,18 @@ Yuki write, since `powercfg /hibernate on` writes it.
 - One tweak: delete its line in `system.lua`, `yuki rebuild`. Yuki writes back the recorded
   value; Store apps are not reinstalled.
 - Everything: `yuki system restore` (HKCU and HKLM values, services, power, features), then
-  remove the lines so the next rebuild doesn't re-apply them.
+  remove the lines so the next rebuild doesn't re-apply them. It writes back the value each item
+  had before Yuki's first write. On celes that is mostly **WinUtil's** state, not Windows': most
+  tweaks were already set by WinUtil and were adopted, so their recorded prior is the tweak
+  value itself and restore changes nothing for them. Only the items Yuki changed (the services
+  above, hibernation, `DisableWindowsConsumerFeatures`, the Copilot and Recall policies and the
+  other new writes) go back. Store apps are never reinstalled.
+- Back to Windows' own values: `yuki system restore --windows-defaults` (run it in `windows/`;
+  it reads the tweaks). Where a tweak gives Windows' value (policies absent, UAC prompting again,
+  `ConsentPromptBehaviorAdmin=5`, Start suggestions on, Game DVR on, DiagTrack automatic,
+  hibernation on and so on) that is written instead. Values that depend on choices made during
+  Windows setup (telemetry level, location, advertising ID, inking) and StorSvc have none: they
+  get the recorded prior. Preview with `--dry-run`.
 - Without Yuki: System Restore point #199.
 - `yuki system status` lists each managed item, its prior value, and whether it still holds.
 
@@ -104,3 +139,18 @@ from `remove` to stop keeping it absent (Yuki never reinstalls it). `scoop insta
 extras/flow-launcher` brings Flow Launcher back. Registry exports from just before:
 `%USERPROFILE%\.yuki\pre-desktop-2026-12-15\{folder,run}-before-phase4.reg`.
 
+## Review fixes (2026-12-16)
+
+- `install-windows.ps1` builds Yuki from a pinned commit and runs `yuki rebuild` (see Fresh
+  machine); it used to install the v0.3.0 release, which can't load this config, and ran a bare
+  `yuki`.
+- Yuki's elevated child refuses a plan file whose SHA-256 isn't the one on its command line,
+  refuses protected HKLM keys (Image File Execution Options, Run keys, Winlogon `Shell` and
+  `Userinit`, `AppInit_DLLs`, `SOFTWARE\Classes`, LSA, anything under `Services` but a Win32
+  service's `Start`), and its result is checked before it reaches `state.toml`.
+- `packages/winget.lua` adds the rest of WinUtil's install list: EA app
+  (`ElectronicArts.EADesktop`) and Samsung Magician (`XPDDT99J9GKB5C`, from the Microsoft Store
+  source; WinUtil's `Samsung.SamsungMagician` is no longer in winget's).
+- Declared what was installed but not declared, so nothing removes it: Scoop `helix` and
+  `reasonix`, npm `@openrig/cli` and `mcp-chrome-bridge`. Erlang was already declared.
+- `EnableLUA = 1` is declared (`tweaks.uac_prompts_off`).
