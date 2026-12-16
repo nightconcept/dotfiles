@@ -1,0 +1,220 @@
+# Written by `yuki bench`.
+host = "CELES"
+label = "baseline"
+taken_at = "2026-12-15T22:28:38-08:00"
+idle_seconds = 120
+
+[memory]
+total_mb = 65447
+committed_mb = 42971
+in_use_mb = 26214
+
+[processes]
+count = 462
+
+[[processes.top]]
+name = "Memory Compression"
+working_set_mb = 2178
+
+[[processes.top]]
+name = "firefox"
+working_set_mb = 1879
+
+[[processes.top]]
+name = "firefox"
+working_set_mb = 1479
+
+[[processes.top]]
+name = "firefox"
+working_set_mb = 776
+
+[[processes.top]]
+name = "MsMpEng"
+working_set_mb = 664
+
+[[processes.top]]
+name = "zig"
+working_set_mb = 614
+
+[[processes.top]]
+name = "firefox"
+working_set_mb = 557
+
+[[processes.top]]
+name = "Discord"
+working_set_mb = 512
+
+[[processes.top]]
+name = "firefox"
+working_set_mb = 467
+
+[[processes.top]]
+name = "firefox"
+working_set_mb = 409
+
+[[processes.top]]
+name = "steamwebhelper"
+working_set_mb = 408
+
+[[processes.top]]
+name = "firefox"
+working_set_mb = 403
+
+[[processes.top]]
+name = "firefox"
+working_set_mb = 401
+
+[[processes.top]]
+name = "firefox"
+working_set_mb = 386
+
+[[processes.top]]
+name = "firefox"
+working_set_mb = 375
+
+[services]
+running = 135
+names = [
+    "AMD Crash Defender Service",
+    "AMD External Events Utility",
+    "Appinfo",
+    "AppXSvc",
+    "AudioEndpointBuilder",
+    "Audiosrv",
+    "AUEPLauncher",
+    "BFE",
+    "BITS",
+    "BluetoothUserService_f099a",
+    "BrokerInfrastructure",
+    "BTAGService",
+    "BthAvctpSvc",
+    "bthserv",
+    "CAMService",
+    "camsvc",
+    "cbdhsvc_f099a",
+    "CDPSvc",
+    "CDPUserSvc_f099a",
+    "CoreMessagingRegistrar",
+    "CryptSvc",
+    "CtxsDPS",
+    "CWAUpdaterService",
+    "DcomLaunch",
+    "DeviceAssociationService",
+    "DeviceInstall",
+    "DevicesFlowUserSvc_f099a",
+    "DevQueryBroker",
+    "Dhcp",
+    "DiagTrack",
+    "DispBrokerDesktopSvc",
+    "DisplayEnhancementService",
+    "Dnscache",
+    "DoSvc",
+    "DPS",
+    "DsSvc",
+    "DusmSvc",
+    "EventLog",
+    "EventSystem",
+    "FontCache",
+    "FrameServerMonitor",
+    "GameInputRedistService",
+    "GamingServices",
+    "GamingServicesNet",
+    "gpsvc",
+    "hidserv",
+    "hns",
+    "HvHost",
+    "InstallService",
+    "InventorySvc",
+    "iphlpsvc",
+    "KeyIso",
+    "LanmanServer",
+    "LanmanWorkstation",
+    "lfsvc",
+    "LGHUBUpdaterService",
+    "LicenseManager",
+    "lmhosts",
+    "logi_lamparray_service",
+    "LSM",
+    "MDCoreSvc",
+    "midisrv",
+    "ModDropWorker",
+    "mpssvc",
+    "MSDTC",
+    "NcbService",
+    "netprofm",
+    "NordUpdaterService",
+    "nordvpn-service",
+    "NPSMSvc_f099a",
+    "nsi",
+    "nvagent",
+    "PcaSvc",
+    "PhoneSvc",
+    "PimIndexMaintenanceSvc_f099a",
+    "PlugPlay",
+    "postgresql-x64-17",
+    "Power",
+    "ProfSvc",
+    "QWAVE",
+    "RasMan",
+    "RmSvc",
+    "RpcEptMapper",
+    "RpcSs",
+    "RTUsbSwSrvc",
+    "SamSs",
+    "Schedule",
+    "seclogon",
+    "SecurityHealthService",
+    "SENS",
+    "SharedAccess",
+    "ShellHWDetection",
+    "Spooler",
+    "SSDPSRV",
+    "SstpSvc",
+    "StateRepository",
+    "Steam Client Service",
+    "StorSvc",
+    "SysMain",
+    "SystemEventsBroker",
+    "TextInputManagementService",
+    "Themes",
+    "TimeBrokerSvc",
+    "TokenBroker",
+    "TrkWks",
+    "UdkUserSvc_f099a",
+    "UnistoreSvc_f099a",
+    "UserDataSvc_f099a",
+    "UserManager",
+    "UsoSvc",
+    "VaultSvc",
+    "vmcompute",
+    "W32Time",
+    "Wcmsvc",
+    "WdiServiceHost",
+    "WdiSystemHost",
+    "WdNisSvc",
+    "webthreatdefsvc",
+    "webthreatdefusersvc_f099a",
+    "whesvc",
+    "WinDefend",
+    "WinHttpAutoProxySvc",
+    "Winmgmt",
+    "WlanSvc",
+    "wmiApSrv",
+    "WpnService",
+    "WpnUserService_f099a",
+    "WSAIFabricSvc",
+    "wscsvc",
+    "WSearch",
+    "WSLService",
+    "XblAuthManager",
+    "XboxGipSvc",
+    "XboxService",
+    "ZoomCptServiceForVDIPluginMgmt",
+]
+
+[sign_in]
+unavailable = "Attempted to perform an unauthorized operation. (reading the boot log needs an elevated shell)"
+
+[explorer]
+processes = 1
+working_set_mb = 319
