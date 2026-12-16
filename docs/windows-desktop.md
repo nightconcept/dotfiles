@@ -240,15 +240,17 @@ reads as enabled.
 - HKLM Run off: StartAUEP, deviceTRUST Client User (empty command). HKLM WOW6432Node Run off:
   InstallHelper, AnalyticsSrv, ConnectionCenter, Redirector, CtxsDPS, Adobe CCXProcess.
 - Services to manual (were automatic): CtxsDPS, CWAUpdaterService,
-  ZoomCptServiceForVDIPluginMgmt, LGHUBUpdaterService, nordvpn-service, NordUpdaterService,
-  postgresql-x64-17. AUEPLauncher to disabled (was automatic, delayed).
+  ZoomCptServiceForVDIPluginMgmt, LGHUBUpdaterService, nordvpn-service, NordUpdaterService.
+  AUEPLauncher to disabled (was automatic, delayed).
 - Task `\StartDVR` (ReLive's AMDRSServ) disabled. `\StartCN` stays: it runs
   `Radeonsoftware.exe atlogon`, the Radeon tray that the driver UI, Alt+R and tuning profiles need.
 - Battle.net has no autostart (no Run value, task or setting); it had been opened by hand.
+- PostgreSQL 17 uninstalled (2026-12-16, unused). Its data folder is kept in
+  `D:\archive\postgresql17-data-2026-12-16`.
 - Kept: NZXT CAM, WSL, Google Drive, Discord, Samsung Magician, Arke, SecurityHealth.
 
 Nothing was stopped: it all applies at the next sign-in or boot. Only administrators may start
-NordVPN's and PostgreSQL's services: start them from an elevated shell
+NordVPN's services: start them from an elevated shell
 (`Start-Service nordvpn-service`) or services.msc when needed. Any user may start
 LGHUBUpdaterService, so G Hub starts it itself. `bench/celes-2026-12-16-startup.toml` was taken
 before a reboot (its sign-in time is from 2025-11-30): only a bench after a reboot shows the gain.
