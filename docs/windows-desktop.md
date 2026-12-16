@@ -72,7 +72,10 @@ Not applied: no restore point, nothing elevated, no HKLM values, WinUtil untouch
   phase file up to phase 4 does.
 - The phase bench files (baseline to phase 4) were all taken without a reboot between phases:
   services set to disabled or manual kept running, so they understate the change. Only a
-  bench after a restart shows the full effect, and the sign-in time is always the last boot's.
+  bench after a restart shows the full effect, and the sign-in time is always the last boot's that
+  Windows logged: event 100 is not written on every boot. On celes the latest is from
+  2025-11-30 (`boot_at` in `celes-2026-12-16-review-fix.toml`), so that sign-in time predates
+  all of this work. Check `boot_at` before comparing.
 
 ## Phase 3: system settings (2026-12-16)
 
