@@ -1,0 +1,229 @@
+# Written by `yuki bench`.
+host = "CELES"
+label = "review-fix"
+taken_at = "2026-12-16T03:25:05-08:00"
+idle_seconds = 120
+
+[memory]
+total_mb = 65447
+committed_mb = 41537
+in_use_mb = 26416
+
+[processes]
+count = 470
+
+[[processes.top]]
+name = "Memory Compression"
+working_set_mb = 2013
+
+[[processes.top]]
+name = "firefox"
+working_set_mb = 1929
+
+[[processes.top]]
+name = "firefox"
+working_set_mb = 797
+
+[[processes.top]]
+name = "firefox"
+working_set_mb = 728
+
+[[processes.top]]
+name = "MsMpEng"
+working_set_mb = 653
+
+[[processes.top]]
+name = "firefox"
+working_set_mb = 540
+
+[[processes.top]]
+name = "Discord"
+working_set_mb = 525
+
+[[processes.top]]
+name = "firefox"
+working_set_mb = 461
+
+[[processes.top]]
+name = "firefox"
+working_set_mb = 421
+
+[[processes.top]]
+name = "firefox"
+working_set_mb = 417
+
+[[processes.top]]
+name = "steamwebhelper"
+working_set_mb = 406
+
+[[processes.top]]
+name = "firefox"
+working_set_mb = 401
+
+[[processes.top]]
+name = "firefox"
+working_set_mb = 394
+
+[[processes.top]]
+name = "firefox"
+working_set_mb = 389
+
+[[processes.top]]
+name = "explorer"
+working_set_mb = 385
+
+[services]
+running = 141
+names = [
+    "AMD Crash Defender Service",
+    "AMD External Events Utility",
+    "Appinfo",
+    "AppXSvc",
+    "AudioEndpointBuilder",
+    "Audiosrv",
+    "AUEPLauncher",
+    "BFE",
+    "BITS",
+    "BluetoothUserService_f099a",
+    "BrokerInfrastructure",
+    "BTAGService",
+    "BthAvctpSvc",
+    "bthserv",
+    "CAMService",
+    "camsvc",
+    "cbdhsvc_f099a",
+    "CDPSvc",
+    "CDPUserSvc_f099a",
+    "CMigrationService",
+    "CoreMessagingRegistrar",
+    "CryptSvc",
+    "CtxsDPS",
+    "CWAUpdaterService",
+    "DcomLaunch",
+    "DeviceAssociationService",
+    "DeviceInstall",
+    "DevicesFlowUserSvc_f099a",
+    "DevQueryBroker",
+    "Dhcp",
+    "DiagTrack",
+    "DispBrokerDesktopSvc",
+    "DisplayEnhancementService",
+    "Dnscache",
+    "DoSvc",
+    "DPS",
+    "DsSvc",
+    "DusmSvc",
+    "EABackgroundService",
+    "EventLog",
+    "EventSystem",
+    "FontCache",
+    "GameInputRedistService",
+    "GamingServices",
+    "GamingServicesNet",
+    "gpsvc",
+    "hidserv",
+    "hns",
+    "HvHost",
+    "InstallService",
+    "InventorySvc",
+    "iphlpsvc",
+    "KeyIso",
+    "LanmanServer",
+    "LanmanWorkstation",
+    "lfsvc",
+    "LGHUBUpdaterService",
+    "LicenseManager",
+    "lmhosts",
+    "logi_lamparray_service",
+    "LSM",
+    "MDCoreSvc",
+    "midisrv",
+    "ModDropWorker",
+    "mpssvc",
+    "MSDTC",
+    "msiserver",
+    "NcbService",
+    "netprofm",
+    "NgcCtnrSvc",
+    "NordUpdaterService",
+    "nordvpn-service",
+    "NPSMSvc_f099a",
+    "nsi",
+    "nvagent",
+    "PcaSvc",
+    "PhoneSvc",
+    "PimIndexMaintenanceSvc_f099a",
+    "PlugPlay",
+    "postgresql-x64-17",
+    "Power",
+    "ProfSvc",
+    "QWAVE",
+    "RasMan",
+    "RmSvc",
+    "RpcEptMapper",
+    "RpcSs",
+    "RTUsbSwSrvc",
+    "SamSs",
+    "SamsungMagicianSVC",
+    "Schedule",
+    "seclogon",
+    "SecurityHealthService",
+    "SENS",
+    "SharedAccess",
+    "ShellHWDetection",
+    "smphost",
+    "Spooler",
+    "SSDPSRV",
+    "SstpSvc",
+    "StateRepository",
+    "Steam Client Service",
+    "StorSvc",
+    "swprv",
+    "SysMain",
+    "SystemEventsBroker",
+    "TextInputManagementService",
+    "Themes",
+    "TimeBrokerSvc",
+    "TokenBroker",
+    "TrkWks",
+    "UdkUserSvc_f099a",
+    "UnistoreSvc_f099a",
+    "UserDataSvc_f099a",
+    "UserManager",
+    "UsoSvc",
+    "VaultSvc",
+    "vmcompute",
+    "W32Time",
+    "Wcmsvc",
+    "WdiServiceHost",
+    "WdiSystemHost",
+    "WdNisSvc",
+    "webthreatdefsvc",
+    "webthreatdefusersvc_f099a",
+    "whesvc",
+    "WinDefend",
+    "WinHttpAutoProxySvc",
+    "Winmgmt",
+    "WlanSvc",
+    "wmiApSrv",
+    "WpnService",
+    "WpnUserService_f099a",
+    "WSAIFabricSvc",
+    "wscsvc",
+    "WSearch",
+    "WSLService",
+    "XblAuthManager",
+    "XboxGipSvc",
+    "XboxService",
+    "ZoomCptServiceForVDIPluginMgmt",
+]
+
+[sign_in]
+boot_at = "2025-11-30T22:42:16.7750352Z"
+main_path_ms = 27591
+post_boot_ms = 76500
+total_ms = 104091
+
+[explorer]
+processes = 1
+working_set_mb = 385
