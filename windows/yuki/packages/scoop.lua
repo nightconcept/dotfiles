@@ -47,7 +47,6 @@ yuki.packages {
     { name = "discord", bucket = "extras" },
     { name = "etcher", bucket = "extras" },
     { name = "figma", bucket = "extras" },
-    { name = "flow-launcher", bucket = "extras" },
     { name = "foobar2000", bucket = "extras" },
     { name = "gitextensions", bucket = "extras" },
     { name = "github", bucket = "extras" },

@@ -43,10 +43,6 @@ Not applied: no restore point, nothing elevated, no HKLM values, WinUtil untouch
 
 ## Known issues
 
-- Arke is also installed by Scoop (0.12.1, from Arke's own bucket, not in `scoop.lua`), and that
-  copy is the one running now. The Yuki copy hands folders to it until the next sign-in, when
-  the `Run` entry starts the Yuki copy. Both share `%APPDATA%\Arke`. Remove the Scoop copy with
-  `scoop uninstall arke` once the Yuki one runs.
 - Arke's automatic updates (`update_auto`, on) replace the exe inside the Yuki install. Turn
   them off in Arke (Settings › About and updates) and update through Snowfort.
 - The taskbar's File Explorer icon bypasses the handler: unpin it and pin Arke.
@@ -88,3 +84,23 @@ Yuki write, since `powercfg /hibernate on` writes it.
   remove the lines so the next rebuild doesn't re-apply them.
 - Without Yuki: System Restore point #199.
 - `yuki system status` lists each managed item, its prior value, and whether it still holds.
+
+## Phase 4: Windows 11 defaults and removals (2026-12-16)
+
+- `system.lua` adds `copilot_off`, `recall_off`, `start_ads_off` and `bloat_apps`. New writes:
+  the Copilot and Recall (WindowsAI) machine policies, `DisableWindowsConsumerFeatures` (was 0),
+  `ShowCopilotButton=0`. The other Start values were already off. Every app in `bloat_apps`
+  (Clipchamp, Bing News and Weather, Copilot and the like) was already gone: they are now kept
+  absent. Kept: Phone Link, Cross Device, the Xbox apps, and Teams (`MSTeams`, installed).
+- `packages/winget.lua` keeps `Microsoft.OneDrive` absent (it was not installed: no exe, no
+  folder, no account, so no local-only files to check), and Scoop's `flow-launcher` and `arke`.
+  Yuki uninstalled Flow Launcher 2.1.4 and Scoop's Arke 0.12.1; Scoop's `pre_uninstall` ran
+  `arke --uninstall --keep-settings`, which left Yuki's handler values alone (no drift) and
+  `%APPDATA%\Arke` in place. Yuki's Arke 0.13.2 now runs and opens folders.
+- winget has `upgrade = false`: `winget upgrade --all` covers every app on the machine.
+
+Undo: delete a tweak line and `yuki rebuild` (Store apps are not reinstalled); delete a name
+from `remove` to stop keeping it absent (Yuki never reinstalls it). `scoop install
+extras/flow-launcher` brings Flow Launcher back. Registry exports from just before:
+`%USERPROFILE%\.yuki\pre-desktop-2026-12-15\{folder,run}-before-phase4.reg`.
+

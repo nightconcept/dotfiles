@@ -4,5 +4,6 @@ yuki.backends {
     buckets = { "extras", "nerd-fonts", "versions", "nonportable" },
   },
   npm = { enabled = true },
-  winget = { enabled = true },
+  -- upgrade = false: winget upgrade --all would update every app on the machine.
+  winget = { enabled = true, upgrade = false },
 }

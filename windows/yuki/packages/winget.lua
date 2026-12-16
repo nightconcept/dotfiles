@@ -9,3 +9,12 @@ yuki.packages {
     "Ubisoft.Connect",
   },
 }
+
+-- Kept absent: uninstalled when present.
+yuki.packages {
+  remove = {
+    winget = { "Microsoft.OneDrive" },
+    -- Flow Launcher: dropped. Arke: Snowfort installs it now (desktop.lua).
+    scoop = { "flow-launcher", "arke" },
+  },
+}

@@ -16,6 +16,14 @@ yuki.system(tweaks.uac_prompts_off())        -- WPFTweaksDisableUAC; EnableLUA s
 yuki.system(tweaks.search_suggestions_off()) -- WPFFeatureDisableSearchSuggestions
 yuki.system(tweaks.wsl())                    -- WPFFeaturewsl
 
+-- Windows 11's newer defaults (not in WinUtil's list).
+yuki.system(tweaks.copilot_off())
+yuki.system(tweaks.recall_off())
+yuki.system(tweaks.start_ads_off())
+yuki.system(tweaks.bloat_apps())
+-- Kept on purpose (Danny's call): Phone Link (Microsoft.YourPhone, MicrosoftWindows.CrossDevice)
+-- and the Xbox apps (Steam and Game Pass games use Xbox Identity and Gaming Services).
+
 -- Dropped from WinUtil's list:
 --   WPFTweaksOO    O&O ShutUp10++: replaced by the explicit tweaks above.
 --   WPFTweaksWifi  Wi-Fi Sense: removed from Windows.
