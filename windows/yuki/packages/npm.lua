@@ -1,6 +1,6 @@
+-- Claude Code is not here: its native installer keeps it in ~/.local/bin and updates it.
 yuki.packages {
   npm = {
-    "@anthropic-ai/claude-code",
     "@google/gemini-cli",
     "@openai/codex",
     "@earendil-works/pi-coding-agent",
