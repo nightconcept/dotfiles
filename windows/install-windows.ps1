@@ -62,7 +62,7 @@ else {
 # windows/yuki needs Yuki newer than its last release (v0.3.0 has no yuki.system, tweaks,
 # startup, shell or remove lists), so it is built from source at $YukiRev. Bump $YukiRev when
 # the config needs a newer Yuki. Once a release has these, install-yuki.ps1 can come back.
-$YukiRev = '2ffd728cfd23dc125e22409c7fff8146a7121b7e'
+$YukiRev = '68b573e32be7048f98a250cecf0d1522c19a8859'
 $YukiRepo = 'https://forge.solivan.dev/nightconcept/yuki'
 $localDir = Join-Path $HOME '.local'
 $yukiBin = Join-Path $localDir 'bin'

@@ -21,8 +21,15 @@ yuki.system(tweaks.copilot_off())
 yuki.system(tweaks.recall_off())
 yuki.system(tweaks.start_ads_off())
 yuki.system(tweaks.bloat_apps())
--- Kept on purpose (Danny's call): Phone Link (Microsoft.YourPhone, MicrosoftWindows.CrossDevice)
--- and the Xbox apps (Steam and Game Pass games use Xbox Identity and Gaming Services).
+-- Danny's call (2026-12-16): Phone Link and Teams go; the Xbox apps stay (Steam and Game Pass
+-- games use Xbox Identity and Gaming Services).
+yuki.system({
+  appx_remove = {
+    "Microsoft.YourPhone",          -- Phone Link
+    "MicrosoftWindows.CrossDevice", -- Phone Link's cross-device service
+    "MSTeams",                      -- Teams
+  },
+})
 
 -- Dropped from WinUtil's list:
 --   WPFTweaksOO    O&O ShutUp10++: replaced by the explicit tweaks above.

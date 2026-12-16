@@ -155,5 +155,6 @@ extras/flow-launcher` brings Flow Launcher back. Registry exports from just befo
   (`ElectronicArts.EADesktop`) and Samsung Magician (`XPDDT99J9GKB5C`, from the Microsoft Store
   source; WinUtil's `Samsung.SamsungMagician` is no longer in winget's).
 - Declared what was installed but not declared, so nothing removes it: Scoop `helix` and
-  `reasonix`, npm `@openrig/cli` and `mcp-chrome-bridge`. Erlang was already declared.
+  `reasonix`, npm `@openrig/cli` and `mcp-chrome-bridge`. Erlang was already declared. Later on 2026-12-16 Danny dropped
+  helix and reasonix, and Phone Link and Teams; the Xbox apps stay.
 - `EnableLUA = 1` is declared (`tweaks.uac_prompts_off`).

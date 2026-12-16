@@ -1,6 +1,7 @@
 yuki.backends {
   scoop = {
     enabled = true,
+    cleanup = "zap",
     buckets = { "extras", "nerd-fonts", "versions", "nonportable" },
   },
   npm = { enabled = true },
