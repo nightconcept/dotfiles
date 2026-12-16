@@ -221,7 +221,7 @@ catch {
 }
 
 ##############
-# Run winutils
+# Next: Yuki
 ##############
-[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-Invoke-RestMethod https://christitus.com/win | Invoke-Expression
+# Tweaks, packages and the desktop are declared in windows/yuki.lua (WinUtil is no longer used).
+Write-Host "Next: install yuki, then run ``yuki rebuild`` from the dotfiles windows folder."

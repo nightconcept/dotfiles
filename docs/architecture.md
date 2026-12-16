@@ -18,7 +18,7 @@
 - `/shared/` - Shared resources (e.g., starship.toml)
 - `/iso/` - Custom installer ISO configurations
 - `/scripts/` - Bootstrap and utility scripts
-- `/windows/` - Windows-specific configurations (powershell, winutils)
+- `/windows/` - Windows-specific configurations (powershell, yuki)
 - `/wallpaper/` - Wallpaper images for theming
 - `/docs/` - Architecture and migration docs
 

@@ -5,6 +5,8 @@ its phases are Yuki's `project/proposals/windows-desktop.md`.
 
 ## Files
 
+- `windows/yuki/system.lua`: machine settings from `yuki.tweaks` (what WinUtil applied).
+- `windows/yuki/packages/winget.lua`: winget apps.
 - `windows/yuki/desktop.lua`: the Arke fort package, `yuki.shell { file_manager = "arke" }` and
   `yuki.startup` (Arke in the background at sign-in).
 - `windows/bench/celes-<date>-<label>.toml`: `yuki bench` results, one per phase. Run
@@ -53,19 +55,36 @@ Not applied: no restore point, nothing elevated, no HKLM values, WinUtil untouch
 - `yuki bench` reads sign-in time from the Diagnostics-Performance log, which needs an
   elevated shell; unelevated runs record it as unavailable.
 
-## Phase 3 notes (needs Danny's go-ahead)
+## Phase 3: system settings (2026-12-16)
 
-Values confirmed on celes, read-only, 2026-12-15:
+`windows/yuki/system.lua` replaces WinUtil (`winutils/winutil-config.json` is deleted and
+`install-windows.ps1` no longer runs WinUtil). Each WinUtil tweak is one `yuki.tweaks` call; the
+file says which. Dropped: O&O ShutUp10++ (the explicit tweaks replace it), Wi-Fi Sense and
+HomeGroup (gone from Windows). `windows/yuki/packages/winget.lua` declares WinUtil's install
+list that is on celes (Firefox, VirtualBox, Steam, Ubisoft Connect); the winget backend is on.
 
-| Value | Live |
-|---|---|
-| `HKCU\System\GameConfigStore\GameDVR_Enabled` | `1` (DWORD): Game DVR is on |
-| `HKCU\System\GameConfigStore\GameDVR_FSEBehaviorMode` | `0` |
-| `HKLM\SOFTWARE\Policies\Microsoft\Windows\GameDVR\AllowGameDVR` | absent (key absent) |
-| `HKLM\…\Policies\System\EnableLUA` | `1` (keep: `0` stops Store apps) |
-| `HKLM\…\Policies\System\ConsentPromptBehaviorAdmin` | `0` (prompts off) |
-| `HKLM\…\Policies\System\PromptOnSecureDesktop` | `0` |
-| `HKLM\…\Policies\System\ConsentPromptBehaviorUser` | `3` |
+Applied with restore point #199 "Before Yuki phase 3" taken first. What changed (everything
+else was already set and was adopted):
 
-So `tweaks.uac_prompts_off()` already matches celes (it will be adopted, no write), and
-`tweaks.game_dvr()` will set `GameDVR_Enabled=0` and create the `AllowGameDVR=0` policy.
+- Services to disabled: DiagTrack (was automatic), WerSvc, lfsvc, SharedAccess, CscService
+  (manual). To manual: StorSvc, MapsBroker (automatic, delayed). They keep running until the
+  next boot. If WSL or Hyper-V networking misbehaves after a boot, re-enable SharedAccess first.
+- Hibernation off (`powercfg /hibernate off`; it was on).
+- HKLM: telemetry, activity history, location (`Deny`), Maps updates, Defender sample
+  submission off, Game DVR policy, hibernate flyout, Bing suggestions policy.
+- HKCU: privacy and input values, Storage Sense off, Game DVR off.
+- `EnableLUA` stays 1; UAC prompts were already off and are now declared.
+- WSL and VirtualMachinePlatform were already on: no restart needed.
+
+`yuki system restore` was tested on celes (everything went back), then `yuki rebuild` applied
+it again. After that round trip `HibernateEnabled` (absent before) is recorded as 1 before the
+Yuki write, since `powercfg /hibernate on` writes it.
+
+### Undo
+
+- One tweak: delete its line in `system.lua`, `yuki rebuild`. Yuki writes back the recorded
+  value; Store apps are not reinstalled.
+- Everything: `yuki system restore` (HKCU and HKLM values, services, power, features), then
+  remove the lines so the next rebuild doesn't re-apply them.
+- Without Yuki: System Restore point #199.
+- `yuki system status` lists each managed item, its prior value, and whether it still holds.

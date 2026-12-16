@@ -1,6 +1,8 @@
 require("yuki.backends")
 require("yuki.forts")
 require("yuki.packages.scoop")
+require("yuki.packages.winget")
 require("yuki.packages.npm")
 require("yuki.packages.snowfort")
+require("yuki.system")
 require("yuki.desktop")
