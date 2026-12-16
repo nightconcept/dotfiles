@@ -36,6 +36,7 @@ This repo is the mechanism: machine config and how it works. Intent (where data 
 
 ### Windows (yuki)
 Run `yuki` from the `windows/` directory to manage packages.
+Desktop (Arke, startup, benches, undo): [docs/windows-desktop.md](docs/windows-desktop.md).
 
 ## Engineering Standards
 
