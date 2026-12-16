@@ -25,8 +25,8 @@ To move to a newer Yuki, change `$YukiRev` in the script with the config change 
 
 - `windows/yuki/system.lua`: machine settings from `yuki.tweaks` (what WinUtil applied).
 - `windows/yuki/packages/winget.lua`: winget apps.
-- `windows/yuki/desktop.lua`: the Arke fort package, `yuki.shell { file_manager = "arke" }` and
-  `yuki.startup` (Arke in the background at sign-in).
+- `windows/yuki/desktop.lua`: the Arke fort package, `yuki.shell { file_manager = "arke" }`,
+  `yuki.startup` (Arke in the background at sign-in) and `yuki.taskbar` (the taskbar pins).
 - `windows/bench/celes-<date>-<label>.toml`: `yuki bench` results, one per phase. Run
   `yuki bench --label <phase>` from `windows/` and commit the file with the change.
 
@@ -63,7 +63,10 @@ Not applied: no restore point, nothing elevated, no HKLM values, WinUtil untouch
 
 - Arke's automatic updates (`update_auto`, on) replace the exe inside the Yuki install. Turn
   them off in Arke (Settings › About and updates) and update through Snowfort.
-- The taskbar's File Explorer icon bypasses the handler: unpin it and pin Arke.
+- The taskbar's File Explorer icon bypasses the handler, so `yuki.taskbar` pins Arke and not
+  File Explorer.
+- Arke's taskbar pin (through its Yuki Apps shortcut) has the exe's ID, and Arke's windows have
+  `Koimsurai.Arke.<hash>`, so an open Arke window gets a button of its own next to the pin.
 - Win+E: on Windows builds that send Win+E straight to File Explorer, the registered handler is
   skipped. Arke takes Win+E with a hook only when its own "Win+E opens Arke" setting is on.
 - `yuki bench` reads sign-in time from the Diagnostics-Performance log, which needs
@@ -158,3 +161,34 @@ extras/flow-launcher` brings Flow Launcher back. Registry exports from just befo
   `reasonix`, npm `@openrig/cli` and `mcp-chrome-bridge`. Erlang was already declared. Later on 2026-12-16 Danny dropped
   helix and reasonix, and Phone Link and Teams; the Xbox apps stay.
 - `EnableLUA = 1` is declared (`tweaks.uac_prompts_off`).
+
+## Taskbar pins (2026-12-16)
+
+`yuki.taskbar` in `desktop.lua` declares the pins, left to right: Firefox (`308046B0AF4A39CB`),
+then Arke (`%APPDATA%\...\Yuki Apps\Arke.lnk`). These were the pins before. The old Arke pin
+pointed at Scoop's Arke, which had been uninstalled, and showed a blank icon. It was unpinned by
+hand before the first apply, and Arke is now pinned through Yuki's shortcut.
+
+How it works (Yuki PRD §5.7.5): Yuki writes `%USERPROFILE%\.yuki\taskbar\LayoutModification.xml`
+(`PinListPlacement="Replace"`, `PinGeneration="1"` on each pin). The elevated yuki sets
+`HKCU\Software\Policies\Microsoft\Windows\Explorer` `StartLayoutFile` (the XML) and
+`LockedStartLayout = 1` (both were absent). The rebuild then restarts the Explorer that owns the
+taskbar. No sign-out is needed. Pins can still be added, removed and moved by hand, and a pin
+removed by hand stays removed. This was tested on celes by unpinning a policy pin and restarting
+Explorer. Windows applies the layout again only when the XML changes.
+
+Undo:
+
+- **With Yuki:** delete the `yuki.taskbar` block and `yuki rebuild` (or `yuki system restore`).
+  Yuki removes the two policy values, puts back the `Taskband` values and pinned shortcuts it
+  recorded before the first layout (`.yuki\taskbar\prior`, `[taskbar]` in `state.toml`), and
+  restarts Explorer.
+- **Without Yuki:** `%USERPROFILE%\.yuki\pre-taskbar-2026-12-16\` holds `Taskband.reg`, the
+  `TaskBar` and `ImplicitAppShortcuts` folders, the previous `yuki.exe`, and before and after
+  screenshots. Delete the two policy values, and Windows' `LayoutXMLLastModified`,
+  `EnterprisePinData` and `EnterprisePinDataVersion` under `Taskband`. End Explorer by its PID, run
+  `reg import Taskband.reg`, and copy the folders back into
+  `%APPDATA%\Microsoft\Internet Explorer\Quick Launch\User Pinned`. If Windows doesn't
+  restart Explorer, start `explorer.exe`.
+
+`yuki diff` now also lists the Scoop packages `cleanup = "zap"` would remove.
