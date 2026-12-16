@@ -37,7 +37,7 @@ Phases 0–2. Yuki recorded each value's prior state in `%USERPROFILE%\.yuki\sta
 
 | Value | Data |
 |---|---|
-| `HKCU\Software\Classes\Folder\shell\open\command` (default), `DelegateExecute` | `"…\.yuki\apps\arke\current\arke.exe" "%1"`, empty |
+| `HKCU\Software\Classes\Folder\shell\open\command` (default), `DelegateExecute` | `"…\.yuki\apps\arke\current\arke.exe" "%1"`, empty (Arke's class since 2026-12-16, below) |
 | `HKCU\Software\Classes\Folder\shell\explore\command` (default), `DelegateExecute` | same |
 | `HKCU\Software\Classes\CLSID\{52205fd8-5dfb-447d-801a-d0b52f2e83e1}\shell\opennewwindow\command` (default), `DelegateExecute` | `"…\arke.exe" --home`, empty |
 | `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` `Arke` | `"…\arke.exe" --background` |
@@ -65,10 +65,18 @@ Not applied: no restore point, nothing elevated, no HKLM values, WinUtil untouch
   them off in Arke (Settings › About and updates) and update through Snowfort.
 - The taskbar's File Explorer icon bypasses the handler, so `yuki.taskbar` pins Arke and not
   File Explorer.
-- Arke's taskbar pin (through its Yuki Apps shortcut) has the exe's ID, and Arke's windows have
-  `Koimsurai.Arke.<hash>`, so an open Arke window gets a button of its own next to the pin.
-- Win+E: on Windows builds that send Win+E straight to File Explorer, the registered handler is
-  skipped. Arke takes Win+E with a hook only when its own "Win+E opens Arke" setting is on.
+- Arke's taskbar ID (`Koimsurai.Arke.<hash>`, the hash from the exe's path) is declared as the
+  arke package's `app_id` in `desktop.lua`, and Yuki writes it into the Yuki Apps shortcut, so
+  the pin and Arke's windows share one button. If Arke changes the ID (a new path, a new
+  scheme), they split again: read `taskbar_pins_id` in `%APPDATA%\Arke\settings.json`, update
+  `app_id` and bump the pin's `generation`.
+- Win+E: this build (26300) sends Win+E straight to File Explorer, skipping the registered
+  handler. Only Arke's keyboard hook catches it, and Arke runs it only with "Open folders in
+  Arke" and "Win+E opens Arke" both on (`open_folders_in_arke`, `win_e_opens_arke`). Arke
+  rewrites its settings file, so Yuki doesn't own it: `open_folders_in_arke` was set to true
+  once by hand on 2026-12-16 (Arke quit with `arke --quit`, the file edited, Arke started
+  again; the file before is in `.yuki\pre-taskbar-2026-12-16\arke-settings.before-win-e.json`).
+  `arke.log` then says "Win+E hook: on". On a new machine, turn it on in Arke's settings.
 - `yuki bench` reads sign-in time from the Diagnostics-Performance log, which needs
   administrator rights: run `yuki bench --elevated` (it reads the log through Yuki's elevated
   child) or run it from an elevated shell. Unelevated runs record it as unavailable, as every
@@ -192,3 +200,26 @@ Undo:
   restart Explorer, start `explorer.exe`.
 
 `yuki diff` now also lists the Scoop packages `cleanup = "zap"` would remove.
+
+### Review fixes (2026-12-16)
+
+- Explorer restarts only when the layout or the policy changed and the policy now names the
+  layout (a declined UAC prompt leaves Explorer alone). It is asked to exit like "Exit
+  Explorer" (never `taskkill /F`), and started again only if Windows doesn't. On celes
+  `SeparateProcess` is 0, so folder windows live in the taskbar's Explorer: with one open, or
+  with no taskbar (SSH), Yuki doesn't restart and says the pins apply at the next Explorer
+  restart or sign-in.
+- The record of the taskbar before Yuki is saved to `state.toml` as soon as it is taken.
+  Undo puts it back while Explorer is down and keeps the record until that worked; with a
+  folder window open it waits for the next rebuild. Pins made by hand while the layout is on
+  are not in the record and go on undo.
+- The Arke pin is generation 2, so Windows pins the shortcut again now that it carries Arke's
+  ID. The first rebuild with it (2026-12-16) left Explorer alone, a File Explorer window being
+  open.
+- `yuki.shell { file_manager = "arke" }` now writes Arke's COM mode, the values Arke writes
+  itself with "Open folders in Arke" on: `HKCU\Software\Classes\CLSID\{8F3B6C21-4E7A-4D2B-9C5E-A1D04F7E3340}\LocalServer32`
+  = `"…\arke.exe"`, and `DelegateExecute` = that class on the `open` and `explore` verbs. So
+  turning that Arke setting on (for Win+E) causes no drift. Arke keeps its own backup in
+  `%APPDATA%\Arke\folder-handler-backup.json`; to go back to File Explorer, turn the setting off
+  in Arke as well as deleting the `yuki.shell` line, or Arke registers itself again at its next
+  start.
