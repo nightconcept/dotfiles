@@ -27,6 +27,8 @@ To move to a newer Yuki, change `$YukiRev` in the script with the config change 
 - `windows/yuki/packages/winget.lua`: winget apps.
 - `windows/yuki/desktop.lua`: the Arke fort package, `yuki.shell { file_manager = "arke" }`,
   `yuki.startup` (Arke in the background at sign-in) and `yuki.taskbar` (the taskbar pins).
+- `windows/yuki/startup.lua`: what celes doesn't start at sign-in or boot (`yuki.startup {
+  disable }`, services, `\StartDVR`), Danny's 2026-12-16 choices. See Startup below.
 - `windows/bench/celes-<date>-<label>.toml`: `yuki bench` results, one per phase. Run
   `yuki bench --label <phase>` from `windows/` and commit the file with the change.
 
@@ -223,3 +225,38 @@ Undo:
   `%APPDATA%\Arke\folder-handler-backup.json`; to go back to File Explorer, turn the setting off
   in Arke as well as deleting the `yuki.shell` line, or Arke registers itself again at its next
   start.
+
+## Startup (2026-12-16)
+
+`windows/yuki/startup.lua` stops what Danny doesn't need at sign-in and boot. The apps stay
+installed. Run entries are disabled as Task Manager does it: Yuki writes `03` and 11 zero bytes
+(`REG_BINARY`) to `Explorer\StartupApproved\Run` (HKCU), or to `Run` or `Run32` in HKLM through
+the elevated yuki (`yuki.startup { disable }`, Yuki b0094da). The Run values stay, so an app
+that writes its value again on update stays off. Every value was absent before, which Windows
+reads as enabled.
+
+- HKCU Run off: Steam, EADM, RiotClient, com.overwolf.curseforge, AMDNoiseSuppression,
+  MicrosoftEdgeAutoLaunch_5F60…, Teams (points at the removed MSTeams), LGHUB.
+- HKLM Run off: StartAUEP, deviceTRUST Client User (empty command). HKLM WOW6432Node Run off:
+  InstallHelper, AnalyticsSrv, ConnectionCenter, Redirector, CtxsDPS, Adobe CCXProcess.
+- Services to manual (were automatic): CtxsDPS, CWAUpdaterService,
+  ZoomCptServiceForVDIPluginMgmt, LGHUBUpdaterService, nordvpn-service, NordUpdaterService,
+  postgresql-x64-17. AUEPLauncher to disabled (was automatic, delayed).
+- Task `\StartDVR` (ReLive's AMDRSServ) disabled. `\StartCN` stays: it runs
+  `Radeonsoftware.exe atlogon`, the Radeon tray that the driver UI, Alt+R and tuning profiles need.
+- Battle.net has no autostart (no Run value, task or setting); it had been opened by hand.
+- Kept: NZXT CAM, WSL, Google Drive, Discord, Samsung Magician, Arke, SecurityHealth.
+
+Nothing was stopped: it all applies at the next sign-in or boot. Only administrators may start
+NordVPN's and PostgreSQL's services: start them from an elevated shell
+(`Start-Service nordvpn-service`) or services.msc when needed. Any user may start
+LGHUBUpdaterService, so G Hub starts it itself. `bench/celes-2026-12-16-startup.toml` was taken
+before a reboot (its sign-in time is from 2025-11-30): only a bench after a reboot shows the gain.
+
+Undo: delete a line (or the `require("yuki.startup")`) and `yuki rebuild`; `yuki system restore`
+also puts back the HKLM values, services and the task. Without Yuki,
+`%USERPROFILE%\.yuki\pre-startup-2026-12-16\` holds `reg export`s of the Run and StartupApproved
+keys and of each service key, the two tasks' XML, `services.csv`, the old `state.toml` and the
+previous `yuki.exe`: delete the StartupApproved values listed above, run
+`sc config <name> start= auto` (AUEPLauncher: `delayed-auto`) and
+`schtasks /change /tn \StartDVR /enable`.
