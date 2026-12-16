@@ -4,6 +4,8 @@ yuki.packages {
     "@google/gemini-cli",
     "@openai/codex",
     "@earendil-works/pi-coding-agent",
+    "@openrig/cli",
+    "mcp-chrome-bridge",
     "npm-check-updates",
   },
 }
