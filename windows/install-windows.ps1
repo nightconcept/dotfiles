@@ -56,32 +56,65 @@ else {
     Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser; Invoke-RestMethod -Uri https://get.scoop.sh | Invoke-Expression
 }
 
-##############
-# Install yuki
-##############
-if (-not (Get-Command -Name 'yuki' -ErrorAction SilentlyContinue)) {
-    Write-Verbose "Installing yuki..." -Verbose
-    irm https://forge.solivan.dev/nightconcept/yuki/raw/branch/main/scripts/install-yuki.ps1 | iex
-    
-    # Ensure the newly added path is available in the current session
-    $yukiPath = "$HOME\.local\bin"
-    if ($env:Path -notlike "*$yukiPath*") {
-        $env:Path = "$env:Path;$yukiPath"
+#####################################################
+# Install Yuki, built from a pinned commit of its main
+#####################################################
+# windows/yuki needs Yuki newer than its last release (v0.3.0 has no yuki.system, tweaks,
+# startup, shell or remove lists), so it is built from source at $YukiRev. Bump $YukiRev when
+# the config needs a newer Yuki. Once a release has these, install-yuki.ps1 can come back.
+$YukiRev = '2ffd728cfd23dc125e22409c7fff8146a7121b7e'
+$YukiRepo = 'https://forge.solivan.dev/nightconcept/yuki'
+$localDir = Join-Path $HOME '.local'
+$yukiBin = Join-Path $localDir 'bin'
+$cratesToml = Join-Path $localDir '.crates.toml'
+$haveYuki = (Test-Path (Join-Path $yukiBin 'yuki.exe')) -and (Test-Path $cratesToml) -and
+    (Select-String -Path $cratesToml -SimpleMatch $YukiRev -Quiet)
+if ($haveYuki) {
+    Write-Verbose "Yuki $YukiRev is already installed, skipping..." -Verbose
+}
+else {
+    # The MSVC linker and C compiler (Yuki builds a vendored Lua).
+    $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
+    $haveVc = (Test-Path $vswhere) -and
+        (& $vswhere -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath)
+    if (-not $haveVc) {
+        Write-Verbose "Installing Visual Studio Build Tools (C++ workload)..." -Verbose
+        winget install --id Microsoft.VisualStudio.2022.BuildTools --source winget --accept-package-agreements --accept-source-agreements `
+            --override "--quiet --wait --norestart --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended"
+    }
+    # Rust, through Scoop's rustup (yuki/packages/scoop.lua declares it, so Yuki adopts it).
+    if (-not (Get-Command -Name 'cargo' -ErrorAction SilentlyContinue)) {
+        Write-Verbose "Installing Rust (Scoop rustup)..." -Verbose
+        scoop install rustup
+        $env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Environment]::GetEnvironmentVariable('Path','User')
+        rustup toolchain install stable --profile minimal
+        rustup default stable
+    }
+    Write-Verbose "Building Yuki $YukiRev (a few minutes)..." -Verbose
+    cargo install --locked --force --git $YukiRepo --rev $YukiRev yuki-cli --root $localDir
+    if ($LASTEXITCODE -ne 0) { throw "Building Yuki failed." }
+
+    $userPath = [Environment]::GetEnvironmentVariable('Path','User')
+    if (($userPath -split ';') -notcontains $yukiBin) {
+        [Environment]::SetEnvironmentVariable('Path', "$userPath;$yukiBin", 'User')
     }
 }
+if ($env:Path -notlike "*$yukiBin*") {
+    $env:Path = "$env:Path;$yukiBin"
+}
 
-####################################
-# Install Scoop managed applications
-####################################
-
-# Run yuki from the cloned repo's windows/ directory
+##############################################
+# Build the desktop: packages, config, tweaks
+##############################################
+# Run yuki from the cloned repo's windows/ directory. One elevated child applies machine
+# settings: one UAC prompt here, none on later runs (tweaks.uac_prompts_off).
 $yukiDir = Join-Path $dotfilesDir 'windows'
 if (Test-Path (Join-Path $yukiDir 'yuki.lua')) {
     Push-Location $yukiDir
-    yuki
+    yuki rebuild
     Pop-Location
 } else {
-    Write-Warning "Could not find yuki.lua in $yukiDir. Please run yuki manually."
+    Write-Warning "Could not find yuki.lua in $yukiDir. Please run yuki rebuild manually."
 }
 
 #######
@@ -221,7 +254,7 @@ catch {
 }
 
 ##############
-# Next: Yuki
+# Done
 ##############
 # Tweaks, packages and the desktop are declared in windows/yuki.lua (WinUtil is no longer used).
-Write-Host "Next: install yuki, then run ``yuki rebuild`` from the dotfiles windows folder."
+Write-Host "Done. After changing windows/yuki, run ``yuki rebuild`` from the dotfiles windows folder."
