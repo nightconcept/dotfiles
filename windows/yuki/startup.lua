@@ -57,8 +57,10 @@ yuki.startup {
   },
 }
 
--- Background services (2026-12-16): G Hub, NordVPN and PostgreSQL start when opened, not at boot.
--- G Hub's tray starts lghub_agent, so no tray at sign-in means no agent.
+-- Background services (2026-12-16): G Hub, NordVPN and PostgreSQL no longer start at boot.
+-- G Hub starts its updater itself when opened, and its tray starts lghub_agent, so no tray at
+-- sign-in means no agent. Only administrators may start NordVPN's and PostgreSQL's services:
+-- from an elevated shell (`Start-Service nordvpn-service`) or services.msc when needed.
 yuki.startup { disable = { "LGHUB" } }
 yuki.system {
   services = {
