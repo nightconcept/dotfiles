@@ -8,13 +8,16 @@ its phases are Yuki's `project/proposals/windows-desktop.md`.
 1. In Windows PowerShell, run `windows/install-windows.ps1` (from a copy of this repo, or
    fetched raw). It installs PowerShell 7, Git and the VC++ runtime with winget, clones this repo
    to `~/git/dotfiles`, and installs Scoop.
-2. It then installs the Yuki release pinned in the script (`$YukiVersion`, now 0.3.1): Yuki's
+2. It then installs the Yuki release pinned in the script (`$YukiVersion`, now 0.3.2): Yuki's
    `scripts/install-yuki.ps1` from that tag downloads the release zip and puts `yuki.exe` in
    `~/.local/bin` (added to the user PATH). It skips the install when `yuki --version` reports
    that version or a newer one; it installs over an older Yuki, or one whose version it can't
-   read (builds before 0.3.1 have no `--version`). After installing over a from-source build
+   read (builds before 0.3.1 have no `--version`; a pre-release such as 0.3.2-rc.1 counts as
+   unreadable). After installing over a from-source build
    (`cargo install --root ~/.local`), it drops yuki-cli's records from `~/.local/.crates.toml`
    and `.crates2.json`, so `cargo uninstall yuki-cli` can't delete the release's `yuki.exe`.
+   When it skips, it still drops yuki-cli records whose version differs from what `yuki.exe`
+   reports; a record of the same version stays, since it may be the `yuki.exe` in place.
 3. It runs `yuki rebuild` in `windows/`: packages, config files, the desktop and the machine
    settings. The elevated part asks for one UAC prompt on a fresh machine (prompts are still on
    then); later rebuilds are silent.

@@ -61,34 +61,43 @@ else {
 #################################
 # Yuki's install-yuki.ps1, taken from the same tag, puts the release's yuki.exe in ~/.local/bin
 # and adds that to the user PATH. Bump $YukiVersion when the config needs a newer Yuki.
-$YukiVersion = '0.3.1'
+$YukiVersion = '0.3.2'
 $yukiRoot = Join-Path $HOME '.local'
 $yukiBin = Join-Path $yukiRoot 'bin'
 $yukiExe = Join-Path $yukiBin 'yuki.exe'
 
 # The version `yuki --version` reports, or $null when there is no yuki.exe or it can't say.
-# Builds before 0.3.1 have no --version: they read as $null and get replaced.
+# Builds before 0.3.1 have no --version: they read as $null and get replaced. So does a
+# pre-release such as 0.3.2-rc.1: the version must end at whitespace or the end of the output.
 function Get-YukiVersion {
     param([string]$Exe)
     if (-not (Test-Path -LiteralPath $Exe)) { return $null }
-    try { $out = (& $Exe --version 2>$null) -join ' ' } catch { return $null }
-    if ($out -match '^yuki\s+(\d+\.\d+\.\d+)') { return [version]$Matches[1] }
+    try {
+        $out = (& $Exe --version 2>$null) -join ' '
+        if ($out -match '^yuki\s+(\d+\.\d+\.\d+)(?:\s|$)') { return [version]$Matches[1] }
+    } catch { return $null }
     return $null
 }
 
 # A from-source install (`cargo install --root ~/.local`) leaves records in .crates.toml and
 # .crates2.json. With the release in its place, `cargo uninstall yuki-cli` would delete the
 # release's yuki.exe, so drop yuki-cli's records (the files too, when nothing else is left).
+# With -KeepVersion, a record of that version stays: it may be the yuki.exe in place.
 function Remove-StaleYukiCargoRecord {
-    param([string]$Root, [switch]$DryRun)
+    param([string]$Root, [string]$KeepVersion, [switch]$DryRun)
     $utf8 = New-Object System.Text.UTF8Encoding $false
+    # $Name is a record key, such as 'yuki-cli 0.3.0 (path+file:///...)'.
+    $isStale = {
+        param([string]$Name)
+        ($Name -like 'yuki-cli *') -and -not ($KeepVersion -and $Name -like "yuki-cli $KeepVersion *")
+    }
 
     $toml = Join-Path $Root '.crates.toml'
     if (Test-Path -LiteralPath $toml) {
         $lines = [System.IO.File]::ReadAllLines($toml)
-        $stale = @($lines | Where-Object { $_ -like '"yuki-cli *' })
+        $stale = @($lines | Where-Object { $_.StartsWith('"') -and (& $isStale $_.Substring(1)) })
         if ($stale.Count -gt 0) {
-            $kept = @($lines | Where-Object { $_ -notlike '"yuki-cli *' })
+            $kept = @($lines | Where-Object { $stale -notcontains $_ })
             $others = @($kept | Where-Object { $_.Trim() -and $_.Trim() -ne '[v1]' })
             if ($DryRun) {
                 Write-Host "Would remove from ${toml}: $($stale -join '; ')$(if ($others.Count -eq 0) { ' (and the file)' })"
@@ -105,7 +114,7 @@ function Remove-StaleYukiCargoRecord {
         $data = [System.IO.File]::ReadAllText($json) | ConvertFrom-Json
         if ($data.installs) {
             $names = @($data.installs.PSObject.Properties | ForEach-Object Name)
-            $stale = @($names | Where-Object { $_ -like 'yuki-cli *' })
+            $stale = @($names | Where-Object { & $isStale $_ })
             if ($stale.Count -gt 0) {
                 if ($DryRun) {
                     Write-Host "Would remove from ${json}: $($stale -join '; ')$(if ($stale.Count -eq $names.Count) { ' (and the file)' })"
@@ -121,10 +130,14 @@ function Remove-StaleYukiCargoRecord {
 }
 
 # Skip when the installed Yuki is the pinned version or newer; install when it is older or
-# its version can't be read.
+# its version can't be read. On skip, still drop yuki-cli records of a version other than the
+# one yuki.exe reports: a release replaced that from-source build (say, an earlier run of this
+# script that predates the cleanup). A record of the same version stays: it may be the
+# yuki.exe in place, so dropping it could orphan a cargo-built binary.
 $installedYuki = Get-YukiVersion -Exe $yukiExe
 if ($installedYuki -and $installedYuki -ge [version]$YukiVersion) {
     Write-Verbose "Yuki $installedYuki is installed (pinned $YukiVersion or newer), skipping..." -Verbose
+    Remove-StaleYukiCargoRecord -Root $yukiRoot -KeepVersion $installedYuki.ToString()
 }
 else {
     Write-Verbose "Installing Yuki v$YukiVersion..." -Verbose
