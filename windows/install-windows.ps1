@@ -62,19 +62,77 @@ else {
 # Yuki's install-yuki.ps1, taken from the same tag, puts the release's yuki.exe in ~/.local/bin
 # and adds that to the user PATH. Bump $YukiVersion when the config needs a newer Yuki.
 $YukiVersion = '0.3.1'
-$yukiBin = Join-Path $HOME '.local\bin'
+$yukiRoot = Join-Path $HOME '.local'
+$yukiBin = Join-Path $yukiRoot 'bin'
 $yukiExe = Join-Path $yukiBin 'yuki.exe'
-# Builds before 0.3.1 have no --version: they fail here and get replaced.
-$installedYuki = if (Test-Path $yukiExe) { (& $yukiExe --version 2>$null) -join '' } else { '' }
-if ($installedYuki -eq "yuki $YukiVersion") {
-    Write-Verbose "Yuki $YukiVersion is already installed, skipping..." -Verbose
+
+# The version `yuki --version` reports, or $null when there is no yuki.exe or it can't say.
+# Builds before 0.3.1 have no --version: they read as $null and get replaced.
+function Get-YukiVersion {
+    param([string]$Exe)
+    if (-not (Test-Path -LiteralPath $Exe)) { return $null }
+    try { $out = (& $Exe --version 2>$null) -join ' ' } catch { return $null }
+    if ($out -match '^yuki\s+(\d+\.\d+\.\d+)') { return [version]$Matches[1] }
+    return $null
+}
+
+# A from-source install (`cargo install --root ~/.local`) leaves records in .crates.toml and
+# .crates2.json. With the release in its place, `cargo uninstall yuki-cli` would delete the
+# release's yuki.exe, so drop yuki-cli's records (the files too, when nothing else is left).
+function Remove-StaleYukiCargoRecord {
+    param([string]$Root, [switch]$DryRun)
+    $utf8 = New-Object System.Text.UTF8Encoding $false
+
+    $toml = Join-Path $Root '.crates.toml'
+    if (Test-Path -LiteralPath $toml) {
+        $lines = [System.IO.File]::ReadAllLines($toml)
+        $stale = @($lines | Where-Object { $_ -like '"yuki-cli *' })
+        if ($stale.Count -gt 0) {
+            $kept = @($lines | Where-Object { $_ -notlike '"yuki-cli *' })
+            $others = @($kept | Where-Object { $_.Trim() -and $_.Trim() -ne '[v1]' })
+            if ($DryRun) {
+                Write-Host "Would remove from ${toml}: $($stale -join '; ')$(if ($others.Count -eq 0) { ' (and the file)' })"
+            } elseif ($others.Count -eq 0) {
+                Remove-Item -LiteralPath $toml
+            } else {
+                [System.IO.File]::WriteAllText($toml, (($kept -join "`n") + "`n"), $utf8)
+            }
+        }
+    }
+
+    $json = Join-Path $Root '.crates2.json'
+    if (Test-Path -LiteralPath $json) {
+        $data = [System.IO.File]::ReadAllText($json) | ConvertFrom-Json
+        if ($data.installs) {
+            $names = @($data.installs.PSObject.Properties | ForEach-Object Name)
+            $stale = @($names | Where-Object { $_ -like 'yuki-cli *' })
+            if ($stale.Count -gt 0) {
+                if ($DryRun) {
+                    Write-Host "Would remove from ${json}: $($stale -join '; ')$(if ($stale.Count -eq $names.Count) { ' (and the file)' })"
+                } elseif ($stale.Count -eq $names.Count) {
+                    Remove-Item -LiteralPath $json
+                } else {
+                    foreach ($n in $stale) { $data.installs.PSObject.Properties.Remove($n) }
+                    [System.IO.File]::WriteAllText($json, ($data | ConvertTo-Json -Depth 10 -Compress), $utf8)
+                }
+            }
+        }
+    }
+}
+
+# Skip when the installed Yuki is the pinned version or newer; install when it is older or
+# its version can't be read.
+$installedYuki = Get-YukiVersion -Exe $yukiExe
+if ($installedYuki -and $installedYuki -ge [version]$YukiVersion) {
+    Write-Verbose "Yuki $installedYuki is installed (pinned $YukiVersion or newer), skipping..." -Verbose
 }
 else {
     Write-Verbose "Installing Yuki v$YukiVersion..." -Verbose
     $installYuki = Invoke-RestMethod -Uri "https://forge.solivan.dev/nightconcept/yuki/raw/tag/v$YukiVersion/scripts/install-yuki.ps1"
     & ([scriptblock]::Create($installYuki)) -Version "v$YukiVersion" -InstallDir $yukiBin
-    $installedYuki = (& $yukiExe --version 2>$null) -join ''
-    if ($installedYuki -ne "yuki $YukiVersion") { throw "Installing Yuki $YukiVersion failed (found '$installedYuki')." }
+    $installedYuki = Get-YukiVersion -Exe $yukiExe
+    if ($installedYuki -ne [version]$YukiVersion) { throw "Installing Yuki $YukiVersion failed (found '$installedYuki')." }
+    Remove-StaleYukiCargoRecord -Root $yukiRoot
 }
 if ($env:Path -notlike "*$yukiBin*") {
     $env:Path = "$env:Path;$yukiBin"

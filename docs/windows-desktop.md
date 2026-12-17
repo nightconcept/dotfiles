@@ -10,12 +10,24 @@ its phases are Yuki's `project/proposals/windows-desktop.md`.
    to `~/git/dotfiles`, and installs Scoop.
 2. It then installs the Yuki release pinned in the script (`$YukiVersion`, now 0.3.1): Yuki's
    `scripts/install-yuki.ps1` from that tag downloads the release zip and puts `yuki.exe` in
-   `~/.local/bin` (added to the user PATH). It skips the install when `yuki --version` already
-   reports that version; builds older than 0.3.1 have no `--version` and are replaced.
+   `~/.local/bin` (added to the user PATH). It skips the install when `yuki --version` reports
+   that version or a newer one; it installs over an older Yuki, or one whose version it can't
+   read (builds before 0.3.1 have no `--version`). After installing over a from-source build
+   (`cargo install --root ~/.local`), it drops yuki-cli's records from `~/.local/.crates.toml`
+   and `.crates2.json`, so `cargo uninstall yuki-cli` can't delete the release's `yuki.exe`.
 3. It runs `yuki rebuild` in `windows/`: packages, config files, the desktop and the machine
    settings. The elevated part asks for one UAC prompt on a fresh machine (prompts are still on
    then); later rebuilds are silent.
 4. It finishes with the PowerShell profile and Terminal-Icons.
+5. Manual, only to build Rust code (Yuki from source and other crates): Scoop's `rustup` needs the
+   MSVC linker, which nothing installs. In an elevated shell run
+
+   ```powershell
+   winget install --id Microsoft.VisualStudio.2022.BuildTools -e --override "--wait --passive --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended"
+   ```
+
+   It is not in `packages/winget.lua`: Yuki's winget packages take an id only, with no
+   `--override` for the VCTools workload, and a bare install has no compiler.
 
 To move to a newer Yuki, cut a Yuki release and change `$YukiVersion` in the script with the
 config change that needs it.
@@ -156,7 +168,7 @@ extras/flow-launcher` brings Flow Launcher back. Registry exports from just befo
 
 ## Review fixes (2026-12-16)
 
-- `install-windows.ps1` builds Yuki from a pinned commit and runs `yuki rebuild` (see Fresh
+- `install-windows.ps1` installs the pinned Yuki release and runs `yuki rebuild` (see Fresh
   machine); it used to install the v0.3.0 release, which can't load this config, and ran a bare
   `yuki`.
 - Yuki's elevated child refuses a plan file whose SHA-256 isn't the one on its command line,
