@@ -56,48 +56,25 @@ else {
     Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser; Invoke-RestMethod -Uri https://get.scoop.sh | Invoke-Expression
 }
 
-#####################################################
-# Install Yuki, built from a pinned commit of its main
-#####################################################
-# windows/yuki needs Yuki newer than its last release (v0.3.0 has no yuki.system, tweaks,
-# startup, shell, taskbar or remove lists), so it is built from source at $YukiRev. Bump $YukiRev when
-# the config needs a newer Yuki. Once a release has these, install-yuki.ps1 can come back.
-$YukiRev = 'fb0f108470cff720f17ee3b895dd6b2d1e81f978'
-$YukiRepo = 'https://forge.solivan.dev/nightconcept/yuki'
-$localDir = Join-Path $HOME '.local'
-$yukiBin = Join-Path $localDir 'bin'
-$cratesToml = Join-Path $localDir '.crates.toml'
-$haveYuki = (Test-Path (Join-Path $yukiBin 'yuki.exe')) -and (Test-Path $cratesToml) -and
-    (Select-String -Path $cratesToml -SimpleMatch $YukiRev -Quiet)
-if ($haveYuki) {
-    Write-Verbose "Yuki $YukiRev is already installed, skipping..." -Verbose
+#################################
+# Install Yuki, a pinned release
+#################################
+# Yuki's install-yuki.ps1, taken from the same tag, puts the release's yuki.exe in ~/.local/bin
+# and adds that to the user PATH. Bump $YukiVersion when the config needs a newer Yuki.
+$YukiVersion = '0.3.1'
+$yukiBin = Join-Path $HOME '.local\bin'
+$yukiExe = Join-Path $yukiBin 'yuki.exe'
+# Builds before 0.3.1 have no --version: they fail here and get replaced.
+$installedYuki = if (Test-Path $yukiExe) { (& $yukiExe --version 2>$null) -join '' } else { '' }
+if ($installedYuki -eq "yuki $YukiVersion") {
+    Write-Verbose "Yuki $YukiVersion is already installed, skipping..." -Verbose
 }
 else {
-    # The MSVC linker and C compiler (Yuki builds a vendored Lua).
-    $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
-    $haveVc = (Test-Path $vswhere) -and
-        (& $vswhere -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath)
-    if (-not $haveVc) {
-        Write-Verbose "Installing Visual Studio Build Tools (C++ workload)..." -Verbose
-        winget install --id Microsoft.VisualStudio.2022.BuildTools --source winget --accept-package-agreements --accept-source-agreements `
-            --override "--quiet --wait --norestart --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended"
-    }
-    # Rust, through Scoop's rustup (yuki/packages/scoop.lua declares it, so Yuki adopts it).
-    if (-not (Get-Command -Name 'cargo' -ErrorAction SilentlyContinue)) {
-        Write-Verbose "Installing Rust (Scoop rustup)..." -Verbose
-        scoop install rustup
-        $env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Environment]::GetEnvironmentVariable('Path','User')
-        rustup toolchain install stable --profile minimal
-        rustup default stable
-    }
-    Write-Verbose "Building Yuki $YukiRev (a few minutes)..." -Verbose
-    cargo install --locked --force --git $YukiRepo --rev $YukiRev yuki-cli --root $localDir
-    if ($LASTEXITCODE -ne 0) { throw "Building Yuki failed." }
-
-    $userPath = [Environment]::GetEnvironmentVariable('Path','User')
-    if (($userPath -split ';') -notcontains $yukiBin) {
-        [Environment]::SetEnvironmentVariable('Path', "$userPath;$yukiBin", 'User')
-    }
+    Write-Verbose "Installing Yuki v$YukiVersion..." -Verbose
+    $installYuki = Invoke-RestMethod -Uri "https://forge.solivan.dev/nightconcept/yuki/raw/tag/v$YukiVersion/scripts/install-yuki.ps1"
+    & ([scriptblock]::Create($installYuki)) -Version "v$YukiVersion" -InstallDir $yukiBin
+    $installedYuki = (& $yukiExe --version 2>$null) -join ''
+    if ($installedYuki -ne "yuki $YukiVersion") { throw "Installing Yuki $YukiVersion failed (found '$installedYuki')." }
 }
 if ($env:Path -notlike "*$yukiBin*") {
     $env:Path = "$env:Path;$yukiBin"

@@ -8,18 +8,17 @@ its phases are Yuki's `project/proposals/windows-desktop.md`.
 1. In Windows PowerShell, run `windows/install-windows.ps1` (from a copy of this repo, or
    fetched raw). It installs PowerShell 7, Git and the VC++ runtime with winget, clones this repo
    to `~/git/dotfiles`, and installs Scoop.
-2. It then builds Yuki from source at the Yuki commit pinned in the script (`$YukiRev`): Visual
-   Studio Build Tools with the C++ workload (winget), Rust through Scoop's `rustup`, then
-   `cargo install --git … --rev $YukiRev yuki-cli --root ~/.local`, so `yuki.exe` lands in
-   `~/.local/bin` (added to the user PATH). It skips the build when `~/.local/.crates.toml`
-   already records that commit. A release build would do: the last release, v0.3.0, predates
-   `yuki.system`, the tweaks, `yuki.startup`, `yuki.shell` and `remove` lists.
+2. It then installs the Yuki release pinned in the script (`$YukiVersion`, now 0.3.1): Yuki's
+   `scripts/install-yuki.ps1` from that tag downloads the release zip and puts `yuki.exe` in
+   `~/.local/bin` (added to the user PATH). It skips the install when `yuki --version` already
+   reports that version; builds older than 0.3.1 have no `--version` and are replaced.
 3. It runs `yuki rebuild` in `windows/`: packages, config files, the desktop and the machine
    settings. The elevated part asks for one UAC prompt on a fresh machine (prompts are still on
    then); later rebuilds are silent.
 4. It finishes with the PowerShell profile and Terminal-Icons.
 
-To move to a newer Yuki, change `$YukiRev` in the script with the config change that needs it.
+To move to a newer Yuki, cut a Yuki release and change `$YukiVersion` in the script with the
+config change that needs it.
 
 ## Files
 
