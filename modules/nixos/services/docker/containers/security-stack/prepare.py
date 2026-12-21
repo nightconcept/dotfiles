@@ -20,6 +20,8 @@ EVEBOX_IMAGE = "jasonish/evebox:0.31.0"
 # The disable list lives beside it and every suricata-update call names it.
 SURICATA_DISABLE_CONF = "/etc/suricata-update/disable.conf"
 SURICATA_UPDATE_FLAGS = f"--disable-conf {SURICATA_DISABLE_CONF}"
+# Loaded by the manager from etc/rules; it rates egress-watch events from every agent.
+EGRESS_RULES = "/var/ossec/etc/rules/egress_watch_rules.xml"
 
 
 def compose(settings, upstream):
@@ -29,6 +31,11 @@ def compose(settings, upstream):
     interfaces = settings["interfaces"]
     if not interfaces or any(not re.fullmatch(r"[A-Za-z0-9_.:-]+", i) for i in interfaces):
         raise ValueError("Capture interfaces must be nonempty Linux interface names")
+    logs = settings.get("jsonLogFiles", [])
+    if any(not re.fullmatch(r"/[A-Za-z0-9_.-]+(/[A-Za-z0-9_.-]+)+", p) or ".." in p for p in logs):
+        raise ValueError("Extra JSON logs must be absolute paths below a directory")
+    # Mount each log's directory, so the collector follows the file across rotation.
+    log_mounts = sorted({f"{Path(p).parent}:{Path(p).parent}:ro" for p in logs})
     stack = yaml.safe_load((HERE / "compose.base.yml").read_text())
     services = stack["services"]
     services["evebox-gotify"]["environment"]["SENSOR_NAME"] = settings["hostname"]
@@ -58,6 +65,8 @@ def compose(settings, upstream):
         manager["volumes"] += [
             "suricata-logs:/var/log/suricata:ro",
             "./enrollment/wazuh.password:/var/ossec/etc/authd.pass:ro",
+            f"./wazuh-egress-rules.xml:{EGRESS_RULES}:ro",
+            *log_mounts,
         ]
         manager["healthcheck"] = {
             "test": [
@@ -164,6 +173,7 @@ def compose(settings, upstream):
                 "wazuh-agent:/var/ossec/etc",
                 "wazuh-agent-queue:/var/ossec/queue",
                 "./enrollment/root-ca.pem:/run/secrets/root-ca.pem:ro",
+                *log_mounts,
             ],
             "healthcheck": {
                 "test": [
@@ -194,8 +204,16 @@ def compose(settings, upstream):
     return stack
 
 
-def manager_configuration(original):
-    """Retain upstream rules and indexing while collecting only local EVE input."""
+def json_localfile(parent, location):
+    """Add a JSON log input that also replays events written while the collector was down."""
+    local = ET.SubElement(parent, "localfile")
+    ET.SubElement(local, "log_format").text = "json"
+    ET.SubElement(local, "only-future-events").text = "no"
+    ET.SubElement(local, "location").text = location
+
+
+def manager_configuration(original, extra_logs=()):
+    """Retain upstream rules and indexing while collecting only local EVE and given JSON logs."""
     tree = ET.fromstring("<root>" + original + "</root>")
     manager = tree.find("ossec_config")
     if manager is None:
@@ -214,10 +232,8 @@ def manager_configuration(original):
             for child in section.findall(tag):
                 section.remove(child)
     ET.SubElement(ET.SubElement(manager, "active-response"), "disabled").text = "yes"
-    local = ET.SubElement(manager, "localfile")
-    ET.SubElement(local, "log_format").text = "json"
-    ET.SubElement(local, "only-future-events").text = "no"
-    ET.SubElement(local, "location").text = "/var/log/suricata/eve.json"
+    for location in ["/var/log/suricata/eve.json", *extra_logs]:
+        json_localfile(manager, location)
     auth = manager.find("auth")
     if auth is None:
         raise ValueError("Wazuh configuration has no enrollment section")
@@ -369,7 +385,13 @@ def initialize(settings, upstream, root):
         "GOTIFY_TOKEN_FILE": settings["gotifyTokenFile"],
     }
     stack = compose(settings, upstream)
-    for name in ["gotify_bridge.py", "evebox.yaml", "suricata-logrotate", "suricata-disable.conf"]:
+    for name in [
+        "gotify_bridge.py",
+        "evebox.yaml",
+        "suricata-logrotate",
+        "suricata-disable.conf",
+        "wazuh-egress-rules.xml",
+    ]:
         shutil.copyfile(HERE / name, root / name)
         (root / name).chmod(0o644)
     if settings["role"] == "central":
@@ -417,7 +439,10 @@ def initialize(settings, upstream, root):
             }
             write(users_path, yaml.safe_dump(users))
         manager = config / "wazuh_cluster/wazuh_manager.conf"
-        write(manager, manager_configuration(manager.read_text()))
+        write(
+            manager,
+            manager_configuration(manager.read_text(), settings.get("jsonLogFiles", [])),
+        )
         dashboard = config / "wazuh_dashboard/wazuh.yml"
         data = yaml.safe_load(dashboard.read_text())
         for entry in data["hosts"]:
@@ -468,10 +493,8 @@ def initialize(settings, upstream, root):
         }.items():
             ET.SubElement(enroll, key).text = value
         ET.SubElement(ET.SubElement(agent, "active-response"), "disabled").text = "yes"
-        local = ET.SubElement(agent, "localfile")
-        ET.SubElement(local, "log_format").text = "json"
-        ET.SubElement(local, "only-future-events").text = "no"
-        ET.SubElement(local, "location").text = "/var/log/suricata/eve.json"
+        for location in ["/var/log/suricata/eve.json", *settings.get("jsonLogFiles", [])]:
+            json_localfile(agent, location)
         write(root / "agent.conf", ET.tostring(agent, encoding="unicode"))
     # JSON quoting protects dotenv parsing; Compose requires doubled dollar signs.
     (root / ".env").write_text(

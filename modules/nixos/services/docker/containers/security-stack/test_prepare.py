@@ -48,6 +48,10 @@ class PrepareTest(unittest.TestCase):
                 "suricata-logs:/var/log/suricata:ro",
                 stack["services"]["wazuh.manager"]["volumes"],
             )
+            self.assertIn(
+                "./wazuh-egress-rules.xml:/var/ossec/etc/rules/egress_watch_rules.xml:ro",
+                stack["services"]["wazuh.manager"]["volumes"],
+            )
             self.assertNotIn("SecretPassword", json.dumps(stack))
 
     def test_sensor_has_forwarders_without_central_databases(self):
@@ -78,6 +82,35 @@ class PrepareTest(unittest.TestCase):
         for interfaces in [[], ["ens18; id"], ["ens18\n"]]:
             with self.assertRaises(ValueError):
                 prepare.compose({**settings, "interfaces": interfaces}, Path("/unused"))
+
+    def test_extra_json_logs_are_mounted_read_only_and_collected(self):
+        """egress-watch events reach the agent or manager; bad paths are refused."""
+        import xml.etree.ElementTree as ET
+
+        settings = {
+            "role": "sensor",
+            "interfaces": ["ens18"],
+            "hostname": "rinoa",
+            "serverAddress": "192.168.1.185",
+            "eveboxUrl": "https://evebox.local.solivan.dev",
+            "jsonLogFiles": ["/var/log/egress-watch/events.json"],
+        }
+        stack = prepare.compose(settings, Path("/unused"))
+        self.assertIn(
+            "/var/log/egress-watch:/var/log/egress-watch:ro",
+            stack["services"]["wazuh-agent"]["volumes"],
+        )
+        for logs in [["relative/events.json"], ["/events.json"], ["/var/log/../etc/shadow"]]:
+            with self.assertRaises(ValueError):
+                prepare.compose({**settings, "jsonLogFiles": logs}, Path("/unused"))
+        original = "<ossec_config><auth><use_password>no</use_password></auth></ossec_config>"
+        text = prepare.manager_configuration(original, ["/var/log/egress-watch/events.json"])
+        tree = ET.fromstring("<root>" + text + "</root>")
+        self.assertEqual(
+            [e.text for e in tree.iter("location")],
+            ["/var/log/suricata/eve.json", "/var/log/egress-watch/events.json"],
+        )
+        ET.parse(prepare.HERE / "wazuh-egress-rules.xml")
 
     def test_manager_configuration_only_collects_eve_and_cannot_block(self):
         """Keep the ruleset while disabling response and requiring enrollment auth."""

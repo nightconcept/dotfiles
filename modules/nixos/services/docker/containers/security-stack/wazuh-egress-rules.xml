@@ -1,0 +1,16 @@
+<!-- egress-watch events (modules/nixos/services/egress-watch), from any agent or the manager.
+     Learned pairs are informational; a new destination in enforce mode is an alert. -->
+<group name="egress_watch,">
+  <rule id="100700" level="3">
+    <decoded_as>json</decoded_as>
+    <field name="egress_watch">\.+</field>
+    <description>egress-watch $(egress_watch): $(image) to $(dest_ip):$(dest_port)/$(proto) on $(host)</description>
+  </rule>
+
+  <rule id="100701" level="10">
+    <if_sid>100700</if_sid>
+    <field name="egress_watch">^new_destination$</field>
+    <description>egress-watch: new outbound destination for $(image) on $(host): $(dest_ip):$(dest_port)/$(proto)</description>
+    <group>egress,</group>
+  </rule>
+</group>

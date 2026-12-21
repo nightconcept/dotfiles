@@ -21,6 +21,7 @@
     "evebox.yaml"
     "suricata-logrotate"
     "suricata-disable.conf"
+    "wazuh-egress-rules.xml"
     "test_prepare.py"
     "test_maintain.py"
     "test_gotify_bridge.py"
@@ -32,7 +33,7 @@
     PYTHONDONTWRITEBYTECODE=1 ${python}/bin/python -m unittest discover -s "$out" -p 'test_*.py'
   '';
   settings = pkgs.writeText "security-stack-settings.json" (builtins.toJSON {
-    inherit (cfg) role interfaces captureInterfaces serverAddress listenAddress retentionDays sensors eveboxUrl;
+    inherit (cfg) role interfaces captureInterfaces serverAddress listenAddress retentionDays sensors eveboxUrl jsonLogFiles;
     hostname = config.networking.hostName;
     gotifyUrl = "http://192.168.1.185:8070";
     inherit (cfg) gotifyTokenFile;
@@ -92,6 +93,12 @@ in {
       type = lib.types.ints.between 1 30;
       default = 3;
       description = "Retention for EveBox events and dated Wazuh alert indices and logs.";
+    };
+    jsonLogFiles = lib.mkOption {
+      type = lib.types.listOf (lib.types.strMatching "/[A-Za-z0-9_.-]+(/[A-Za-z0-9_.-]+)+");
+      default = [];
+      example = ["/var/log/egress-watch/events.json"];
+      description = "Host JSON-lines logs that the Wazuh agent (sensor) or manager (central) also collects.";
     };
     gotifyTokenFile = lib.mkOption {
       type = lib.types.str;
