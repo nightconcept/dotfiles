@@ -183,6 +183,25 @@ in {
       };
     };
 
+    # Traefik never rotates its access log (it only reopens it on USR1), and the
+    # file grows about 70 MB a day. copytruncate keeps the inode, so Traefik's
+    # appending writer and CrowdSec's tail of access.log both carry on without a
+    # signal or restart. Rotated copies are named access.log.N(.gz), which
+    # CrowdSec's acquisition (one exact file name) ignores.
+    services.logrotate.settings.traefik = {
+      files = [
+        "/var/lib/docker/volumes/traefik_traefik-logs/_data/access.log"
+        "/var/lib/docker/volumes/traefik_traefik-logs/_data/traefik.log"
+      ];
+      frequency = "daily";
+      rotate = 14;
+      compress = true;
+      delaycompress = true;
+      copytruncate = true;
+      missingok = true;
+      notifempty = true;
+    };
+
     # Open firewall ports
     networking.firewall.allowedTCPPorts = [cfg.ports.http cfg.ports.https];
   };
