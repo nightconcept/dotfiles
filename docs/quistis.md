@@ -142,7 +142,7 @@ change in this order. Do it when no job runs.
 2. Pull dotfiles on the host and run `just quistis`.
 3. Reboot. The DHCP lease then carries the new name, and the UCG registers
    `quistis.nclabs.net`. Check it with `ssh quistis hostname`. If the name does not
-   resolve, add a local DNS record for `192.168.1.204` and remove the `cloud` one.
+   resolve, add a local DNS record for `192.168.1.51` and remove the `cloud` one.
 4. On each SSH client, accept the new name's host key. First compare its
    fingerprint with the old entry (`ssh-keygen -F cloud -l`). Then remove the old
    entry: `ssh-keygen -R cloud`.
