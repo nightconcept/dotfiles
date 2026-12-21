@@ -76,4 +76,5 @@ mac = "a0:29:19:43:18:bd"
 aliases = ["cloud"]  # old name; drop after the rename is done
 
 [auron]
-ip = "192.168.1.76" # dynamic lease; add mac to reserve it
+ip = "192.168.1.76"
+mac = "aa:2e:c5:64:54:24"
