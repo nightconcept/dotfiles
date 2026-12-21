@@ -11,7 +11,7 @@
 Reuse Vincent for central EveBox/Wazuh analysis and a local Suricata sensor. Rinoa runs a remote sensor and retains independent CrowdSec protection for Traefik. Gotify stays separate on Vincent. Add mirrored feeds through one-time Proxmox settings, documented in `docs/network.md`; create no new VMs or hypervisor security applications.
 
 **Built:** shared central/sensor Nix module, Suricata/EveBox/Wazuh services, authenticated remote forwarding, notification bridge, enrollment exports, and retention maintenance. Ten unit tests run in the Nix package build. Isolated distributed integration checks passed on Terra.
-**Pending:** capture NICs, one-time Proxmox mirrors, router/switch feeds, and wider production acceptance checks.
+**Pending:** wider production acceptance checks; egress watch deploy and its four-week learn period. Capture NICs and Proxmox mirrors are deprioritised; UCG IPFIX is the later option for whole-network detection.
 **Live:** Vincent has six healthy security containers. Rinoa has four healthy sensor containers and an active Wazuh connection to Vincent. EveBox records forwarder contact. CrowdSec reads Traefik access logs and its bouncer is active. Both Proxmox hosts have no configured capture feeds.
 
 ## Worker context bootstrap
@@ -96,7 +96,7 @@ The integration test must prove Rinoa-identity alerts reach both central stores 
 
 ## Phase 3: One-time Proxmox networking, documented
 
-**Depends on:** Phases 1–2 test successfully. **Status:** not started.
+**Depends on:** Phases 1–2 test successfully. **Status:** deprioritised (2026-12-21). Mirrors would add packets but still no container attribution; per-container egress comes from egress watch, and whole-network detection, if needed, from UCG IPFIX later.
 
 **Files:** `docs/network.md` records exact applied VM NIC IDs/MACs, guest interface names, bridge/tap targets, source hooks, filter priorities/handles, persistence settings, backup locations, validation results, and owned rollback commands. Guest Nix files configure the added NICs without addresses/routes/DHCP; security-stack interface lists gain those NICs only after isolation tests pass.
 
@@ -169,3 +169,5 @@ Terra-to-internet and other paths bypassing these hypervisors remain blind spots
 - 2026-10-25: Rinoa restart succeeded: four healthy sensor containers, Wazuh connected, EveBox forwarder contact, maintenance timer active. The rebuild also exposed an independent Recyclarr failure: upstream does not publish `latest`. Changed to supported major tag `8`, confirmed its image pulls, and built the corrected full Rinoa system. Activation of that Recyclarr correction requires the next authenticated rebuild.
 
 - 2026-12-21: Cloudflare attribution: fixed in configuration, pending deploy. Tunnel requests looped through docker-proxy and reached Traefik from `172.18.0.1`, the only Docker-side client in 100k access-log lines. CrowdSec therefore never saw a public address. Added Traefik's unpublished `tunnel` entryPoint (`:8443`), which trusts forwarded headers only from cloudflared pinned at `172.18.255.200` and runs the bouncer on every request. Public routers joined it; LAN-only routers stay off it. Bouncer `TRUSTED_PROXIES=172.18.0.0/16`; `default-whitelist` is now `ipAllowList` with `172.18.0.1/32` in place of `172.16.0.0/12`. Also added Traefik log rotation, quieted LAPI/bouncer/Gotify request logs, and retired ddclient on Rinoa. The Cloudflare per-hostname settings and the deploy-and-verify runbook are in `docs/security.md`; the acceptance check is a mobile-data client's carrier address in the access log and a test ban returning 403.
+
+- 2026-12-21: Egress watch and Suricata noise. Suricata on `ens18` sees post-NAT traffic, so it cannot attribute flows to containers. Added `modules/nixos/services/egress-watch` (Falco 0.45.2 modern eBPF with the container plugin, one outbound-connect rule, and `egress_baseline.py`) on Rinoa, Vincent and Aerith, and `modules/linux/services/egress_watch.py` on terra (quistis added, untested). Learn mode for four weeks, then enforce with a committed allowlist. Events reach Wazuh through a new security-stack `jsonLogFiles` option and manager rules 100700/100701. Disabled SID 2200121 (SURICATA Ethertype unknown, about 93% of alerts) through a suricata-update disable list. Phase 3 mirrors are deprioritised; UCG IPFIX is the later option for whole-network detection. See `docs/security.md#egress-watch`.

@@ -279,6 +279,102 @@ compressed copies (`access.log.N.gz`). CrowdSec reads only `access.log`.
   creates it without `--subnet`. If it is ever recreated on another subnet, update `traefik.yml` and
   the cloudflared compose file together.
 
+## Egress watch
+
+**Status: built, pending deploy. Learn mode from the first deploy (planned 2026-12-21).**
+
+Suricata on `ens18` sees traffic after Docker's NAT, so it cannot tell which container made a
+connection. Egress watch can. Falco (modern eBPF probe, container plugin) loads one rule
+(`falco_egress_rules.yaml`): every successful outbound `connect()` from a container, except to
+loopback and Docker's `172.16.0.0/12` bridges. Falco's stock rules are not loaded.
+`egress_baseline.py` tails Falco's JSON file and keys each connection on the **image
+repository** (not the container ID or tag) and the destination `ip:port/proto`.
+
+| Host | How | Allowlist | Wazuh |
+|---|---|---|---|
+| Rinoa | `modules.nixos.services.egressWatch` | `hosts/nixos/rinoa/egress-allowlist.toml` | agent forwards to Vincent |
+| Vincent | same | `hosts/nixos/vincent/egress-allowlist.toml` | manager reads it locally |
+| Aerith | same | `hosts/nixos/aerith/egress-allowlist.toml` | none: events file only |
+| Terra | `modules/linux/services/egress_watch.py` | `hosts/linux/terra/egress-allowlist.toml` | none: events file only |
+| Quistis | same, **untested** (offline when added) | `hosts/linux/quistis/egress-allowlist.toml` | none |
+
+Every host also loads `modules/nixos/services/egress-watch/allowlist-common.toml`: Watchtower's
+registries (docker.io, ghcr.io, lscr.io, quay.io and the Forgejo registries), cloudflared's tunnel
+edge (`198.41.192.0/24`, `198.41.200.0/24` and the IPv6 ranges, TCP and UDP 7844) and its API,
+Tailscale's control plane and DERP relays, and the `docker` image (forgejo-dind) with every
+destination.
+
+### Modes
+
+- **learn** (default): each new (image, destination) pair that the allowlist does not cover is
+  written to `/var/lib/egress-watch/state.json` and as a `learned` event. Nothing goes to Gotify.
+- **enforce**: a pair outside the allowlist writes a `new_destination` event and sends a Gotify
+  message, at most once per (image, destination) per day. A failed send is retried every poll.
+  Learning continues, so the export still works.
+
+### The learn period
+
+1. Deploy (order below). Leave every host in learn mode for **four weeks**, until about 2027-01-18.
+   Containers that run monthly or rarely (renewals, updates) need the time.
+2. On each host, `sudo egress-watch-export > /tmp/<host>-egress.toml`. It prints the learned pairs
+   the allowlist does not cover yet, as `[[allow]]` tables grouped by image and port, with the name
+   Falco saw, the connect count and the last day seen.
+3. Review before you commit. Delete anything you cannot explain. Widen a service that clearly uses
+   a CDN or cloud range to a name (`api.example.com`) or a CIDR, and limit `ports`. Paste the result
+   into the host's `egress-allowlist.toml`.
+4. Set `mode = "enforce"` in the host's `egressWatch` block (terra:
+   `EgressWatchModule(host="terra", mode="enforce")`). Commit and `flake-rebuild <host>`.
+
+Allowlist tables: `image` (repository glob or list; `docker.io/` and `library/` are dropped, so
+`postgres` matches `docker.io/library/postgres`), `dest` (list of `"*"`, an IP, a CIDR, an exact
+name or `"*.suffix"`), and optional `ports`, `proto` and `note`. The watcher resolves exact names
+every 10 minutes (and on a miss, at most once a minute) and keeps each address for 7 days. A
+`*.suffix` name matches only a name the watcher knows for the address: Falco rarely has one, so
+it mostly works through an exact name in the same file. Prefer exact names and CIDRs. A typo in a
+key or destination stops the service at start, so a bad allowlist fails loudly.
+
+### Secrets and deploy order
+
+- Learn mode needs no secret. Enforce mode on NixOS declares `egress-watch-gotify-token` from the
+  existing `gotify_token` in `modules/nixos/security/sops/suricata.yaml`, so reports come from the
+  Suricata Gotify application. For a separate application, add a key to that file and point
+  `sops.secrets.egress-watch-gotify-token.key` at it. On terra (and quistis) create
+  `/etc/egress-watch/gotify.token` by hand (mode 600, root), as for titan-backup. Without it, enforce
+  mode writes events only.
+- Order: Vincent first (the manager loads the Wazuh rules, and a restart of the security stack
+  applies the Suricata disable list), then Rinoa, then Aerith, then terra (`just terra`). Each
+  rebuild on Vincent and Rinoa restarts that host's security stack once (new mounts).
+- Check: `systemctl status falco egress-watch` (terra: `egress-watch-falco egress-watch`), then
+  `sudo tail -n 3 /var/log/falco/egress.json` and `jq . /var/log/egress-watch/events.json`.
+
+### Reading events
+
+- File: `/var/log/egress-watch/events.json`, one JSON object per line (`egress_watch` is
+  `learned` or `new_destination`, plus `image`, `container`, `process`, `dest_ip`, `dest_port`,
+  `proto`, `server_name`). It rotates at 10 MB to `events.json.1`. Example:
+  `jq -r 'select(.egress_watch=="new_destination") | "\(.timestamp) \(.image) \(.dest_ip):\(.dest_port)"' /var/log/egress-watch/events.json`.
+- Wazuh (Rinoa, Vincent): rule 100700 (level 3) for any event, 100701 (level 10) for
+  `new_destination`; group `egress_watch`. Search `rule.groups:egress_watch` in the dashboard.
+- Gotify (enforce only): title "Egress: new destination on <host>".
+- Falco's own file (`/var/log/falco/egress.json`) holds every connect. The watcher truncates it
+  after reading 64 MB.
+
+### Limits and risks
+
+- **Blind spots.** CI jobs run nested in `forgejo-dind`, under one image that is fully allowed.
+  UDP sent without `connect()` (QUIC, most DNS clients) is not seen, so cloudflared's QUIC traffic
+  may not show. Host processes are not watched. Containers built from a local image ID have no
+  repository (Linkwarden's database, sites-router), so the key is the ID and changes on rebuild.
+- **Terra's kernel.** Terra runs a mainline 7.2 kernel that Falco 0.45 is not tested against.
+  If `egress-watch-falco` fails to load its probe, stop it there; the NixOS hosts run 6.12.
+- **CDN address churn.** A pair learned by IP fails in enforce mode when a CDN moves the service.
+  Allowlist such services by name or published range, not by the learned addresses.
+- **Allowlisted-destination abuse.** An attacker who sends data to an allowed destination (a
+  registry, Cloudflare, a cloud API) is not reported. Keep `dest = ["*"]` to the dind image, and
+  keep wide CIDRs to the image that needs them.
+- **Cost.** Falco is limited to 512 MB and half a core; the watcher to 256 MB and a quarter core.
+  If Falco logs dropped events on a busy host, raise `engine.modern_ebpf.buf_size_preset`.
+
 ## Disabled Suricata rules
 
 `security-stack/suricata-disable.conf` lists the SIDs that suricata-update comments out. It is
