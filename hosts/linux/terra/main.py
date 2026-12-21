@@ -11,6 +11,7 @@ from modules.linux.programs.titan_backup.module import TitanBackupModule
 from modules.linux.programs.watchtower.module import WatchtowerModule
 from modules.linux.services.alloy import AlloyModule
 from modules.linux.services.egress_watch import EgressWatchModule
+from modules.linux.services.image_scan import ImageScanModule
 from modules.linux.services.tailscale import TailscaleModule
 from modules.linux.services.titan_mount import TitanMountModule
 from modules.linux.services.wifi_power_save import WiFiPowerSaveModule
@@ -32,6 +33,8 @@ colab = ColabModule()
 ai = AIStackModule()
 # Terra's Docker uses the json-file log driver, so read containers too.
 alloy = AlloyModule(docker=True)
+# Nightly scan of running images against Vincent's Trivy server.
+image_scan = ImageScanModule()
 
 # Deploy system foundations
 ssh.deploy()
@@ -47,6 +50,7 @@ docker.deploy()
 alloy.deploy()
 # Learning from 2026-12-21; docs/security.md#egress-watch. Kernel 7.2 is untested with Falco.
 EgressWatchModule(host="terra").deploy()
+image_scan.deploy()
 
 # Deploy services
 books.deploy()
