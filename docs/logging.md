@@ -123,30 +123,7 @@ reaches the Gotify app.
 
 ### 3. Traefik route and DNS
 
-Another branch owns `modules/nixos/services/docker/containers/traefik/`, so
-this branch leaves it alone. Add to
-`traefik/config/config.yml`, under `http.routers`:
-
-```yaml
-    grafana:
-      entryPoints:
-        - "https"
-      rule: "Host(`grafana.local.solivan.dev`)"
-      middlewares:
-        - secured
-      tls: {}
-      service: grafana
-```
-
-and under `http.services`:
-
-```yaml
-    grafana:
-      loadBalancer:
-        servers:
-          - url: "http://192.168.1.185:3000"
-        passHostHeader: true
-```
+The Grafana router and service are in `traefik/config/config.yml` (LAN only, `secured`).
 
 Pi-hole: Local DNS > DNS Records, `grafana.local.solivan.dev` to
 `192.168.1.110`. Then `flake-rebuild rinoa` (step 4 does it).

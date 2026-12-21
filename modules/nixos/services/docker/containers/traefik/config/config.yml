@@ -160,6 +160,15 @@ http:
       tls: {}
       service: evebox
 
+    grafana:
+      entryPoints:
+        - "https"
+      rule: "Host(`grafana.local.solivan.dev`)"
+      middlewares:
+        - secured
+      tls: {}
+      service: grafana
+
     # Media services on Aerith. These replace the Docker labels they had on Rinoa.
     jellyfin:
       entryPoints:
@@ -227,6 +236,11 @@ http:
       loadBalancer:
         servers:
           - url: "http://192.168.1.185:5636"
+    grafana:
+      loadBalancer:
+        servers:
+          - url: "http://192.168.1.185:3000"
+        passHostHeader: true
     pihole:
       loadBalancer:
         servers:
