@@ -53,7 +53,9 @@ with lib; let
 
   runnerScript = pkgs.writeShellScript "forgejo-runner-start" ''
     set -eu
-    export PATH="${binPath}:$PATH"
+    # launchd gives a user agent only a minimal PATH. Host jobs need the user's
+    # tools (node for actions, git, just, mise), so add the profile paths.
+    export PATH="${binPath}:/etc/profiles/per-user/${user}/bin:/run/current-system/sw/bin:/usr/bin:/bin:$PATH"
     mkdir -p "${cfg.stateDir}"
     cd "${cfg.stateDir}"
 
