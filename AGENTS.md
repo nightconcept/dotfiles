@@ -18,7 +18,7 @@ Personal dotfiles as a Nix flake supporting NixOS, nix-darwin, and home-manager.
 - [Terminal](docs/terminal.md) - Installation guide for Ghostty and WezTerm.
 - [Forgejo runners](docs/forgejo-runners.md) - CI label contract, runner hosts, health alerts, wedged-dind recovery.
 - [Forgejo runner (macOS)](docs/forgejo-runner-darwin.md) - Auron as the macOS runner: labels, token, agent lane, ops.
-- [Backups](docs/backups.md) - Terra's Jeanne and Lancelot mounts and the weekly titan-backup job.
+- [Backups](docs/backups.md) - Terra's Jeanne and Lancelot mounts, the daily titan-backup mirror and its restic snapshots.
 - [Mac mini desktops](docs/darwin-desktops.md) - Auron and Yuna: auto login, power recovery, RustDesk.
 
 This repo is the mechanism: machine config and how it works. Intent (where data lives, cross-machine plans, decisions) is in the home repo, `~/git/home` (see its `docs/home-vs-dotfiles.md`). Plans here are only for changes to this repo's code.
