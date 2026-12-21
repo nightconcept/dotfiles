@@ -119,7 +119,7 @@ in {
   };
 
   # Central logging (docs/logging.md): Loki and Grafana here, an Alloy agent
-  # on every server.
+  # on every server. Alloy also takes syslog from the UniFi gateway.
   modules.nixos.services.logging = {
     loki = {
       enable = true;
@@ -129,7 +129,13 @@ in {
       enable = true;
       listenAddress = "192.168.1.185";
     };
-    alloy.enable = true;
+    alloy = {
+      enable = true;
+      ucgSyslog = {
+        enable = true;
+        listenAddress = "192.168.1.185";
+      };
+    };
   };
 
   # Enable Docker

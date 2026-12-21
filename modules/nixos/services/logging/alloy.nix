@@ -9,6 +9,7 @@
 }: let
   logging = config.modules.nixos.services.logging;
   cfg = logging.alloy;
+  firewall = import ./lib.nix {inherit lib;};
   fragments = ../../../../shared/alloy;
   traefikMount = "/run/alloy/traefik-logs";
 in {
@@ -22,6 +23,28 @@ in {
         type = lib.types.str;
         default = "/var/lib/docker/volumes/traefik_traefik-logs/_data";
         description = "Host directory holding Traefik's access.log (the traefik_traefik-logs volume).";
+      };
+    };
+
+    ucgSyslog = {
+      enable = lib.mkEnableOption "a syslog listener for the UniFi gateway, labelled source=\"ucg-firewall\"";
+
+      listenAddress = lib.mkOption {
+        type = lib.types.str;
+        example = "192.168.1.185";
+        description = "Address the UDP syslog listener binds to.";
+      };
+
+      port = lib.mkOption {
+        type = lib.types.port;
+        default = 514;
+        description = "UDP port for syslog. Ports below 1024 get CAP_NET_BIND_SERVICE.";
+      };
+
+      gatewayAddress = lib.mkOption {
+        type = lib.types.str;
+        default = "192.168.1.1";
+        description = "The only source the firewall admits to the syslog port.";
       };
     };
   };
@@ -63,6 +86,31 @@ in {
       systemd.services.alloy.serviceConfig.BindReadOnlyPaths = [
         "-${cfg.traefikAccessLog.directory}:${traefikMount}"
       ];
+    })
+
+    (lib.mkIf cfg.ucgSyslog.enable {
+      environment.etc."alloy/syslog-ucg.alloy".text = ''
+        // Syslog and SIEM events from the UniFi gateway. Runbook: docs/logging.md.
+        loki.source.syslog "ucg" {
+          listener {
+            address       = "${cfg.ucgSyslog.listenAddress}:${toString cfg.ucgSyslog.port}"
+            protocol      = "udp"
+            syslog_format = "rfc3164"
+            labels        = {
+              host   = "ucg",
+              source = "ucg-firewall",
+            }
+          }
+          forward_to = [loki.write.central.receiver]
+        }
+      '';
+      systemd.services.alloy.serviceConfig.AmbientCapabilities =
+        lib.mkIf (cfg.ucgSyslog.port < 1024) ["CAP_NET_BIND_SERVICE"];
+      networking.firewall = firewall.allowFrom config {
+        proto = "udp";
+        inherit (cfg.ucgSyslog) port;
+        sources = [cfg.ucgSyslog.gatewayAddress];
+      };
     })
   ]);
 }
