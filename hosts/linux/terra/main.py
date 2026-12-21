@@ -10,6 +10,7 @@ from modules.linux.programs.storage import StorageModule
 from modules.linux.programs.titan_backup.module import TitanBackupModule
 from modules.linux.programs.watchtower.module import WatchtowerModule
 from modules.linux.services.alloy import AlloyModule
+from modules.linux.services.egress_watch import EgressWatchModule
 from modules.linux.services.tailscale import TailscaleModule
 from modules.linux.services.titan_mount import TitanMountModule
 from modules.linux.services.wifi_power_save import WiFiPowerSaveModule
@@ -44,6 +45,8 @@ wifi_power_save.deploy()
 # Deploy infrastructure
 docker.deploy()
 alloy.deploy()
+# Learning from 2026-12-21; docs/security.md#egress-watch. Kernel 7.2 is untested with Falco.
+EgressWatchModule(host="terra").deploy()
 
 # Deploy services
 books.deploy()

@@ -1,0 +1,6 @@
+# Egress allowlist for quistis, merged with
+# modules/nixos/services/egress-watch/allowlist-common.toml. Untested: quistis was
+# offline when egress-watch was added.
+#
+# After the learn period, paste the reviewed output of `sudo egress-watch-export` here.
+# Format and review advice: docs/security.md#egress-watch.
