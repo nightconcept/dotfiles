@@ -450,3 +450,122 @@ Client setup (Settings, Network, ID/Relay server):
 
 Show the key with `ssh rinoa cat /home/danny/docker/rustdesk/data/id_ed25519.pub`.
 Remote clients reach Rinoa over Tailscale (subnet route `192.168.1.0/24`).
+
+## Image scanning
+
+Every night each Docker host scans the images of its running containers for
+fixable HIGH and CRITICAL CVEs and sends one Gotify message with what is new.
+Wazuh does not scan images; Trivy does.
+
+| Piece | Where | Module |
+|---|---|---|
+| Trivy server: the vulnerability database, updated by itself | Vincent, `192.168.1.185:4954`, LAN only, token required | `modules/nixos/services/image-scan` (`server`) |
+| Nightly scan, `image-scan.timer` at 05:30 (+ up to 10 min) | Rinoa, Vincent, Aerith | same module (`scanner`) |
+| Nightly scan on Terra | Terra (pyinfra) | `modules/linux/services/image_scan.py` |
+
+05:30 is after Watchtower (04:00) and outside Terra's 23:00-04:00 GPU window.
+The scan runs `trivy image --server ... --severity HIGH,CRITICAL --ignore-unfixed`
+in client mode against each running image from the local Docker daemon (one
+scan per image ID). Only layer metadata goes to Vincent. The script is
+`modules/nixos/services/image-scan/image_scan.py`; Terra runs the same file
+with a Trivy built from the flake's locked nixpkgs, so client and server match.
+
+### Reading an alert
+
+The Gotify application is `image-scan`; the title names the host. Each line is
+one container: the count of new CVEs, the worst one, its package and installed
+version, and the version that fixes it.
+
+- **New** means the container did not have that CVE in that package last night.
+  Nothing new, no message. The first run after deploy lists everything.
+- **`[auto-update pending]`** (priority 2): the container has the Watchtower
+  label. Watchtower will probably pull a fixed image, so wait.
+- **`[still there after 3 nights of Watchtower]`**: the auto-update did not fix
+  it. Upstream has not shipped a fix in that tag; pin, switch tag, or ignore it.
+- **`PUBLIC`** (priority 8): a fixable CRITICAL in an internet-facing container
+  (cloudflare-tunnel, traefik, vaultwarden, forgejo, jellyfin, audiobookshelf,
+  seerr, zotero-webdav, bookorbit, artifacts, git-pages, opengist,
+  obsidian-livesync). Update it today.
+- **`scan failed`** or **`ignore expired`**: sent once, when it starts.
+
+Details per host: `/var/lib/image-scan/last-report.json` (every finding),
+`state.json` (what counts as seen). In Grafana:
+
+```logql
+{unit="image-scan.service"} |= "image-scan summary"
+{unit="image-scan.service"} |= "image-scan container=" |~ "critical=[1-9]"
+```
+
+Run a scan by hand: `sudo systemctl start image-scan.service`, then
+`journalctl -u image-scan -n 50`. To rebuild the baseline, delete
+`/var/lib/image-scan/state.json`; the next run reports everything again.
+
+### Ignoring a finding
+
+Add an entry to `modules/nixos/services/image-scan/ignore.nix`:
+
+```nix
+"CVE-2026-12345" = {
+  reason = "Only the admin UI reaches the parser, and it is LAN only.";
+  expires = "2027-03-01";
+};
+```
+
+A reason and an expiry date are required; the build fails without them. Add
+`purls` or `paths` to narrow it to one package. Deploy the hosts (Terra too).
+After the date, Trivy reports the CVE again and the scan sends `ignore expired`
+once. Extend the date only with a new reason.
+
+### Pinned images and Renovate
+
+cloudflared, Traefik, Vaultwarden and Forgejo are internet-facing, so they are
+pinned by digest in their `docker-compose.yml` (`name:tag@sha256:...`) and
+Watchtower leaves them alone (label `...watchtower.enable=false`). The tag is
+for people and Renovate; Docker uses the digest. `forgejo-db` stays on
+Watchtower.
+
+Renovate (`renovate.json`) reads only those four image references, in the
+compose files and in any `image = "...@sha256:..."` in their `.nix` files.
+
+- Digest and patch updates open a PR and merge on a later run once the
+  `Nix Flake Check` on the PR is green.
+- Minor and major updates stay open as PRs: read the release notes, merge by hand.
+- A merge changes only the repository. Deploy with `flake-rebuild rinoa`.
+
+It runs from `.forgejo/workflows/renovate.yml` on the Vincent runners (label
+`linux`), daily at 07:00 UTC and on demand (Actions > Renovate > Run workflow).
+
+Setup, once:
+
+1. Make a Forgejo account for the bot (or use yours) with write access to
+   `nightconcept/dotfiles`. Create a token with `repository` and `issue`
+   read/write and `user` read scopes.
+2. In the repository: Settings > Actions > Secrets, add `RENOVATE_TOKEN`.
+   Optional: `RENOVATE_GITHUB_COM_TOKEN` (a read-only GitHub token) for release
+   notes in PRs.
+3. Run the workflow by hand once and check its PRs.
+
+The Renovate image in the workflow is pinned; bump it by hand.
+
+### Deploy
+
+1. Secrets. In `modules/nixos/security/sops/common.yaml`
+   (`sops modules/nixos/security/sops/common.yaml`):
+
+   ```yaml
+   services:
+       image_scan:
+           trivy_token: "<openssl rand -hex 32>"
+           gotify_token: "<token of Gotify application image-scan>"
+   ```
+
+   The Vincent rebuild creates the Gotify application `image-scan`. Until you
+   have its token, put a placeholder in `gotify_token`; after the switch, read
+   it with `sudo cat /var/lib/docker-containers/gotify/tokens/image-scan.token`,
+   put it in sops, and deploy the other hosts. Vincent reads it locally.
+2. `flake-rebuild vincent`. Check `systemctl status trivy-server` and
+   `curl -s http://192.168.1.185:4954/healthz` (`ok`). The first start downloads
+   the database (about a minute).
+3. `flake-rebuild rinoa`, `flake-rebuild aerith`, `flake-rebuild terra`.
+   Rinoa recreates the four pinned containers once (same image, new reference).
+4. Run one scan by hand on each host (above) and read the first message.
