@@ -112,7 +112,7 @@ sudo docker exec crowdsec cscli metrics show acquisition
 
 This full rebuild applies the CrowdSec log-volume and trusted-network fixes.
 Live checks on Rinoa show Traefik log acquisition and an active bouncer.
-It preserves separate CrowdSec operation for Traefik. Cloudflare client attribution still needs a production check.
+It preserves separate CrowdSec operation for Traefik. Cloudflare client attribution is fixed in configuration, pending deploy: see [Cloudflare Tunnel and CrowdSec](#cloudflare-tunnel-and-crowdsec).
 See [CrowdSec configuration](docker.md#crowdsec-on-rinoa).
 
 | Interface | Address | Login |
@@ -126,6 +126,158 @@ The Wazuh dashboard uses the package's private CA. Import `enrollment/root-ca.pe
 Wazuh agent transport and enrollment use ports 1514 and 1515 on Vincent's LAN address.
 The indexer and manager API remain inside the Docker network.
 EveBox's backend port 5636 listens on Vincent's trusted LAN address behind Traefik.
+
+## Cloudflare Tunnel and CrowdSec
+
+**Status: fixed in configuration, pending deploy** (branch `fix/rinoa-tunnel-crowdsec`, 2026-12-21).
+
+### The fault
+
+Every public hostname pointed cloudflared at `https://<name>.local.solivan.dev`. That name resolves to
+Rinoa's LAN address, so the request looped back through docker-proxy and reached Traefik from the
+`proxy` bridge gateway `172.18.0.1`. Traefik drops `X-Forwarded-For` from an untrusted source, so the
+access log, CrowdSec and the bouncer all saw `172.18.0.1`. CrowdSec whitelists private addresses, so it
+never made a decision about a tunnel client. In the last 100k access-log lines `172.18.0.1` was the only
+Docker-side client (80,874 lines: Forgejo 58,937, EveBox 19,522, the public routers the rest).
+LAN clients keep their real `192.168.1.x` address. `ipStrategy` cannot help: the real address is
+already gone when the request arrives.
+
+### The design
+
+- Traefik has a fourth entryPoint, `tunnel` (`:8443`). It is not published on the host. cloudflared
+  reaches it as `https://traefik:8443` on the `proxy` network.
+- `tunnel` trusts forwarded headers only from cloudflared, pinned at `172.18.255.200` in
+  `cloudflare-tunnel/docker-compose.yml`. Docker assigns proxy addresses from `172.18.0.2` upwards.
+- `tunnel` runs `crowdsec-bouncer@docker` on every request, so a public router cannot skip it. Routers
+  that also list the bouncer call it twice on this entryPoint. That is harmless.
+- A router is public only if its entryPoints include `tunnel`: vaultwarden, jellyfin, audiobookshelf,
+  forgejo, zotero, opengist, seerr, bookorbit, obsidian-livesync, starways, git-pages and artifacts.
+  A tunnel request for any other router gets 404. obsidian-livesync's `/_utils` (Fauxton) is denied
+  on `tunnel` for either Host name.
+- Bouncer `TRUSTED_PROXIES=172.18.0.0/16` (was unset, which means `0.0.0.0/0`). The bouncer takes the
+  client from `X-Forwarded-For`, skipping trusted hops from the right. Its peer is Traefik, which has
+  no fixed address, and Traefik appends cloudflared's address. So "tunnel IP plus gateway" would not
+  trust Traefik, and every lookup would name Traefik. The proxy /16 holds only our containers. Traefik
+  strips client-supplied forwarded headers on `https`, and Cloudflare appends the real client last on
+  `tunnel`, so a client-supplied `X-Forwarded-For` can no longer choose the address that is checked.
+- `default-whitelist` (`secured@file`) uses `ipAllowList`. `172.16.0.0/12` is replaced by
+  `172.18.0.1/32`: Rinoa reaching its own published ports (EveBox forwarding, health checks).
+
+### Cloudflare settings per hostname
+
+The Host header stays as the public name (cloudflared forwards the visitor's Host unless
+`httpHostHeader` is set). Every public router already matches that name. `originServerName` is
+required: it is the TLS SNI, and Traefik's certificate is `*.local.solivan.dev`.
+
+Leave **HTTP Host Header** empty. Setting it to the `.local` name would also work for most routers,
+but it would change three things: the apps would see the LAN name in Host and could build links with
+it, artifacts in public mode (`Host(artifacts.solivan.dev)` only) would 404, and git-pages and
+artifacts would become public through the tunnel before `public = true` is set.
+
+Zero Trust → Networks → Tunnels → Rinoa's tunnel → Public hostnames. For each row, set Service and
+Origin configuration → TLS → Origin Server Name. Leave **No TLS Verify** off.
+
+| Public hostname | Service | Origin Server Name | HTTP Host Header | Note |
+|---|---|---|---|---|
+| `vaultwarden.solivan.dev` | `https://traefik:8443` | `vaultwarden.local.solivan.dev` | empty | |
+| `jellyfin.solivan.dev` | `https://traefik:8443` | `jellyfin.local.solivan.dev` | empty | Router in `config.yml`, backend on Aerith |
+| `audiobookshelf.solivan.dev` | `https://traefik:8443` | `audiobookshelf.local.solivan.dev` | empty | |
+| `forge.solivan.dev` | `https://traefik:8443` | `forge.local.solivan.dev` | empty | Runners use this name (see risks) |
+| `zotero.solivan.dev` | `https://traefik:8443` | `zotero.local.solivan.dev` | empty | |
+| `gist.solivan.dev` | `https://traefik:8443` | `gist.local.solivan.dev` | empty | |
+| `requests.solivan.dev` | `https://traefik:8443` | `requests.local.solivan.dev` | empty | Seerr |
+| `books.solivan.dev` | `https://traefik:8443` | `books.local.solivan.dev` | empty | BookOrbit |
+| `obsidian-db.solivan.dev` | `https://traefik:8443` | `obsidian-db.local.solivan.dev` | empty | `/_utils` denied |
+| `starways.solivan.dev` | `https://traefik:8443` | `starways.local.solivan.dev` | empty | Router in `config.yml` |
+| `sites.solivan.dev` | `https://traefik:8443` | `sites.local.solivan.dev` | empty | 404 until `git-pages.public = true` |
+| `artifacts.solivan.dev` | `https://traefik:8443` | `artifacts.local.solivan.dev` | empty | 404 until `artifacts.public = true` |
+| `linkwarden.solivan.dev` | decision | | | LAN-only in Traefik: 404 through the tunnel today and after |
+| `hs.solivan.dev` | delete | | | Headscale is removed ([network](network.md)) |
+
+`events.solivan.dev` is not in the tunnel yet. When added, it goes straight to `http://events:8080`
+([Docker](docker.md)) and is not covered by this section.
+
+### Decisions for Danny
+
+- **Linkwarden:** it has a tunnel hostname, but Traefik serves it on the LAN only. Either delete the
+  hostname, or make it public: add `tunnel` and `Host(linkwarden.solivan.dev)` to its router, set
+  `NEXTAUTH_URL` to the public name, and add the bouncer.
+- **Home WAN address:** Forgejo runners on Vincent use `forge.solivan.dev` (about 59k requests in
+  five hours). After the cutover they appear as the home WAN address, and a CrowdSec ban on it would
+  cut every home client off the public names. Point the runners at `forge.local.solivan.dev`, or
+  whitelist the WAN address (it is dynamic, and ddclient is retired).
+
+### One-time clean-up of the old access log
+
+The access log was 15.4 GB before rotation was added. The code does not delete it. Truncate it once,
+on Rinoa, soon after the deploy. Otherwise the first rotation copies all 15 GB. Truncating keeps the
+inode, so Traefik and CrowdSec carry on. To keep the last two weeks, take the first command too:
+
+```sh
+sudo sh -c 'tail -c 1G /var/lib/docker/volumes/traefik_traefik-logs/_data/access.log | gzip > /var/lib/docker/volumes/traefik_traefik-logs/_data/access.log.pre-rotation.gz'   # optional; delete it later by hand
+sudo truncate -s 0 /var/lib/docker/volumes/traefik_traefik-logs/_data/access.log
+```
+
+From then on, logrotate rotates `access.log` and `traefik.log` daily with `copytruncate`. It keeps 14
+compressed copies (`access.log.N.gz`). CrowdSec reads only `access.log`.
+
+### Deploy and verify
+
+1. **Deploy.** `flake-rebuild rinoa`. Traefik, cloudflared, CrowdSec and the bouncer restart, and
+   ddclient stops. Nothing changes for tunnel users yet: the old hostnames still reach the `https`
+   entryPoint. Check that `docker inspect -f '{{.NetworkSettings.Networks.proxy.IPAddress}}' cloudflare-tunnel`
+   prints `172.18.255.200`. Check the entryPoint from Rinoa: the host is an untrusted source, so the
+   log must show `172.18.0.1`, not the spoofed address:
+
+   ```sh
+   T=$(docker inspect -f '{{.NetworkSettings.Networks.proxy.IPAddress}}' traefik)
+   curl -s -o /dev/null -w '%{http_code}\n' --resolve gist.local.solivan.dev:8443:$T -H 'X-Forwarded-For: 203.0.113.9' https://gist.local.solivan.dev:8443/healthcheck   # 200
+   docker exec traefik tail -n 3 /var/log/traefik/access.log
+   ```
+
+   `flake-rebuild vincent` applies Gotify's log level (independent of this cutover).
+2. **Cloudflare, one hostname at a time.** Start with a low-risk one (`gist`), using the table above.
+   Load it, then move on. Do `vaultwarden` and `forge` last.
+3. **Real client address.** With a phone on mobile data (Wi-Fi off), open the hostname. Check that
+   the access log shows the carrier address and a `<router>@docker`/`@file` router, not `172.18.0.1`.
+   Find the phone's address from the phone, or with `docker exec traefik tail -n 20 /var/log/traefik/access.log`.
+4. **CrowdSec parses it.** `docker exec crowdsec cscli metrics show acquisition`: the
+   `/var/log/traefik/access.log` row's lines read and parsed rise, and lines poured to buckets is no
+   longer zero.
+5. **Bans work.** `docker exec crowdsec cscli decisions add --ip <phone IP> --duration 5m --reason test`.
+   The phone now gets 403, and the bouncer logs a warn line for it (`docker logs --tail 5 crowdsec-bouncer-traefik`).
+   Remove the ban with `docker exec crowdsec cscli decisions delete --ip <phone IP>`. A carrier address can be
+   shared (CGNAT), so keep the duration short.
+6. **LAN-only routes stay closed.** A LAN-only router through `tunnel` gives 404:
+
+   ```sh
+   T=$(docker inspect -f '{{.NetworkSettings.Networks.proxy.IPAddress}}' traefik)
+   curl -sk -o /dev/null -w '%{http_code}\n' --resolve sonarr.local.solivan.dev:8443:$T https://sonarr.local.solivan.dev:8443/   # 404
+   curl -sk -o /dev/null -w '%{http_code}\n' --resolve obsidian-db.local.solivan.dev:8443:$T https://obsidian-db.local.solivan.dev:8443/_utils/   # 403
+   ```
+
+   From the phone, `https://linkwarden.solivan.dev/` still gives 404.
+7. **LAN and Tailscale still work.** From a LAN client, open `https://evebox.local.solivan.dev`, a
+   `secured@file` route such as `https://budget.local.solivan.dev`, and a public service's `.local` name.
+   Repeat from a Tailscale client on mobile data. Check `docker exec traefik tail -n 50 /var/log/traefik/access.log`
+   for 403s from `172.18.0.1` (EveBox forwarding). Rinoa's health gate must pass:
+   `systemctl status docker-services-ready docker-services-health --no-pager`.
+8. **Rollback.** Per hostname, in Cloudflare: set Service back to `https://<name>.local.solivan.dev`
+   and clear Origin Server Name. That path still works after the deploy. For the whole change:
+   `sudo nixos-rebuild switch --rollback` on Rinoa, or `flake-rebuild rinoa` from the previous commit.
+   Undo the Cloudflare changes first: the old configuration has no `tunnel` entryPoint.
+
+### Residual risks
+
+- If the bouncer container is gone, `crowdsec-bouncer@docker` no longer exists, and every router on
+  `tunnel` fails to build (404). If CrowdSec is down, forwardAuth errors. Either way the public names
+  fail closed; LAN names without the bouncer keep working.
+- A client can still send its own `X-Forwarded-For`. Cloudflare appends the real address, so the
+  bouncer checks the right one. Traefik's access log, however, records the whole list, and CrowdSec
+  cannot parse that line. Such a client is not detected, though a ban on its real address still applies.
+- The pinned address depends on the `proxy` network staying `172.18.0.0/16`. `docker-network-proxy`
+  creates it without `--subnet`. If it is ever recreated on another subnet, update `traefik.yml` and
+  the cloudflared compose file together.
 
 ## Add network coverage later
 
@@ -199,4 +351,4 @@ Production checks on 2026-10-25 found Vincent healthy, EveBox HTTPS responding, 
 Rinoa initially failed because enrollment files were missing. After secure installation and restart, all four sensor containers became healthy.
 Vincent reports the Rinoa Wazuh agent as active. EveBox records contact from its forwarder. Both maintenance timers are active.
 CrowdSec reads Traefik access logs. Barrett retains its NordVPN connection and LAN route, and the qBittorrent proxy returns HTTP 200.
-Actual Headscale access, Cloudflare client attribution, and wider capture feeds remain unverified.
+Actual Headscale access and wider capture feeds remain unverified. Cloudflare client attribution is fixed pending deploy; the runbook below is its acceptance check.

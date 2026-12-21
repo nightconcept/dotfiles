@@ -73,7 +73,7 @@ Stage only package/test files to `/tmp/distributed-security-test` on Terra. The 
 
 ## Phase 2: Remote sensor and proxy separation
 
-**Depends on:** Phase 1. **Status:** sensor package complete; Terra integration passed. Production CrowdSec attribution and access checks remain pending.
+**Depends on:** Phase 1. **Status:** sensor package complete; Terra integration passed. CrowdSec Cloudflare attribution is fixed in configuration, pending deploy (Traefik `tunnel` entryPoint; see `docs/security.md`). Production access checks remain pending.
 
 **Files:** add `security-stack/compose.sensor.yml`, EveBox agent and Wazuh agent configuration; extend `default.nix`, `test_roles.py`, `test_integration.py`, fixtures, and Rinoa's host selection. Update the existing CrowdSec/Traefik files only for already identified log-volume, bouncer registration, trusted-range, and client-attribution fixes.
 
@@ -156,7 +156,7 @@ Generate a controlled local test-rule alert from each sensor and a mirrored gues
 Initial rollout requires role/config tests, Terra rendered Compose and detection-to-analysis tests, both full guest builds/deployments, working distributed alerts, inspected persistent feed settings, isolated lifecycle tests, and access regression checks. Document every unobserved production lifecycle check as not proven.
 Publish a coverage matrix for guest-local, same-hypervisor guest, inter-host, and mirrored physical-port traffic, with observed test evidence for each path.
 
-Risks: Vincent's storage is shared and limited; capture can saturate resources; incorrect mirror direction/egress can disrupt networking; Cloudflare attribution remains unproven; guest activation requires sudo authentication.
+Risks: Vincent's storage is shared and limited; capture can saturate resources; incorrect mirror direction/egress can disrupt networking; Cloudflare attribution is fixed pending deploy and its runbook check; guest activation requires sudo authentication.
 Out of scope: new VMs, Proxmox security agents, Proxmox deployment modules, full guest endpoint monitoring, Wazuh automatic banning, TLS/VPN decryption, and changes to unrelated LLM modules.
 Terra-to-internet and other paths bypassing these hypervisors remain blind spots. Whole-LAN coverage needs an additional router/switch feed; the gateway is now the UCG Fiber (`192.168.1.1`), whose port mirroring is untested.
 
@@ -167,3 +167,5 @@ Terra-to-internet and other paths bypassing these hypervisors remain blind spots
 - 2026-10-25: Verified Vincent's six security containers and maintenance timer are healthy/active. EveBox HTTPS and the CA-verified Wazuh dashboard return HTTP 200. Rinoa's initial sensor startup lacked enrollment files; installed them securely and requested an authenticated service restart. CrowdSec Traefik acquisition and bouncer activity are confirmed. Barrett NordVPN remains connected and qBittorrent returns HTTP 200.
 
 - 2026-10-25: Rinoa restart succeeded: four healthy sensor containers, Wazuh connected, EveBox forwarder contact, maintenance timer active. The rebuild also exposed an independent Recyclarr failure: upstream does not publish `latest`. Changed to supported major tag `8`, confirmed its image pulls, and built the corrected full Rinoa system. Activation of that Recyclarr correction requires the next authenticated rebuild.
+
+- 2026-12-21: Cloudflare attribution: fixed in configuration, pending deploy. Tunnel requests looped through docker-proxy and reached Traefik from `172.18.0.1`, the only Docker-side client in 100k access-log lines. CrowdSec therefore never saw a public address. Added Traefik's unpublished `tunnel` entryPoint (`:8443`), which trusts forwarded headers only from cloudflared pinned at `172.18.255.200` and runs the bouncer on every request. Public routers joined it; LAN-only routers stay off it. Bouncer `TRUSTED_PROXIES=172.18.0.0/16`; `default-whitelist` is now `ipAllowList` with `172.18.0.1/32` in place of `172.16.0.0/12`. Also added Traefik log rotation, quieted LAPI/bouncer/Gotify request logs, and retired ddclient on Rinoa. The Cloudflare per-hostname settings and the deploy-and-verify runbook are in `docs/security.md`; the acceptance check is a mobile-data client's carrier address in the access log and a test ban returning 403.

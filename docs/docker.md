@@ -86,9 +86,16 @@ Traefik's LAN access rules also permit the Tailscale IPv4/IPv6 ranges.
 This whitelist prevents detection from creating bans. It does not remove existing manual decisions.
 Barrett's NordVPN traffic and direct LAN services do not pass through this middleware.
 
-Recent Traefik logs included Docker gateway addresses instead of public client addresses.
-Cloudflare Tunnel client attribution needs validation before relying on CrowdSec for those requests.
-Do not enable unrestricted trust of forwarded headers to resolve this.
+Tunnel traffic enters through Traefik's own `tunnel` entryPoint. It trusts forwarded headers only
+from cloudflared's pinned address, and it runs the bouncer on every request. Before this change, every
+tunnel request showed the Docker gateway `172.18.0.1`. The fix is in configuration, pending deploy and
+the Cloudflare changes. Design, per-hostname Cloudflare settings and runbook:
+[Cloudflare Tunnel and CrowdSec](security.md#cloudflare-tunnel-and-crowdsec).
+Do not trust forwarded headers from any other source.
+
+Logging: LAPI request lines are off (`config.yaml.local`, `api.server.log_level: warning`), and the
+bouncer logs at warn. Bans (403) and alerts are still logged. Traefik's `access.log` rotates daily with
+`copytruncate` (14 compressed copies), which CrowdSec's tail follows.
 
 Deploy the full Rinoa host:
 
@@ -162,7 +169,7 @@ After deploying a new container with Traefik labels, you must also add DNS recor
 - Pi-hole admin → **Local DNS → DNS Records**
 - Domain: `<subdomain>.local.solivan.dev` → IP: `192.168.1.110` (rinoa)
 
-**Public domain** (`*.solivan.dev`): Add a DNS record in Cloudflare pointing to rinoa's WAN IP or Cloudflare Tunnel.
+**Public domain** (`*.solivan.dev`): add the router to Traefik's `tunnel` entryPoint, then add a Cloudflare Tunnel public hostname with service `https://traefik:8443` and origin server name `<subdomain>.local.solivan.dev` ([security](security.md#cloudflare-tunnel-and-crowdsec)). Nothing points at the WAN address: ddclient is retired.
 
 ## Linkwarden on Rinoa
 
@@ -332,12 +339,13 @@ decompilation progress page. The plan is in the home repo,
    `https://sites.solivan.dev/nightconcept/<repo>/` (the LAN name works for a
    test), content type JSON, push events, branch filter `pages`.
 5. To go public: in the Cloudflare Zero Trust dashboard, add the tunnel public
-   hostname `sites.solivan.dev` with the same service target as
+   hostname `sites.solivan.dev` with the same settings as
    `forge.solivan.dev`. In the `solivan.dev` zone, add a WAF rate-limiting rule
    for `PUT`, `POST` and `DELETE` on this hostname. Set `public = true` in
    `hosts/nixos/rinoa/default.nix` and deploy.
-6. Before relying on CrowdSec for tunnel traffic, confirm it sees real client
-   addresses (see the note under CrowdSec).
+6. The router is on Traefik's `tunnel` entryPoint. Use the Cloudflare settings in
+   [security](security.md#cloudflare-tunnel-and-crowdsec) (service `https://traefik:8443`,
+   origin server name `sites.local.solivan.dev`).
 
 ## PriceBuddy on Rinoa
 
