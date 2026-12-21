@@ -18,6 +18,7 @@
     ./services/download-sweeper
     ./services/flake-updater
     ./services/lan-hosts-check
+    ./services/logging
     ./services/openssh
     ./security
   ];

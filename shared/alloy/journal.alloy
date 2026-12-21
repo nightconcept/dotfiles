@@ -1,0 +1,88 @@
+// Journald agent. Shared by the NixOS module (modules/nixos/services/logging)
+// and the pyinfra module (modules/linux/services/alloy.py).
+//
+// Labels: host, unit, container, source, level. Each has a small, bounded set
+// of values. Never add status codes, client addresses or request paths here:
+// extract them at query time with a LogQL parser instead.
+
+loki.relabel "journal" {
+	forward_to = []
+
+	rule {
+		target_label = "host"
+		replacement  = constants.hostname
+	}
+
+	rule {
+		target_label = "source"
+		replacement  = "journald"
+	}
+
+	rule {
+		source_labels = ["__journal__systemd_unit"]
+		target_label  = "unit"
+	}
+
+	// Kernel messages (OOM kills, hardware) have no unit.
+	rule {
+		source_labels = ["__journal__transport"]
+		regex         = "kernel"
+		target_label  = "unit"
+		replacement   = "kernel"
+	}
+
+	// Instance units (sshd@12-192.168.1.5:22-...service, getty@tty1.service)
+	// carry addresses and counters. Keep only the template name.
+	rule {
+		source_labels = ["unit"]
+		regex         = "([^@]+)@.*\\.(service|socket|scope)"
+		target_label  = "unit"
+		replacement   = "$1@.$2"
+	}
+
+	// Login sessions get a new scope each time.
+	rule {
+		source_labels = ["unit"]
+		regex         = "session-[0-9]+\\.scope"
+		target_label  = "unit"
+		replacement   = "session.scope"
+	}
+
+	// Transient units from systemd-run and Docker's per-container scopes.
+	rule {
+		source_labels = ["unit"]
+		regex         = "(run-|docker-[0-9a-f]{12,}).*\\.(scope|service|mount)"
+		target_label  = "unit"
+		replacement   = "transient.$2"
+	}
+
+	// Docker's journald log driver sets CONTAINER_NAME.
+	rule {
+		source_labels = ["__journal_container_name"]
+		target_label  = "container"
+	}
+
+	rule {
+		source_labels = ["__journal_container_name"]
+		regex         = ".+"
+		target_label  = "source"
+		replacement   = "docker"
+	}
+
+	rule {
+		source_labels = ["__journal_priority_keyword"]
+		target_label  = "level"
+	}
+
+	// The journal source adds job="loki.source.journal.journal"; it says nothing.
+	rule {
+		action = "labeldrop"
+		regex  = "job"
+	}
+}
+
+loki.source.journal "journal" {
+	max_age       = "12h"
+	relabel_rules = loki.relabel.journal.rules
+	forward_to    = [loki.write.central.receiver]
+}

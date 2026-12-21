@@ -118,6 +118,20 @@ in {
     gotifyTokenFile = "${gotify.tokenDir}/lan-hosts.token";
   };
 
+  # Central logging (docs/logging.md): Loki and Grafana here, an Alloy agent
+  # on every server.
+  modules.nixos.services.logging = {
+    loki = {
+      enable = true;
+      listenAddress = "192.168.1.185";
+    };
+    grafana = {
+      enable = true;
+      listenAddress = "192.168.1.185";
+    };
+    alloy.enable = true;
+  };
+
   # Enable Docker
   modules.nixos.docker.enable = true;
 
