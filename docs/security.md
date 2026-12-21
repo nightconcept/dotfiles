@@ -279,6 +279,30 @@ compressed copies (`access.log.N.gz`). CrowdSec reads only `access.log`.
   creates it without `--subnet`. If it is ever recreated on another subnet, update `traefik.yml` and
   the cloudflared compose file together.
 
+## Disabled Suricata rules
+
+`security-stack/suricata-disable.conf` lists the SIDs that suricata-update comments out. It is
+mounted at `/etc/suricata-update/disable.conf`, not in `/etc/suricata`: the image's entrypoint
+chowns that directory, and a read-only file there would stop the container. The startup command
+and the daily update in `maintain.py` both pass `--disable-conf`. Add a SID there, one per line,
+with a comment that says why. It applies on the next `flake-rebuild` (Suricata restarts).
+
+| SID | Rule | Why |
+|---|---|---|
+| 2200121 | SURICATA Ethertype unknown | About 93% of alerts (2026-12-20: 8,096 of 8,716 on Vincent, 8,174 on Rinoa). Non-IP LAN frames. Every one also went to Gotify. |
+
+Other top alerts on 2026-12-21 (last two EVE files, read-only), not suppressed. Review them later:
+
+| SID | Rule | Vincent | Rinoa |
+|---|---|---|---|
+| 2013504 | ET INFO GNU/Linux APT User-Agent Outbound | 839 | - |
+| 2034635 | ET INFO Python BaseHTTP ServerBanner | 658 | 659 |
+| 2221010 | SURICATA HTTP unable to match response to request | 341 | 680 |
+| 2221036 | SURICATA HTTP Response excessive header repetition | - | 340 |
+| 2047122 | ET INFO DNS Query to Cloudflare Tunneling Domain (argotunnel .com) | - | 141 |
+| 2027757 | ET DNS Query for .to TLD | - | 132 |
+| 2016149, 2016150, 2033078 | ET INFO STUN Binding Request/Response | - | 117 each |
+
 ## Add network coverage later
 
 No capture NIC or traffic mirror has been configured on Locke or Valefor.

@@ -16,6 +16,10 @@ import yaml
 
 HERE = Path(__file__).parent
 EVEBOX_IMAGE = "jasonish/evebox:0.31.0"
+# The entrypoint chowns /etc/suricata recursively, so a read-only file there stops it.
+# The disable list lives beside it and every suricata-update call names it.
+SURICATA_DISABLE_CONF = "/etc/suricata-update/disable.conf"
+SURICATA_UPDATE_FLAGS = f"--disable-conf {SURICATA_DISABLE_CONF}"
 
 
 def compose(settings, upstream):
@@ -30,7 +34,7 @@ def compose(settings, upstream):
     services["evebox-gotify"]["environment"]["SENSOR_NAME"] = settings["hostname"]
     flags = " ".join(f"-i {interface}" for interface in interfaces)
     services["suricata"]["command"] = [
-        "/docker-entrypoint.sh -V\nsuricata-update --no-test --no-reload\n"
+        f"/docker-entrypoint.sh -V\nsuricata-update --no-test --no-reload {SURICATA_UPDATE_FLAGS}\n"
         f"exec /docker-entrypoint.sh {flags} --set unix-command.enabled=yes "
         f"--set sensor-name={settings['hostname']}\n"
     ]
@@ -365,7 +369,7 @@ def initialize(settings, upstream, root):
         "GOTIFY_TOKEN_FILE": settings["gotifyTokenFile"],
     }
     stack = compose(settings, upstream)
-    for name in ["gotify_bridge.py", "evebox.yaml", "suricata-logrotate"]:
+    for name in ["gotify_bridge.py", "evebox.yaml", "suricata-logrotate", "suricata-disable.conf"]:
         shutil.copyfile(HERE / name, root / name)
         (root / name).chmod(0o644)
     if settings["role"] == "central":

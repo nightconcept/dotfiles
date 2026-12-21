@@ -16,6 +16,7 @@ services:
       - suricata-rules:/var/lib/suricata
       - suricata-logs:/var/log/suricata
       - ./suricata-logrotate:/etc/logrotate.d/suricata:ro
+      - ./suricata-disable.conf:/etc/suricata-update/disable.conf:ro
     logging: {driver: local, options: {max-size: 10m, max-file: "3"}}
 
   evebox-gotify:

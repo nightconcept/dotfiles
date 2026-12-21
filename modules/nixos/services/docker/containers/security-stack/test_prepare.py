@@ -64,6 +64,15 @@ class PrepareTest(unittest.TestCase):
             set(stack["services"]), {"suricata", "evebox-agent", "wazuh-agent", "evebox-gotify"}
         )
         self.assertIn("-i ens18 -i ens19", stack["services"]["suricata"]["command"][0])
+        # The disable list is outside /etc/suricata, which the entrypoint chowns.
+        self.assertIn(
+            "--disable-conf /etc/suricata-update/disable.conf",
+            stack["services"]["suricata"]["command"][0],
+        )
+        self.assertIn(
+            "./suricata-disable.conf:/etc/suricata-update/disable.conf:ro",
+            stack["services"]["suricata"]["volumes"],
+        )
         self.assertIn("EVEBOX_SERVER_KEY", stack["services"]["evebox-agent"]["environment"])
         self.assertIn("wazuh-agent-queue", stack["volumes"])
         for interfaces in [[], ["ens18; id"], ["ens18\n"]]:

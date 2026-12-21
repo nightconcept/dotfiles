@@ -20,6 +20,7 @@
     "compose.base.yml"
     "evebox.yaml"
     "suricata-logrotate"
+    "suricata-disable.conf"
     "test_prepare.py"
     "test_maintain.py"
     "test_gotify_bridge.py"

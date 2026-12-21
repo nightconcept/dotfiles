@@ -8,7 +8,7 @@ import sys
 import time
 from pathlib import Path
 
-from prepare import run
+from prepare import SURICATA_DISABLE_CONF, run
 
 
 def expired_indices(indices, days, today):
@@ -42,6 +42,7 @@ def main():
         run(
             docker
             + ["exec", "-T", "--user", "suricata", "suricata", "suricata-update", "--no-reload"]
+            + ["--disable-conf", SURICATA_DISABLE_CONF]
         )
         run(docker + ["kill", "--signal", "USR2", "suricata"])
         updated.touch()
