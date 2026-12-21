@@ -12,6 +12,7 @@ services:
       - BOUNCER_KEY_traefik=${BOUNCER_KEY}
     volumes:
       - ${CONFIG_PATH}/trusted-networks.yaml:/etc/crowdsec/parsers/s02-enrich/trusted-networks.yaml:ro
+      - ${CONFIG_PATH}/config.yaml.local:/etc/crowdsec/config.yaml.local:ro
       - type: bind
         source: ${CONFIG_PATH}/acquis.yaml
         target: /etc/crowdsec/acquis.yaml
@@ -36,6 +37,8 @@ services:
       - CROWDSEC_BOUNCER_API_KEY=${BOUNCER_KEY}
       - CROWDSEC_AGENT_HOST=crowdsec:8080
       - GIN_MODE=release
+      # Routine 200 checks log at info (about 64 MB a day); warn keeps bans (403) and errors.
+      - CROWDSEC_BOUNCER_LOG_LEVEL=warn
       # The bouncer takes the client from X-Forwarded-For, skipping trusted hops
       # from the right. Requests come from Traefik (unpinned proxy address) and
       # tunnel requests carry cloudflared's pinned address, so trust the proxy

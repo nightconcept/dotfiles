@@ -9,6 +9,8 @@ services:
     restart: unless-stopped
     environment:
       - TZ=America/Los_Angeles
+      # Gotify 3 logs every 2xx request at info. Warn keeps 4xx and 5xx.
+      - GOTIFY_LOGLEVEL=warn
       - GOTIFY_DEFAULTUSER_NAME=${ADMIN_USERNAME}
       - GOTIFY_DEFAULTUSER_PASS_FILE=/run/secrets/admin-password
     volumes:

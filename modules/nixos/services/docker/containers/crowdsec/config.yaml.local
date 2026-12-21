@@ -1,0 +1,7 @@
+# Merged over the image's /etc/crowdsec/config.yaml at start.
+# The LAPI writes one info line per bouncer lookup (one per proxied request,
+# about 50 MB a day). Warning keeps its errors; the engine itself stays at
+# info, so alerts and bans are still logged.
+api:
+  server:
+    log_level: warning

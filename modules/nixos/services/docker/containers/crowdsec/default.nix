@@ -81,6 +81,7 @@ in {
         # Copy docker-compose.yml to runtime directory
         cp ${./docker-compose.yml} ${containerPath}/docker-compose.yml
         cp ${./trusted-networks.yaml} ${cfg.configPath}/trusted-networks.yaml
+        cp ${./config.yaml.local} ${cfg.configPath}/config.yaml.local
 
         # Generate .env file
         touch ${containerPath}/.env
