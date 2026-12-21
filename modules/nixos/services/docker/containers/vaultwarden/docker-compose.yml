@@ -2,7 +2,8 @@ services:
   vaultwarden:
     container_name: vaultwarden
     hostname: vaultwarden
-    image: vaultwarden/server:latest
+    # Pinned by digest; Renovate updates it (renovate.json, docs/docker.md). Not on Watchtower.
+    image: vaultwarden/server:1.37.5@sha256:4fe17f415f90087377d37c755e0ea3cf189dcc6794e49cdd2a9adbb4937d9e1f
     restart: always
     networks:
       - proxy
@@ -30,7 +31,7 @@ services:
       - "traefik.http.routers.vaultwarden-secure.service=vaultwarden"
       - "traefik.http.services.vaultwarden.loadbalancer.server.port=80"
       - "traefik.docker.network=proxy"
-      - "com.centurylinklabs.watchtower.enable=true"
+      - "com.centurylinklabs.watchtower.enable=false"
 
 networks:
   proxy:

@@ -1,0 +1,58 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": "Digest-pinned images of the internet-facing containers. Runbook: docs/docker.md, Image scanning.",
+  "extends": ["config:recommended"],
+  "enabledManagers": ["custom.regex"],
+  "dependencyDashboard": { "enabled": false },
+  "prHourlyLimit": 0,
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "image: name:tag@sha256:digest in compose files, image = \"...\" in .nix files",
+      "managerFilePatterns": [
+        "/^modules/nixos/services/docker/containers/(cloudflare-tunnel|traefik|vaultwarden|forgejo)/[^/]+\\.(yml|nix)$/"
+      ],
+      "matchStrings": [
+        "image:\\s*\"?(?<depName>[a-z0-9][a-z0-9./_-]*):(?<currentValue>[A-Za-z0-9._-]+)@(?<currentDigest>sha256:[a-f0-9]{64})",
+        "image\\s*=\\s*\"(?<depName>[a-z0-9][a-z0-9./_-]*):(?<currentValue>[A-Za-z0-9._-]+)@(?<currentDigest>sha256:[a-f0-9]{64})\""
+      ],
+      "datasourceTemplate": "docker"
+    }
+  ],
+  "packageRules": [
+    {
+      "description": "Digest and patch updates merge on a later run, once the Nix check on the PR has passed.",
+      "matchManagers": ["custom.regex"],
+      "matchUpdateTypes": ["digest", "patch", "pinDigest"],
+      "automerge": true,
+      "automergeType": "pr",
+      "platformAutomerge": false
+    },
+    {
+      "description": "Minor and major updates stay as PRs for a person to read the release notes.",
+      "matchManagers": ["custom.regex"],
+      "matchUpdateTypes": ["minor", "major"],
+      "automerge": false
+    },
+    {
+      "description": "cloudflared versions are YYYY.M.N: the month is a minor update.",
+      "matchPackageNames": ["cloudflare/cloudflared"],
+      "versioning": "regex:^(?<major>\\d{4})\\.(?<minor>\\d+)\\.(?<patch>\\d+)$"
+    },
+    {
+      "description": "Vaultwarden: never the testing or alpine tags.",
+      "matchPackageNames": ["vaultwarden/server"],
+      "versioning": "regex:^(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)$"
+    },
+    {
+      "description": "Forgejo: only full x.y.z tags, not the floating major tag.",
+      "matchPackageNames": ["codeberg.org/forgejo/forgejo"],
+      "versioning": "regex:^(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)$"
+    },
+    {
+      "description": "Traefik: only full vX.Y.Z tags.",
+      "matchPackageNames": ["traefik"],
+      "versioning": "regex:^v(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)$"
+    }
+  ]
+}

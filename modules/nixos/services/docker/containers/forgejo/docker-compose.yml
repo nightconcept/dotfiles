@@ -21,7 +21,8 @@ services:
       - "com.centurylinklabs.watchtower.enable=true"
 
   forgejo:
-    image: codeberg.org/forgejo/forgejo:15
+    # Pinned by digest; Renovate updates it (renovate.json, docs/docker.md). Not on Watchtower.
+    image: codeberg.org/forgejo/forgejo:15.0.14@sha256:31491a3a1139d7622d27a3e942bab1d9c6ca590a63467da28a5472039043c2ca
     container_name: forgejo
     restart: always
     networks:
@@ -78,7 +79,7 @@ services:
       - "traefik.http.routers.forgejo-secure.service=forgejo"
       - "traefik.http.services.forgejo.loadbalancer.server.port=3000"
       - "traefik.docker.network=proxy"
-      - "com.centurylinklabs.watchtower.enable=true"
+      - "com.centurylinklabs.watchtower.enable=false"
 
 networks:
   proxy:

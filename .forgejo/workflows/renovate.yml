@@ -1,0 +1,40 @@
+name: Renovate
+
+# Updates the digest-pinned images listed in renovate.json (docs/docker.md,
+# "Image scanning"). Needs the repository secret RENOVATE_TOKEN: a Forgejo
+# token of the account that opens the PRs.
+on:
+  schedule:
+    - cron: "0 7 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  renovate:
+    name: Image updates
+    runs-on: linux
+    container:
+      image: renovate/renovate:45.45.3@sha256:87939d14a09bd12fb0ce508e7ec9dfe8b69c4be417cf356ae94440b22edbf720
+      options: --user root
+    steps:
+      - name: Run Renovate
+        env:
+          RENOVATE_PLATFORM: forgejo
+          RENOVATE_ENDPOINT: ${{ github.server_url }}/api/v1
+          RENOVATE_TOKEN: ${{ secrets.RENOVATE_TOKEN }}
+          RENOVATE_REPOSITORIES: ${{ github.repository }}
+          RENOVATE_GIT_AUTHOR: "Renovate <renovate@solivan.dev>"
+          RENOVATE_ONBOARDING: "false"
+          RENOVATE_REQUIRE_CONFIG: required
+          # Optional: release notes from github.com without hitting its anonymous rate limit.
+          GITHUB_COM_TOKEN: ${{ secrets.RENOVATE_GITHUB_COM_TOKEN }}
+          LOG_LEVEL: info
+        run: |
+          if [ -z "${RENOVATE_TOKEN:-}" ]; then
+            echo "RENOVATE_TOKEN is not set; add it under the repository's Settings > Actions > Secrets." >&2
+            exit 1
+          fi
+          renovate

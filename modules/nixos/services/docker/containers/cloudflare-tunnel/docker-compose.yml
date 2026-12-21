@@ -1,7 +1,8 @@
 services:
   cloudflare-tunnel:
     container_name: cloudflare-tunnel
-    image: cloudflare/cloudflared:latest
+    # Pinned by digest; Renovate updates it (renovate.json, docs/docker.md). Not on Watchtower.
+    image: cloudflare/cloudflared:2026.12.2@sha256:1984c699f48667554b8249e4f4953bf3d217ec20a9f6974a3770fb79712087e4
     restart: always
     environment:
       - TUNNEL_TOKEN=$TUNNEL_TOKEN
@@ -13,7 +14,7 @@ services:
         # addresses from 172.18.0.2 upwards, so this end of the /16 stays free.
         ipv4_address: 172.18.255.200
     labels:
-      - "com.centurylinklabs.watchtower.enable=true"
+      - "com.centurylinklabs.watchtower.enable=false"
 
 networks:
   proxy:
