@@ -191,7 +191,7 @@ Origin configuration → TLS → Origin Server Name. Leave **No TLS Verify** off
 | `starways.solivan.dev` | `https://traefik:8443` | `starways.local.solivan.dev` | empty | Router in `config.yml` |
 | `sites.solivan.dev` | `https://traefik:8443` | `sites.local.solivan.dev` | empty | 404 until `git-pages.public = true` |
 | `artifacts.solivan.dev` | `https://traefik:8443` | `artifacts.local.solivan.dev` | empty | 404 until `artifacts.public = true` |
-| `linkwarden.solivan.dev` | decision | | | LAN-only in Traefik: 404 through the tunnel today and after |
+| `linkwarden.solivan.dev` | `https://traefik:8443` | `linkwarden.local.solivan.dev` | empty | Public since 2026-12-21 (bouncer; `NEXTAUTH_URL` is the public name) |
 | `hs.solivan.dev` | delete | | | Headscale is removed ([network](network.md)) |
 
 `events.solivan.dev` is not in the tunnel yet. When added, it goes straight to `http://events:8080`
@@ -199,13 +199,11 @@ Origin configuration → TLS → Origin Server Name. Leave **No TLS Verify** off
 
 ### Decisions for Danny
 
-- **Linkwarden:** it has a tunnel hostname, but Traefik serves it on the LAN only. Either delete the
-  hostname, or make it public: add `tunnel` and `Host(linkwarden.solivan.dev)` to its router, set
-  `NEXTAUTH_URL` to the public name, and add the bouncer.
-- **Home WAN address:** Forgejo runners on Vincent use `forge.solivan.dev` (about 59k requests in
-  five hours). After the cutover they appear as the home WAN address, and a CrowdSec ban on it would
-  cut every home client off the public names. Point the runners at `forge.local.solivan.dev`, or
-  whitelist the WAN address (it is dynamic, and ddclient is retired).
+- **Linkwarden** is public (decided 2026-12-21): `tunnel`, both Host names, the bouncer.
+- **Home WAN address:** the Linux runners on Vincent now poll `forge.local.solivan.dev`
+  (`instanceUrl`; existing `.runner` files are rewritten at start). Job steps still clone through
+  Forgejo's public `ROOT_URL`, and LAN clients that open public names also arrive as the home WAN
+  address, so a CrowdSec ban on it would still hurt. Watch for it in `cscli decisions list`.
 
 ### One-time clean-up of the old access log
 
@@ -256,7 +254,7 @@ compressed copies (`access.log.N.gz`). CrowdSec reads only `access.log`.
    curl -sk -o /dev/null -w '%{http_code}\n' --resolve obsidian-db.local.solivan.dev:8443:$T https://obsidian-db.local.solivan.dev:8443/_utils/   # 403
    ```
 
-   From the phone, `https://linkwarden.solivan.dev/` still gives 404.
+   From the phone, `https://linkwarden.solivan.dev/` loads Linkwarden's login.
 7. **LAN and Tailscale still work.** From a LAN client, open `https://evebox.local.solivan.dev`, a
    `secured@file` route such as `https://budget.local.solivan.dev`, and a public service's `.local` name.
    Repeat from a Tailscale client on mobile data. Check `docker exec traefik tail -n 50 /var/log/traefik/access.log`

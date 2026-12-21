@@ -65,7 +65,9 @@ in {
 
     instanceUrl = lib.mkOption {
       type = lib.types.str;
-      default = "https://forge.solivan.dev";
+      # The LAN name: runners poll every few seconds, and through Cloudflare they
+      # would all arrive as the home WAN address, which CrowdSec could ban.
+      default = "https://forge.local.solivan.dev";
       description = "URL of your Forgejo instance";
       example = "https://forge.solivan.dev";
     };
@@ -269,6 +271,10 @@ in {
                   - -c
                   - |
                     cd /data
+                    # Keep an existing registration pointed at instanceUrl.
+                    if [ -f .runner ]; then
+                      sed -i -E 's#"address": *"[^"]*"#"address": "${cfg.instanceUrl}"#' .runner
+                    fi
                     if [ ! -f .runner ]; then
                       sleep 5
                       echo "Registering runner: ${cfg.runnerName}-${toString runnerNum}"
