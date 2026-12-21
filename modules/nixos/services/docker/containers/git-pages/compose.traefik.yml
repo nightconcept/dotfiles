@@ -13,7 +13,7 @@ services:
       - "traefik.http.routers.sites.rule=${SITES_RULE?required}"
       - "traefik.http.middlewares.sites-https-redirect.redirectscheme.scheme=https"
       - "traefik.http.routers.sites.middlewares=sites-https-redirect"
-      - "traefik.http.routers.sites-secure.entrypoints=https"
+      - "traefik.http.routers.sites-secure.entrypoints=https,tunnel"
       - "traefik.http.routers.sites-secure.rule=${SITES_RULE?required}"
       - "traefik.http.routers.sites-secure.tls=true"
       - "traefik.http.routers.sites-secure.middlewares=crowdsec-bouncer@docker"

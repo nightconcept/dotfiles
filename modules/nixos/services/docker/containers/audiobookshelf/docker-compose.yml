@@ -25,7 +25,7 @@ services:
       - "traefik.http.routers.audiobookshelf.rule=Host(`audiobookshelf.local.solivan.dev`) || Host(`audiobookshelf.solivan.dev`)"
       - "traefik.http.middlewares.audiobookshelf-https-redirect.redirectscheme.scheme=https"
       - "traefik.http.routers.audiobookshelf.middlewares=audiobookshelf-https-redirect"
-      - "traefik.http.routers.audiobookshelf-secure.entrypoints=https"
+      - "traefik.http.routers.audiobookshelf-secure.entrypoints=https,tunnel"
       - "traefik.http.routers.audiobookshelf-secure.rule=Host(`audiobookshelf.local.solivan.dev`) || Host(`audiobookshelf.solivan.dev`)"
       - "traefik.http.routers.audiobookshelf-secure.tls=true"
       - "traefik.http.routers.audiobookshelf-secure.middlewares=crowdsec-bouncer@docker"

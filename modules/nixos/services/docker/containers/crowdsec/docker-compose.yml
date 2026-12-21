@@ -36,6 +36,11 @@ services:
       - CROWDSEC_BOUNCER_API_KEY=${BOUNCER_KEY}
       - CROWDSEC_AGENT_HOST=crowdsec:8080
       - GIN_MODE=release
+      # The bouncer takes the client from X-Forwarded-For, skipping trusted hops
+      # from the right. Requests come from Traefik (unpinned proxy address) and
+      # tunnel requests carry cloudflared's pinned address, so trust the proxy
+      # network only. The default (0.0.0.0/0) let a client pick its own address.
+      - TRUSTED_PROXIES=172.18.0.0/16
     depends_on:
       - crowdsec
     labels:

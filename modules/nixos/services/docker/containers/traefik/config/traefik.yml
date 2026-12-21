@@ -8,6 +8,20 @@ entryPoints:
     address: ":443"
   ping:
     address: ":8082"
+  # Cloudflare Tunnel traffic only. Not published on the host: cloudflared reaches
+  # it as https://traefik:8443 on the proxy network. Only cloudflared's pinned
+  # address (cloudflare-tunnel/docker-compose.yml) may set X-Forwarded-For, so
+  # access logs, CrowdSec and the bouncer see the real client. Every router on
+  # this entryPoint goes through the bouncer. See docs/security.md.
+  tunnel:
+    address: ":8443"
+    forwardedHeaders:
+      trustedIPs:
+        - "172.18.255.200/32"
+    http:
+      tls: {}
+      middlewares:
+        - crowdsec-bouncer@docker
 ping:
   entryPoint: ping
 serversTransport:

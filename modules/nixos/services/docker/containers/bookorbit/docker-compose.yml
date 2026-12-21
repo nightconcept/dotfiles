@@ -62,7 +62,7 @@ services:
       - "traefik.http.routers.bookorbit.rule=Host(`${SUBDOMAIN}.${LOCAL_DOMAIN}`) || Host(`${SUBDOMAIN}.${DOMAIN}`)"
       - "traefik.http.middlewares.bookorbit-https-redirect.redirectscheme.scheme=https"
       - "traefik.http.routers.bookorbit.middlewares=bookorbit-https-redirect"
-      - "traefik.http.routers.bookorbit-secure.entrypoints=https"
+      - "traefik.http.routers.bookorbit-secure.entrypoints=https,tunnel"
       - "traefik.http.routers.bookorbit-secure.rule=Host(`${SUBDOMAIN}.${LOCAL_DOMAIN}`) || Host(`${SUBDOMAIN}.${DOMAIN}`)"
       - "traefik.http.routers.bookorbit-secure.tls=true"
       - "traefik.http.routers.bookorbit-secure.middlewares=crowdsec-bouncer@docker"

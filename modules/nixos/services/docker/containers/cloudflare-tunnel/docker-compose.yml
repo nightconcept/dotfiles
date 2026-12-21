@@ -7,7 +7,11 @@ services:
       - TUNNEL_TOKEN=$TUNNEL_TOKEN
     command: tunnel --no-autoupdate run
     networks:
-      - proxy
+      proxy:
+        # Pinned: Traefik's `tunnel` entryPoint trusts forwarded headers only from
+        # this address (traefik/config/traefik.yml). Docker hands out proxy
+        # addresses from 172.18.0.2 upwards, so this end of the /16 stays free.
+        ipv4_address: 172.18.255.200
     labels:
       - "com.centurylinklabs.watchtower.enable=true"
 

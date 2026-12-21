@@ -23,7 +23,7 @@ services:
       - "traefik.http.routers.vaultwarden.rule=Host(`vaultwarden.local.solivan.dev`)"
       - "traefik.http.middlewares.vaultwarden-https-redirect.redirectscheme.scheme=https"
       - "traefik.http.routers.vaultwarden.middlewares=vaultwarden-https-redirect"
-      - "traefik.http.routers.vaultwarden-secure.entrypoints=https"
+      - "traefik.http.routers.vaultwarden-secure.entrypoints=https,tunnel"
       - "traefik.http.routers.vaultwarden-secure.rule=Host(`vaultwarden.local.solivan.dev`) || Host(`vaultwarden.solivan.dev`)"
       - "traefik.http.routers.vaultwarden-secure.tls=true"
       - "traefik.http.routers.vaultwarden-secure.middlewares=crowdsec-bouncer@docker"

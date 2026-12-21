@@ -31,7 +31,7 @@ services:
       - "traefik.http.routers.obsidian-livesync.rule=Host(`${SUBDOMAIN}.${LOCAL_DOMAIN}`) || Host(`${SUBDOMAIN}.${DOMAIN}`)"
       - "traefik.http.middlewares.obsidian-livesync-https-redirect.redirectscheme.scheme=https"
       - "traefik.http.routers.obsidian-livesync.middlewares=obsidian-livesync-https-redirect"
-      - "traefik.http.routers.obsidian-livesync-secure.entrypoints=https"
+      - "traefik.http.routers.obsidian-livesync-secure.entrypoints=https,tunnel"
       - "traefik.http.routers.obsidian-livesync-secure.rule=Host(`${SUBDOMAIN}.${LOCAL_DOMAIN}`) || Host(`${SUBDOMAIN}.${DOMAIN}`)"
       - "traefik.http.routers.obsidian-livesync-secure.tls=true"
       - "traefik.http.routers.obsidian-livesync-secure.middlewares=crowdsec-bouncer@docker"
@@ -46,6 +46,13 @@ services:
       - "traefik.http.routers.obsidian-livesync-admin.middlewares=obsidian-livesync-admin-deny"
       - "traefik.http.routers.obsidian-livesync-admin.service=obsidian-livesync"
       - "traefik.http.middlewares.obsidian-livesync-admin-deny.ipallowlist.sourcerange=127.0.0.1/32"
+      # Tunnel requests never get Fauxton, whichever Host header Cloudflare sends.
+      - "traefik.http.routers.obsidian-livesync-admin-tunnel.entrypoints=tunnel"
+      - "traefik.http.routers.obsidian-livesync-admin-tunnel.rule=(Host(`${SUBDOMAIN}.${LOCAL_DOMAIN}`) || Host(`${SUBDOMAIN}.${DOMAIN}`)) && PathPrefix(`/_utils`)"
+      - "traefik.http.routers.obsidian-livesync-admin-tunnel.priority=100"
+      - "traefik.http.routers.obsidian-livesync-admin-tunnel.tls=true"
+      - "traefik.http.routers.obsidian-livesync-admin-tunnel.middlewares=obsidian-livesync-admin-deny"
+      - "traefik.http.routers.obsidian-livesync-admin-tunnel.service=obsidian-livesync"
       - "com.centurylinklabs.watchtower.enable=true"
 
   couchdb-init:

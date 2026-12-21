@@ -30,7 +30,7 @@ services:
       - "traefik.http.routers.jellyfin.rule=Host(`jellyfin.local.solivan.dev`) || Host(`jellyfin.solivan.dev`)"
       - "traefik.http.middlewares.jellyfin-https-redirect.redirectscheme.scheme=https"
       - "traefik.http.routers.jellyfin.middlewares=jellyfin-https-redirect"
-      - "traefik.http.routers.jellyfin-secure.entrypoints=https"
+      - "traefik.http.routers.jellyfin-secure.entrypoints=https,tunnel"
       - "traefik.http.routers.jellyfin-secure.rule=Host(`jellyfin.local.solivan.dev`) || Host(`jellyfin.solivan.dev`)"
       - "traefik.http.routers.jellyfin-secure.tls=true"
       - "traefik.http.routers.jellyfin-secure.middlewares=crowdsec-bouncer@docker"
