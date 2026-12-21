@@ -10,9 +10,20 @@
   logging = config.modules.nixos.services.logging;
   cfg = logging.alloy;
   fragments = ../../../../shared/alloy;
+  traefikMount = "/run/alloy/traefik-logs";
 in {
   options.modules.nixos.services.logging.alloy = {
     enable = lib.mkEnableOption "the Alloy log agent (journald to the central Loki)";
+
+    traefikAccessLog = {
+      enable = lib.mkEnableOption "shipping Traefik's access log, labelled source=\"traefik-access\"";
+
+      directory = lib.mkOption {
+        type = lib.types.str;
+        default = "/var/lib/docker/volumes/traefik_traefik-logs/_data";
+        description = "Host directory holding Traefik's access.log (the traefik_traefik-logs volume).";
+      };
+    };
   };
 
   config = lib.mkIf cfg.enable (lib.mkMerge [
@@ -43,5 +54,15 @@ in {
         ];
       };
     }
+
+    (lib.mkIf cfg.traefikAccessLog.enable {
+      environment.etc."alloy/traefik-access.alloy".source = "${fragments}/traefik-access.alloy";
+      # /var/lib/docker is root-only, so Alloy's dynamic user cannot reach the
+      # volume. systemd mounts it read-only before dropping privileges.
+      # The leading "-" lets Alloy start before the volume exists.
+      systemd.services.alloy.serviceConfig.BindReadOnlyPaths = [
+        "-${cfg.traefikAccessLog.directory}:${traefikMount}"
+      ];
+    })
   ]);
 }

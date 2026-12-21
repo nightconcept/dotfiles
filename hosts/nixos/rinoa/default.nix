@@ -85,8 +85,11 @@ in {
     allowedTCPPorts = [53];
   };
 
-  # Log agent to Vincent's Loki (docs/logging.md).
-  modules.nixos.services.logging.alloy.enable = true;
+  # Log agent to Vincent's Loki, with Traefik's access log (docs/logging.md).
+  modules.nixos.services.logging.alloy = {
+    enable = true;
+    traefikAccessLog.enable = true;
+  };
 
   # Enable Docker
   modules.nixos.docker.enable = true;

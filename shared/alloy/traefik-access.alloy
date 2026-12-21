@@ -1,0 +1,15 @@
+// Traefik access log on rinoa (Common Log Format). The systemd unit
+// bind-mounts the traefik_traefik-logs volume at /run/alloy/traefik-logs.
+// Status, client address and path stay in the line: parse them in LogQL.
+
+loki.source.file "traefik_access" {
+	targets = [{
+		"__path__" = "/run/alloy/traefik-logs/access.log",
+		"host"     = constants.hostname,
+		"source"   = "traefik-access",
+	}]
+	// The file is about 15 GB. Without a saved position, start at the end
+	// instead of sending its whole history.
+	tail_from_end = true
+	forward_to    = [loki.write.central.receiver]
+}
