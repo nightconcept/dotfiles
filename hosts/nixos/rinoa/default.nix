@@ -254,6 +254,14 @@ in {
       ++ lib.optionals containers.artifacts.enable ["docker-container-artifacts.service"];
   };
 
+  # Per-container outbound destination watch (docs/security.md#egress-watch).
+  # Learning from 2026-12-21. After four weeks: export, review and commit the
+  # allowlist, then set mode = "enforce".
+  modules.nixos.services.egressWatch = {
+    enable = true;
+    allowlistFile = ./egress-allowlist.toml;
+  };
+
   # Enable Docker containers
   modules.nixos.docker.containers = {
     finance.enable = true;

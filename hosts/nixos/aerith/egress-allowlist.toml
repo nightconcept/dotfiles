@@ -1,0 +1,6 @@
+# Egress allowlist for aerith, merged with
+# modules/nixos/services/egress-watch/allowlist-common.toml.
+# Plex (host network), Jellyfin and the *arr apps run here.
+#
+# After the learn period, paste the reviewed output of `sudo egress-watch-export` here.
+# Format and review advice: docs/security.md#egress-watch.

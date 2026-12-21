@@ -70,6 +70,14 @@
     "net.ipv6.conf.ens19.disable_ipv6" = 1;
   };
 
+  # Per-container outbound destination watch (docs/security.md#egress-watch).
+  # Learning from 2026-12-21. After four weeks: export, review and commit the
+  # allowlist, then set mode = "enforce".
+  modules.nixos.services.egressWatch = {
+    enable = true;
+    allowlistFile = ./egress-allowlist.toml;
+  };
+
   # Media services moved from Rinoa (plan 003). Their state is on local disk;
   # media and downloads stay on Titan.
   modules.nixos.docker.enable = true;

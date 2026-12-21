@@ -1,0 +1,32 @@
+# Falco rules for egress-watch: the only rules loaded, so Falco's stock rules stay quiet.
+# One event per successful outbound connect from a container. egress_baseline.py reads
+# the JSON output; it keys on the egress_watch tag, so keep that tag.
+#
+# Not seen: UDP sent without connect() (QUIC, most DNS libraries) and host processes.
+# Containers on the host network (Plex on aerith) are seen: Falco finds the container
+# from the process's cgroup, not its network namespace.
+
+- list: egress_watch_ignored_nets
+  # Loopback and Docker's default bridge pool: container to container, not egress.
+  items: ['"127.0.0.0/8"', '"172.16.0.0/12"', '"::1/128"']
+
+- macro: egress_watch_outbound_connect
+  # Falco 0.45 drops enter events, so evt.type = connect is always the exit event.
+  condition: >
+    evt.type = connect
+    and (fd.typechar = 4 or fd.typechar = 6)
+    and (evt.rawres >= 0 or evt.res = EINPROGRESS)
+    and fd.sip != "0.0.0.0"
+
+- rule: Egress watch outbound connect
+  desc: A container opened an outbound connection. egress-watch learns or checks the pair.
+  condition: >
+    egress_watch_outbound_connect
+    and container.id != host
+    and not fd.snet in (egress_watch_ignored_nets)
+  output: >
+    Outbound connect (container=%container.name image=%container.image.repository
+    tag=%container.image.tag dest=%fd.sip port=%fd.sport proto=%fd.l4proto
+    server=%fd.sip.name proc=%proc.name)
+  priority: NOTICE
+  tags: [egress_watch]

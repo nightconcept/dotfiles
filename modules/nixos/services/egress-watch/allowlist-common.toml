@@ -1,0 +1,47 @@
+# Egress allowlist shared by every host that runs egress-watch.
+# Host-specific entries go in hosts/nixos/<host>/egress-allowlist.toml
+# (terra: hosts/linux/terra/egress-allowlist.toml). Format: docs/security.md#egress-watch.
+#
+# image: repository glob, without tag; Docker Hub's docker.io/ and library/ are dropped.
+# dest:  "*", an IP or CIDR, an exact name (resolved by the watcher every 10 minutes,
+#        each address kept for 7 days), or "*.suffix" (matches only a name the watcher
+#        knows for the address: from Falco, or from an exact name in any entry).
+# ports, proto: optional filters. note: free text.
+
+[[allow]]
+image = ["*watchtower"]
+note = "Watchtower checks image digests on these registries. dockerd pulls the layers itself; it is not a container."
+ports = [443]
+dest = [
+  "registry-1.docker.io", "auth.docker.io", "index.docker.io", "*.docker.io", "*.docker.com",
+  "ghcr.io", "*.ghcr.io", "pkg-containers.githubusercontent.com",
+  "lscr.io", "*.lscr.io",
+  "quay.io", "*.quay.io",
+  "code.forgejo.org", "codeberg.org",
+]
+
+[[allow]]
+image = "cloudflare/cloudflared"
+note = "Tunnel edge on 7844 (Cloudflare's published argotunnel ranges), plus its API and update checks."
+ports = [7844]
+proto = ["tcp", "udp"]
+dest = [
+  "198.41.192.0/24", "198.41.200.0/24", "2606:4700:a0::/44", "2606:4700:a8::/44",
+  "region1.v2.argotunnel.com", "region2.v2.argotunnel.com", "*.argotunnel.com",
+]
+
+[[allow]]
+image = "cloudflare/cloudflared"
+ports = [443]
+dest = ["api.cloudflare.com", "update.argotunnel.com", "*.argotunnel.com", "*.cloudflare.com"]
+
+[[allow]]
+image = ["tailscale/tailscale", "ghcr.io/tailscale/tailscale"]
+note = "Tailscale control plane and DERP relays (HTTPS and STUN). Host tailscaled is not watched."
+dest = ["controlplane.tailscale.com", "login.tailscale.com", "log.tailscale.io", "*.tailscale.com"]
+ports = [80, 443, 3478]
+
+[[allow]]
+image = "docker"
+note = "forgejo-dind (docker:*-dind). Blind spot: CI jobs run nested inside it, under this one image, so every destination is allowed."
+dest = ["*"]

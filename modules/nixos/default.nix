@@ -16,6 +16,7 @@
     ./programs
     ./services/docker
     ./services/download-sweeper
+    ./services/egress-watch
     ./services/flake-updater
     ./services/lan-hosts-check
     ./services/logging

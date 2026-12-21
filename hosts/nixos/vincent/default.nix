@@ -209,6 +209,14 @@ in {
     };
   };
 
+  # Per-container outbound destination watch (docs/security.md#egress-watch).
+  # Learning from 2026-12-21. After four weeks: export, review and commit the
+  # allowlist, then set mode = "enforce".
+  modules.nixos.services.egressWatch = {
+    enable = true;
+    allowlistFile = ./egress-allowlist.toml;
+  };
+
   # Additional container management
   modules.nixos.docker.containers = {
     security-stack = {
