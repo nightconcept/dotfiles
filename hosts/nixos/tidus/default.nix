@@ -17,9 +17,12 @@
   # Desktop environment
   modules.nixos.desktop.hyprland.enable = true;
 
+  # Closing the lid never sleeps tidus, on AC or on battery: it runs remote test suites with
+  # the lid shut, and a charger drop with the lid closed suspended it mid-run (2026-12-21).
   services.logind.settings.Login = {
-    HandleLidSwitch = "suspend";
+    HandleLidSwitch = "ignore";
     HandleLidSwitchExternalPower = "ignore";
+    HandleLidSwitchDocked = "ignore";
   };
 
   # Hardware features
