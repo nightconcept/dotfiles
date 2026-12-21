@@ -1,0 +1,132 @@
+# Grafana alert rules on the central Loki. Provisioned read-only: edit here,
+# not in the UI. The "host silent" rule is generated in grafana.nix from
+# modules.nixos.services.logging.grafana.expectedHosts.
+#
+# Each query does its own threshold (`> N`) and returns nothing when all is
+# well, so noDataState is OK. Status codes, units and addresses are parsed at
+# query time; they are never stored as Loki labels.
+apiVersion: 1
+groups:
+  - orgId: 1
+    name: log-events
+    folder: Logging
+    interval: 5m
+    rules:
+      - uid: logs-unit-failed
+        title: systemd unit failed
+        condition: C
+        data:
+          - refId: A
+            queryType: instant
+            relativeTimeRange: {from: 360, to: 0}
+            datasourceUid: loki
+            model:
+              refId: A
+              editorMode: code
+              queryType: instant
+              expr: 'sum by (host, failed_unit) (count_over_time({source="journald", unit=~"init.scope|user@.service"} |= "Failed with result" | regexp `^(?P<failed_unit>\S+): Failed with result` [6m])) > 0'
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: {type: gt, params: [0]}
+        noDataState: OK
+        execErrState: Error
+        for: 0s
+        labels:
+          severity: warning
+        annotations:
+          summary: '{{ $labels.failed_unit }} failed on {{ $labels.host }}'
+          description: 'Check with: journalctl -u {{ $labels.failed_unit }} -b on {{ $labels.host }}.'
+
+      - uid: logs-oom-kill
+        title: OOM kill
+        condition: C
+        data:
+          - refId: A
+            queryType: instant
+            relativeTimeRange: {from: 360, to: 0}
+            datasourceUid: loki
+            model:
+              refId: A
+              editorMode: code
+              queryType: instant
+              expr: 'sum by (host) (count_over_time({source="journald", unit=~"kernel|systemd-oomd.service"} |~ `(?i)out of memory: killed process|killed .+ due to memory` [6m])) > 0'
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: {type: gt, params: [0]}
+        noDataState: OK
+        execErrState: Error
+        for: 0s
+        labels:
+          severity: critical
+        annotations:
+          summary: 'OOM kill on {{ $labels.host }}'
+          description: 'The kernel or systemd-oomd killed a process. Query: {host="{{ $labels.host }}", unit=~"kernel|systemd-oomd.service"} |~ "(?i)killed".'
+
+      - uid: logs-sshd-failures
+        title: sshd failure burst
+        condition: C
+        data:
+          - refId: A
+            queryType: instant
+            relativeTimeRange: {from: 600, to: 0}
+            datasourceUid: loki
+            model:
+              refId: A
+              editorMode: code
+              queryType: instant
+              expr: 'sum by (host) (count_over_time({source="journald", unit=~"sshd?@?\\.service"} |~ `Failed password|Invalid user|authentication failure|maximum authentication attempts` [10m])) > 10'
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: {type: gt, params: [0]}
+        noDataState: OK
+        execErrState: Error
+        for: 0s
+        labels:
+          severity: warning
+        annotations:
+          summary: 'More than 10 failed SSH logins in 10 minutes on {{ $labels.host }}'
+
+      - uid: logs-traefik-5xx
+        title: Traefik 5xx spike
+        condition: C
+        data:
+          - refId: A
+            queryType: instant
+            relativeTimeRange: {from: 300, to: 0}
+            datasourceUid: loki
+            model:
+              refId: A
+              editorMode: code
+              queryType: instant
+              expr: 'sum(count_over_time({source="traefik-access"} | pattern `<_> - <_> [<_>] "<_> <_> <_>" <status> <_>` | status >= 500 [5m])) > 25'
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: {type: gt, params: [0]}
+        noDataState: OK
+        execErrState: Error
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: 'Traefik returned more than 25 5xx responses in 5 minutes'
+          description: 'By router: sum by (router) (count_over_time({source="traefik-access"} | pattern `<_> - <_> [<_>] "<_> <_> <_>" <status> <_> "<_>" "<_>" <_> "<router>" <_>` | status >= 500 [15m]))'

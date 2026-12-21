@@ -128,6 +128,8 @@ in {
     grafana = {
       enable = true;
       listenAddress = "192.168.1.185";
+      gotifyUrl = "http://${gotify.listenAddress}:${toString gotify.port}";
+      expectedHosts = ["vincent" "rinoa" "aerith"];
     };
     alloy = {
       enable = true;
@@ -225,7 +227,7 @@ in {
     gotify = {
       enable = true;
       listenAddress = "192.168.1.185";
-      applications = ["uptime-kuma" "watchtower" "hermes-alerts" "flake-updater" "lan-hosts"];
+      applications = ["uptime-kuma" "watchtower" "hermes-alerts" "flake-updater" "lan-hosts" "grafana-alerts"];
       diskAlert.enable = true;
     };
 
