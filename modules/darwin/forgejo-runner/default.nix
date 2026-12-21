@@ -6,7 +6,7 @@
 #                    `:docker://` labels run in containers inside Colima
 #
 # User agents need a logged-in session (use automatic login on a headless Mac).
-# The registration token is NOT managed here: put it in `tokenFile` by hand
+# The runner token is NOT managed here: put it in `tokenFile` by hand
 # (see docs/forgejo-runner-darwin.md). Never put it in the repo or in a shell command.
 {
   config,
@@ -57,8 +57,8 @@ with lib; let
     mkdir -p "${cfg.stateDir}"
     cd "${cfg.stateDir}"
 
-    if [ ! -s "${cfg.tokenFile}" ] && [ ! -f .runner ]; then
-      echo "forgejo-runner: no token at ${cfg.tokenFile} and not registered yet; retrying later" >&2
+    if [ ! -s "${cfg.tokenFile}" ]; then
+      echo "forgejo-runner: no token at ${cfg.tokenFile}; retrying later" >&2
       exit 1
     fi
 
@@ -71,15 +71,13 @@ with lib; let
       export DOCKER_HOST="unix://${colimaSocket}"
     ''}
 
-    if [ ! -f .runner ]; then
-      forgejo-runner register --no-interactive \
-        --instance "${cfg.instanceUrl}" \
-        --token "$(cat "${cfg.tokenFile}")" \
-        --name "${cfg.runnerName}" \
-        --labels "${concatStringsSep "," cfg.labels}"
-    fi
-
-    exec forgejo-runner daemon --config "${runnerConfig}"
+    # Forgejo 13+ creates the runner in the web UI, which shows a UUID and a token.
+    # The daemon connects with both; the old `register` step is gone.
+    exec forgejo-runner daemon --config "${runnerConfig}" \
+      --url "${cfg.instanceUrl}" \
+      --uuid "${cfg.uuid}" \
+      --token-url "file://${cfg.tokenFile}" \
+      ${concatMapStringsSep " \\\n      " (l: "--label \"${l}\"") cfg.labels}
   '';
 
   colimaScript = pkgs.writeShellScript "colima-start" ''
@@ -105,6 +103,12 @@ in {
       type = types.str;
       default = "https://forge.solivan.dev";
       description = "URL of the Forgejo instance";
+    };
+
+    uuid = mkOption {
+      type = types.str;
+      default = "";
+      description = "Runner UUID from the Forgejo admin page (Create new runner). Not secret; the token is.";
     };
 
     runnerName = mkOption {
@@ -141,7 +145,7 @@ in {
     tokenFile = mkOption {
       type = types.str;
       default = "${home}/.config/forgejo-runner/token";
-      description = "File holding the Forgejo runner registration token (chmod 600, created by hand)";
+      description = "File holding the runner token shown next to the UUID (chmod 600, no trailing newline, created by hand)";
     };
 
     stateDir = mkOption {

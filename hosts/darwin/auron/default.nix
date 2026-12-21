@@ -27,6 +27,7 @@
     forgejoRunner = {
       enable = true;
       runnerName = "auron";
+      uuid = "244f4ab4-2ecf-4570-9e6a-d6163a54f890";
       capacity = 1;
       colima.enable = false;
     };
