@@ -202,7 +202,7 @@ Rinoa is stopped for about one minute. Pick a quiet time.
 
 Not done yet. Steps:
 
-1. **[Danny]** Add a DHCP reservation for MAC `08:00:27:1F:06:11` on the router and decide on a
+1. **[Danny]** Add a DHCP reservation for MAC `08:00:27:1F:06:11` on the UCG (`lib/hosts.toml`, [UniFi](unifi.md)) and decide on a
    DNS name.
 2. **[Claude]** Add `http://<yuffie>:5000` to `nix.settings.substituters` and the public key
    above to `trusted-public-keys` in `modules/nixos/core/nix`. Hosts away from the LAN wait

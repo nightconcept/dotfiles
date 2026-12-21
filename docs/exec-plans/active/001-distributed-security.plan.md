@@ -158,7 +158,7 @@ Publish a coverage matrix for guest-local, same-hypervisor guest, inter-host, an
 
 Risks: Vincent's storage is shared and limited; capture can saturate resources; incorrect mirror direction/egress can disrupt networking; Cloudflare attribution remains unproven; guest activation requires sudo authentication.
 Out of scope: new VMs, Proxmox security agents, Proxmox deployment modules, full guest endpoint monitoring, Wazuh automatic banning, TLS/VPN decryption, and changes to unrelated LLM modules.
-Terra-to-internet and other paths bypassing these hypervisors remain blind spots. Whole-LAN coverage needs an additional router/switch feed; SSH to the gateway currently refuses connections.
+Terra-to-internet and other paths bypassing these hypervisors remain blind spots. Whole-LAN coverage needs an additional router/switch feed; the gateway is now the UCG Fiber (`192.168.1.1`), whose port mirroring is untested.
 
 - 2026-10-25: Research and plan recorded. Research recorded; one-time Proxmox settings follow the user's direction.
 

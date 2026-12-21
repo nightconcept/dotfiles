@@ -1,6 +1,6 @@
 # Network Topology
 
-LAN: `192.168.1.0/24`. Netgear R7800 router at `192.168.1.1`, Pi-hole DNS at `192.168.1.101`.
+LAN: `192.168.1.0/24`. UniFi Cloud Gateway (UCG) Fiber at `192.168.1.1` is the router and DHCP server ([UniFi](unifi.md)), Pi-hole DNS at `192.168.1.101`. The Netgear R7800 is now an access point at `192.168.1.160` on UCG port 3 (`lib/hosts.toml`).
 
 ## Hypervisors (Proxmox)
 
@@ -119,7 +119,7 @@ Cloudflare tunnel ingress configuration resides outside this repository.
 | **celes** | 192.168.1.105 | Danny's Windows desktop (WSL). Not managed by this repo; agents do not reach it | bare metal |
 
 Barrett's `ens18` has `192.168.1.112`. Its former `192.168.1.117` address no longer responds.
-The router reserves `192.168.1.112` for Barrett's MAC `bc:24:11:39:96:98`.
+The UCG reserves `192.168.1.112` for Barrett's MAC `bc:24:11:39:96:98`.
 The repository's `IfupdownNetworkModule` configures ifupdown/dhcpcd and excludes the interface from NetworkManager management.
 
 ### SABnzbd on Barrett
@@ -237,10 +237,10 @@ Live route and packet checks on 2026-10-24 showed these paths, with storage upda
 
 | Traffic | Path |
 |---|---|
-| Ordinary internet access | Client → R7800 (`192.168.1.1`) → internet |
-| Public services through Cloudflare Tunnel | Rinoa establishes outbound UDP 7844 connections to Cloudflare, which carries incoming service requests |
+| Ordinary internet access | Client → UCG Fiber (`192.168.1.1`) → internet |
+| Public services through Cloudflare Tunnel | Rinoa establishes outbound UDP 7844 connections to Cloudflare, which carries incoming service requests to Traefik's `tunnel` entryPoint ([security](security.md#cloudflare-tunnel-and-crowdsec)) |
 | Reverse proxy | Rinoa Traefik → Docker backend or another LAN host |
-| Barrett internet access | Policy routing table 205 → `nordlynx` → NordVPN server, through the R7800 |
+| Barrett internet access | Policy routing table 205 → `nordlynx` → NordVPN server, through the UCG |
 | Barrett LAN access | `ens18` → LAN destination, outside `nordlynx` |
 | Aerith, Barrett, and Garnet storage access | `10.77.0.20`/`.30`/`.50` → Mog `10.77.0.10` over SMB (TCP 445) on `vmbr3`; no physical NIC |
 | Rinoa and Terra storage access | LAN → Mog `192.168.1.167` over SMB (TCP 445) |
@@ -260,8 +260,8 @@ Each sensor needs mirrored traffic from its own hypervisor for wider coverage.
 A switch mirror port must receive both traffic directions and connect to a dedicated capture interface for the local sensor VM.
 The capture interface must have no IP address, default route, or forwarding role.
 Mirroring the router uplink covers routed internet traffic. LAN-to-LAN traffic needs the relevant switch ports mirrored too.
-Wi-Fi traffic switched within the R7800 can require capture on the router itself.
-The router's SSH port refused connections during this check. Switch models and physical port connections remain unknown.
+Wi-Fi traffic switched within an access point (the R7800 at `.160`, or a UniFi AP) never crosses the UCG and needs capture at that AP.
+The gateway at the time of this check (the R7800, since replaced by the UCG) refused SSH. Switch models and physical port connections remain unknown.
 
 Both sensor VMs must run Suricata passively. It must preserve routing, VPN interfaces, NAT, and firewall rules.
 Encrypted HTTPS and VPN payloads remain encrypted at the sensor.
