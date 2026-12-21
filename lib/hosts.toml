@@ -71,7 +71,8 @@ mac = "74:8f:3c:bb:bb:3e"
 ip = "192.168.1.159" # dynamic lease; add mac to reserve it
 
 [quistis]
-ip = "192.168.1.204" # dynamic lease, Wi-Fi; add mac to reserve it
+ip = "192.168.1.51" # wired now; was a Wi-Fi lease at .204
+mac = "a0:29:19:43:18:bd"
 aliases = ["cloud"]  # old name; drop after the rename is done
 
 [auron]
