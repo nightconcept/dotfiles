@@ -13,6 +13,8 @@ services:
         protocol: udp
     restart: always
     environment:
+      # Stale: wg-easy is not enabled anywhere, ddclient is retired, and the
+      # terra.nightconcept.net A record is being deleted. Set a live host before reuse.
       - WG_HOST=terra.nightconcept.net
       - WG_DEFAULT_DNS=cyan.nclabs.net
       - WG_PORT=51820

@@ -17,7 +17,7 @@ Available container modules include:
 - **Authentication**: vaultwarden
 - **Development**: forgejo, forgejo-runner
 - **Gaming**: minecraft, enshrouded, palworld
-- **Utilities**: freshrss, nextcloud, open-webui, searxng, wg-easy, ddclient, knot
+- **Utilities**: freshrss, nextcloud, open-webui, searxng, wg-easy (not enabled), ddclient (module kept; retired on Rinoa), knot
 - **Remote access**: rustdesk
 
 Docker networks:

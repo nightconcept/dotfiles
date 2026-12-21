@@ -99,7 +99,6 @@ in {
         "watchtower"
         "crowdsec"
         "crowdsec-bouncer-traefik"
-        "ddclient"
         "portainer"
         "flaresolverr"
         "cloudflare-tunnel"
@@ -224,7 +223,6 @@ in {
         "docker-container-traefik.service"
         "docker-container-watchtower.service"
         "docker-container-crowdsec.service"
-        "docker-container-ddclient.service"
         "docker-container-portainer.service"
         "docker-container-flaresolverr.service"
         "docker-container-cloudflare-tunnel.service"
@@ -270,7 +268,9 @@ in {
       domain = "local.solivan.dev";
       subdomain = "crowdsec";
     };
-    ddclient.enable = true;
+    # Retired: the tunnel carries public traffic, so nothing needs the
+    # terra.nightconcept.net A record it kept updated. Module kept for reuse.
+    ddclient.enable = false;
     portainer.enable = true;
     watchtower = {
       enable = true;
