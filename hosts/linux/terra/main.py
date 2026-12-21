@@ -9,6 +9,7 @@ from modules.linux.programs.ssh import SSHModule
 from modules.linux.programs.storage import StorageModule
 from modules.linux.programs.titan_backup.module import TitanBackupModule
 from modules.linux.programs.watchtower.module import WatchtowerModule
+from modules.linux.services.alloy import AlloyModule
 from modules.linux.services.tailscale import TailscaleModule
 from modules.linux.services.titan_mount import TitanMountModule
 from modules.linux.services.wifi_power_save import WiFiPowerSaveModule
@@ -28,6 +29,8 @@ titan_backup = TitanBackupModule()
 hf = HuggingFaceModule()
 colab = ColabModule()
 ai = AIStackModule()
+# Terra's Docker uses the json-file log driver, so read containers too.
+alloy = AlloyModule(docker=True)
 
 # Deploy system foundations
 ssh.deploy()
@@ -40,6 +43,7 @@ wifi_power_save.deploy()
 
 # Deploy infrastructure
 docker.deploy()
+alloy.deploy()
 
 # Deploy services
 books.deploy()

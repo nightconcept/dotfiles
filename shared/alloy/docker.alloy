@@ -1,0 +1,37 @@
+// Docker containers that use the json-file log driver (terra). Reads through
+// the Docker API, so the agent needs the docker group.
+
+discovery.docker "local" {
+	host = "unix:///var/run/docker.sock"
+}
+
+discovery.relabel "docker" {
+	targets = []
+
+	rule {
+		source_labels = ["__meta_docker_container_name"]
+		regex         = "/(.*)"
+		target_label  = "container"
+	}
+}
+
+loki.source.docker "docker" {
+	host          = "unix:///var/run/docker.sock"
+	targets       = discovery.docker.local.targets
+	relabel_rules = discovery.relabel.docker.rules
+	labels        = {
+		host   = constants.hostname,
+		source = "docker",
+	}
+	forward_to = [loki.process.docker_recent.receiver]
+}
+
+// Without a saved position the Docker source sends each container's whole
+// json-file history. Keep the same 12h window as the journal source.
+loki.process "docker_recent" {
+	stage.drop {
+		older_than          = "12h"
+		drop_counter_reason = "older_than_12h"
+	}
+	forward_to = [loki.write.central.receiver]
+}

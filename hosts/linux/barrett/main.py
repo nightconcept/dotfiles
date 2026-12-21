@@ -11,6 +11,7 @@ Pre-requisites (place on host before running):
 """
 
 from modules.linux.programs.home_manager import HomeManagerModule
+from modules.linux.services.alloy import AlloyModule
 from modules.linux.services.autoremove_torrents import AutoremoveTorrentsModule
 from modules.linux.services.ifupdown_network import IfupdownNetworkModule
 from modules.linux.services.ipfilter import IPFilterModule
@@ -49,6 +50,8 @@ autoremove = AutoremoveTorrentsModule(
 ipfilter = IPFilterModule()
 network = IfupdownNetworkModule(interface="ens18")
 unattended_upgrades = UnattendedUpgradesModule()
+# Journald to Vincent's Loki over ens18 (LAN traffic stays outside nordlynx).
+alloy = AlloyModule()
 
 unattended_upgrades.deploy()
 
@@ -60,5 +63,6 @@ qbittorrent.deploy()
 sabnzbd.deploy()
 autoremove.deploy()
 ipfilter.deploy()
+alloy.deploy()
 # Last: dropping the NetworkManager lease can end SSH sessions using it.
 network.deploy()
