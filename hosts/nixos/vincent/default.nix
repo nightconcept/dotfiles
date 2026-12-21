@@ -140,6 +140,20 @@ in {
     };
   };
 
+  # Image scanning (docs/docker.md): the Trivy server for every Docker host,
+  # and this host's own nightly scan. Its Gotify token is the local one.
+  modules.nixos.services.imageScan = {
+    server = {
+      enable = true;
+      listenAddress = "192.168.1.185";
+    };
+    scanner = {
+      enable = true;
+      gotifyUrl = "http://${gotify.listenAddress}:${toString gotify.port}";
+      gotifyTokenFile = "${gotify.tokenDir}/image-scan.token";
+    };
+  };
+
   # Enable Docker
   modules.nixos.docker.enable = true;
 
@@ -235,7 +249,7 @@ in {
     gotify = {
       enable = true;
       listenAddress = "192.168.1.185";
-      applications = ["uptime-kuma" "watchtower" "hermes-alerts" "flake-updater" "lan-hosts" "grafana-alerts"];
+      applications = ["uptime-kuma" "watchtower" "hermes-alerts" "flake-updater" "lan-hosts" "grafana-alerts" "image-scan"];
       diskAlert.enable = true;
     };
 

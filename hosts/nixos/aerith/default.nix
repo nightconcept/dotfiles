@@ -105,6 +105,9 @@
   # Log agent to Vincent's Loki (docs/logging.md).
   modules.nixos.services.logging.alloy.enable = true;
 
+  # Nightly image scan against Vincent's Trivy server (docs/docker.md).
+  modules.nixos.services.imageScan.scanner.enable = true;
+
   modules.nixos.docker.healthCheck = {
     enable = true;
     listenAddress = "192.168.1.118";

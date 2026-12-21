@@ -91,6 +91,9 @@ in {
     traefikAccessLog.enable = true;
   };
 
+  # Nightly image scan against Vincent's Trivy server (docs/docker.md).
+  modules.nixos.services.imageScan.scanner.enable = true;
+
   # Enable Docker
   modules.nixos.docker.enable = true;
 

@@ -18,6 +18,7 @@
     ./services/download-sweeper
     ./services/egress-watch
     ./services/flake-updater
+    ./services/image-scan
     ./services/lan-hosts-check
     ./services/logging
     ./services/openssh
