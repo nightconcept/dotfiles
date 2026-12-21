@@ -56,6 +56,14 @@ added when `diskAlert.enable` is set.
 To receive alerts, log in to the web UI as `admin`, then add a client in the
 Gotify Android app (or another Gotify client) with the server URL.
 
+## Logs
+
+The Docker daemons on Vincent, Rinoa and Aerith use the journald log driver,
+so container output is in the journal with `CONTAINER_NAME`. Alloy ships it to
+Loki on Vincent as `source="docker"` with a `container` label. Terra and
+Quistis use json-file; their agents read containers through the Docker API.
+Query a container in Grafana with `{container="traefik"}`. See [logging.md](logging.md).
+
 ## Security stack and reverse-proxy protection
 
 The shared security package has central and sensor roles.

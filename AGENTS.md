@@ -18,6 +18,7 @@ Personal dotfiles as a Nix flake supporting NixOS, nix-darwin, and home-manager.
 - [Terminal](docs/terminal.md) - Installation guide for Ghostty and WezTerm.
 - [Forgejo runners](docs/forgejo-runners.md) - CI label contract, runner hosts, health alerts, wedged-dind recovery.
 - [Forgejo runner (macOS)](docs/forgejo-runner-darwin.md) - Auron as the macOS runner: labels, token, agent lane, ops.
+- [Logging](docs/logging.md) - Loki, Grafana and Alloy: central logs on Vincent, alerts to Gotify, deploy runbook.
 - [Backups](docs/backups.md) - Terra's Jeanne and Lancelot mounts, the daily titan-backup mirror and its restic snapshots.
 - [Mac mini desktops](docs/darwin-desktops.md) - Auron and Yuna: auto login, power recovery, RustDesk.
 
