@@ -83,41 +83,42 @@
     '';
 
     # Hypridle configuration for when laptop is UNPLUGGED (on battery)
-    xdg.configFile."hypr/hypridle-unplugged.conf".text = ''
-      general {
-        lock_cmd = pidof hyprlock || hyprlock       # avoid starting multiple hyprlock instances
-        before_sleep_cmd = loginctl lock-session    # lock before suspend
-        after_sleep_cmd = hypr-dpms on                 # turn on screen after resume
-      }
+    xdg.configFile."hypr/hypridle-unplugged.conf".text =
+      ''
+        general {
+          lock_cmd = pidof hyprlock || hyprlock       # avoid starting multiple hyprlock instances
+          before_sleep_cmd = loginctl lock-session    # lock before suspend
+          after_sleep_cmd = hypr-dpms on                 # turn on screen after resume
+        }
 
-      # Dim screen after 5 minutes when on battery
-      listener {
-        timeout = 300
-        on-timeout = brightnessctl -s set 10%       # dim screen to 10%
-        on-resume = brightnessctl -r                # restore brightness
-      }
+        # Dim screen after 5 minutes when on battery
+        listener {
+          timeout = 300
+          on-timeout = brightnessctl -s set 10%       # dim screen to 10%
+          on-resume = brightnessctl -r                # restore brightness
+        }
 
-      # Lock screen after 10 minutes when on battery
-      listener {
-        timeout = 600
-        on-timeout = loginctl lock-session          # lock screen
-      }
+        # Lock screen after 10 minutes when on battery
+        listener {
+          timeout = 600
+          on-timeout = loginctl lock-session          # lock screen
+        }
 
-      # Turn off display after 15 minutes when on battery
-      listener {
-        timeout = 900
-        on-timeout = hypr-dpms off                  # turn off screen
-        on-resume = hypr-dpms on                    # turn on screen
-      }
+        # Turn off display after 15 minutes when on battery
+        listener {
+          timeout = 900
+          on-timeout = hypr-dpms off                  # turn off screen
+          on-resume = hypr-dpms on                    # turn on screen
+        }
 
-    ''
-    + lib.optionalString config.desktops.hyprland.idle.suspendOnBattery ''
+      ''
+      + lib.optionalString config.desktops.hyprland.idle.suspendOnBattery ''
 
-      # Sleep after 20 minutes when on battery
-      listener {
-        timeout = 1200
-        on-timeout = systemctl suspend              # suspend system
-      }
-    '';
+        # Sleep after 20 minutes when on battery
+        listener {
+          timeout = 1200
+          on-timeout = systemctl suspend              # suspend system
+        }
+      '';
   };
 }

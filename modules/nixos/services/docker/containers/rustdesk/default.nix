@@ -65,7 +65,11 @@ in {
         DATA_PATH=${cfg.dataPath}
         RELAY_HOST=${cfg.relayHost}
         IMAGE_TAG=${cfg.imageTag}
-        ALWAYS_USE_RELAY=${if cfg.alwaysUseRelay then "Y" else "N"}
+        ALWAYS_USE_RELAY=${
+          if cfg.alwaysUseRelay
+          then "Y"
+          else "N"
+        }
         WATCHTOWER_ENABLE=${lib.boolToString cfg.enableWatchtower}
         EOF
       '';
