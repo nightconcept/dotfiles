@@ -59,7 +59,9 @@ Every known client has a UCG name, so a host name change on the device does not 
 | `waver` | `96:77:35:59:f2:3a` (private Wi-Fi MAC; `hosts.toml` has `74:8f:3c:bb:bb:3e`) | `pixel-10-pro` (Danny) | `be:55:31:12:00:25` |
 | `relm` (tablet, main) | `a6:e9:66:95:f7:a8` on `APC`, `8e:79:32:45:9f:da` on the R7800 | `pixel-9-pro-xl-kim` | `b2:89:3e:32:93:48` on `APC`, `7e:01:64:f3:6a:1d` on the R7800 |
 
-Not named yet: `98:e2:55:3e:3f:b5` (on IoT, unidentified), the Mac `Mac` (`da:72:43:ad:87:77`), and the other phones and watches. A name sticks to one MAC, and phones use a private MAC per network, so turn that off for home SSIDs before you name them.
+Also named: `yuna` (`da:72:43:ad:87:77`, `.246` on `APC`, private Wi-Fi MAC, macOS host name still `Mac`).
+
+Not named yet: `98:e2:55:3e:3f:b5` (on IoT, unidentified) and the other phones and watches. A name sticks to one MAC, and phones use a private MAC per network, so turn that off for home SSIDs before you name them.
 
 ### Device moves still to do
 
