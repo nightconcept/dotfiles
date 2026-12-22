@@ -41,8 +41,8 @@ Every known client has a UCG name, so a host name change on the device does not 
 | Hosts | MAC | IoT and other | MAC |
 |---|---|---|---|
 | `terra` | `a8:a1:59:a4:63:96` | `wyze-cam-1` | `7c:78:b2:37:9f:02` |
-| `rinoa` | `bc:24:11:5e:52:23` | `wyze-cam-2` | `7c:78:b2:a7:08:b3` |
-| `barrett` | `bc:24:11:39:96:98` | `wyze-cam-3` (Wi-Fi, still on main) | `2c:aa:8e:db:48:3b` |
+| `rinoa` | `bc:24:11:5e:52:23` | `wyze-unknown` (offline; last seen at the doorbell's `.106`) | `7c:78:b2:a7:08:b3` |
+| `barrett` | `bc:24:11:39:96:98` | `wyze-hub` (Wi-Fi, still on main) | `2c:aa:8e:db:48:3b` |
 | `aerith` | `bc:24:11:59:7c:6e` | `wyze-doorbell` | `7c:78:b2:b4:5a:8c` |
 | `mog` | `bc:24:11:91:87:d2` | `wyze-bulb-1` | `7c:78:b2:90:7d:12` |
 | `mog-lan2` (second NIC) | `bc:24:11:1e:56:5e` | `wyze-bulb-2` | `7c:78:b2:8f:ac:62` |
@@ -66,7 +66,7 @@ Checked against the UCG client list on 2026-12-21. Tick a row off when it is don
 
 | Device | MAC | Now | Action |
 |---|---|---|---|
-| `wyze-cam-3` (Wi-Fi) | `2c:aa:8e:db:48:3b` | `.130`, SSID `APC` on the U7 Lite | Move to IoT: an IoT SSID, or the R7800's Wi-Fi |
+| `wyze-hub` (Wi-Fi) | `2c:aa:8e:db:48:3b` | `.130`, SSID `APC` on the U7 Lite | Move to IoT: an IoT SSID, or the R7800's Wi-Fi |
 | Brother printer `BRWEC916152A633` | `ec:91:61:52:a6:33` | `.86`, SSID `APC` | Move to IoT. Printing from main still works; scan-to-PC will not |
 | yoto-mini | `08:a6:f7:44:bf:50` | offline, was `.223` | Move to IoT when it rejoins |
 | Garmin `WINC-00-00` (scale) | `90:f1:57:a5:b7:15` | offline, was `.148` | Move to IoT when it rejoins |
