@@ -21,6 +21,17 @@ jobs:
           cd "$GITHUB_WORKSPACE"
           git checkout "${GITHUB_SHA}"
 
+      - name: NixOS configurations eval
+        # Evaluate each host first. This writes the derivations that evaluation imports
+        # (stylix's base16 scheme for spicetify), which `flake check --no-build` won't write:
+        # in a fresh store it fails with "path …base16-schemes….drv is not valid".
+        run: |
+          set -eux
+          for host in $(nix eval --raw .#nixosConfigurations --apply 'c: builtins.concatStringsSep " " (builtins.attrNames c)'); do
+            nix eval --raw ".#nixosConfigurations.${host}.config.system.build.toplevel.drvPath"
+            echo
+          done
+
       - name: Flake check
         # Evaluate only: yuffie builds the checks nightly (docs/yuffie.md).
         run: nix flake check --all-systems --no-build
