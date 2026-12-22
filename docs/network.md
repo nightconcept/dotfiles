@@ -34,6 +34,25 @@ A separate IoT firewall zone needs a UniFi Network API key, which the MCP server
 
 Devices moved to VLAN 2 on 2026-12-21 keep their old `192.168.1.x` lease, with no gateway, until the lease runs out. Power-cycle a device to move it at once.
 
+### Client names in the UCG
+
+Servers and computers keep their host names (`hosts.toml`). Other clients are named `<kind>-<detail>` in lowercase. Set 2026-12-21 with the MCP rename tool:
+
+| Name | MAC | Name | MAC |
+|---|---|---|---|
+| `wyze-cam-1` | `7c:78:b2:37:9f:02` | `printer-brother` | `ec:91:61:52:a6:33` |
+| `wyze-cam-2` | `7c:78:b2:90:7d:12` | `yoto-mini` | `08:a6:f7:44:bf:50` |
+| `wyze-cam-3` | `7c:78:b2:8f:ac:62` | `garmin-scale` | `90:f1:57:a5:b7:15` |
+| `wyze-cam-4` | `7c:78:b2:b4:5a:8c` | `work-laptop` | `9c:67:d6:0d:f7:0f` |
+| `wyze-cam-5` | `7c:78:b2:a7:08:b3` | `r7800` | `b0:39:56:94:fe:63` |
+| `wyze-cam-wifi` | `2c:aa:8e:db:48:3b` | `omada` | `b8:fb:b3:4b:57:9f` |
+| `rest-2nd-gen` | `90:38:0c:9c:a7:d8` | `cyan` | `0a:97:49:e3:29:8e` |
+| `samsung-tv` | `80:0d:3f:56:42:0a` | `locke` | `10:7b:44:92:e5:1c` |
+| `iot-hualistone` | `18:c8:e7:33:a6:65` | `valefor` | `68:1d:ef:3a:f0:75` |
+| `kobo` | `a4:3c:d7:0f:0a:f1` | `celes` | `04:d9:f5:7c:07:ee` |
+
+Not named yet: `98:e2:55:3e:3f:b5` (on IoT, unidentified) and the phones and watches. A name sticks to one MAC, and phones use a private MAC per network, so turn that off for home SSIDs before you name them.
+
 ### Device moves still to do
 
 Checked against the UCG client list on 2026-12-21. Tick a row off when it is done.
