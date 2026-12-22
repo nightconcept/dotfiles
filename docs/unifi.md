@@ -55,6 +55,18 @@ same account. Nothing here works without it.
 
   Read tools are safe. Ask the user before any tool that changes the UCG.
 
+  The MCP server signs in with a session, not an API key. Tools that need
+  `UNIFI_NETWORK_API_KEY` fail, for example `unifi_create_firewall_zone`. Firewall
+  policies, port profiles and port overrides work with the session.
+
+## Networks other than Default
+
+`just lan-apply` writes every reservation on the Default network. Do not run it
+for a host on another network, such as the R7800 on IoT VLAN 2
+([network.md](network.md#vlans-and-the-ucg-ports)): it would put an IoT address on
+Default. Set those reservations in the UCG, or teach the script to pick the
+network whose subnet holds the address.
+
 ## Turn on the daily check (vincent)
 
 The timer is built but off: sops-nix fails activation for a declared secret it

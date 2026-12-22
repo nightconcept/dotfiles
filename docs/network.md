@@ -1,6 +1,32 @@
 # Network Topology
 
-LAN: `192.168.1.0/24`. UniFi Cloud Gateway (UCG) Fiber at `192.168.1.1` is the router and DHCP server ([UniFi](unifi.md)), Pi-hole DNS at `192.168.1.101`. The Netgear R7800 is now an access point at `192.168.1.160` on UCG port 3 (`lib/hosts.toml`).
+LAN: `192.168.1.0/24`. UniFi Cloud Gateway (UCG) Fiber at `192.168.1.1` is the router and DHCP server ([UniFi](unifi.md)), Pi-hole DNS at `192.168.1.101`. Access points: U7 Lite (`192.168.1.206`, UCG port 4) and UniFi Express 7 (`192.168.1.210`, behind the Omada on UCG SFP+ 1, adopted in AP mode, no DHCP of its own) serve the main LAN. The Netgear R7800 is the IoT AP: UCG port 1, IoT VLAN 2, now at `192.168.2.96` (dynamic).
+
+## VLANs and the UCG ports
+
+| Network | VLAN | Subnet | DHCP | Who is on it |
+|---|---|---|---|---|
+| Default | 1 (untagged) | `192.168.1.0/24` | UCG, `.6`–`.254` | Everything except UCG port 1 |
+| IoT | 2 | `192.168.2.0/24` | UCG, `.6`–`.254` | Everything behind the R7800: its Wi-Fi and LAN ports (Wyze cameras, Samsung, Rest2ndGen) |
+
+| UCG port | Device | Port profile |
+|---|---|---|
+| 1 (2.5G) | R7800, IoT AP | `IoT access`: native IoT, all tagged VLANs blocked |
+| 3 (2.5G) | Celes | default (main LAN) |
+| 4 (2.5G, PoE) | U7 Lite | default |
+| 5 (10G) | WAN, Ziply ONT | - |
+| 6 (SFP+ 1) | Omada ES210X-M2 (DAC); the Express 7 and others sit behind it | default |
+
+The R7800 runs as a plain AP with DHCP off, so its clients get their address from the UCG on VLAN 2. No SSID is tagged to VLAN 2; the port does the work.
+
+Firewall (zone-based; IoT and Default are both in the Internal zone):
+
+- `Block IoT to Default`: IoT may not open new connections to Default. Default can reach IoT, and IoT's replies pass.
+- `Block IoT to Gateway admin`: IoT may not reach the UCG on TCP 22, 80, 443. DNS, DHCP and NTP still work.
+
+A separate IoT firewall zone needs a UniFi Network API key, which the MCP server does not have ([UniFi](unifi.md)). The two policies above do the same job inside the Internal zone.
+
+Devices moved to VLAN 2 on 2026-12-21 keep their old `192.168.1.x` lease, with no gateway, until the lease runs out. Power-cycle a device to move it at once.
 
 ## Hypervisors (Proxmox)
 
@@ -271,7 +297,7 @@ Each sensor needs mirrored traffic from its own hypervisor for wider coverage.
 A switch mirror port must receive both traffic directions and connect to a dedicated capture interface for the local sensor VM.
 The capture interface must have no IP address, default route, or forwarding role.
 Mirroring the router uplink covers routed internet traffic. LAN-to-LAN traffic needs the relevant switch ports mirrored too.
-Wi-Fi traffic switched within an access point (the R7800 at `.160`, or a UniFi AP) never crosses the UCG and needs capture at that AP.
+Wi-Fi traffic switched within an access point (the R7800 on IoT VLAN 2, or a UniFi AP) never crosses the UCG and needs capture at that AP.
 The gateway at the time of this check (the R7800, since replaced by the UCG) refused SSH. Switch models and physical port connections remain unknown.
 
 Both sensor VMs must run Suricata passively. It must preserve routing, VPN interfaces, NAT, and firewall rules.

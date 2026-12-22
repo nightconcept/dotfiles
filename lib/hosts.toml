@@ -20,7 +20,7 @@ mac = "0a:97:49:e3:29:8e"
 ssh = false
 
 [r7800]
-ip = "192.168.1.160" # Netgear in AP mode, UCG port 3
+ip = "192.168.2.96" # Netgear IoT AP, UCG port 1, IoT VLAN 2 (dynamic: lan-apply reserves on Default only)
 mac = "b0:39:56:94:fe:63"
 ssh = false
 
