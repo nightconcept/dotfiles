@@ -116,12 +116,19 @@ in {
         # Copy docker-compose.yml to runtime directory
         cp ${./docker-compose.yml} ${containerPath}/docker-compose.yml
 
-        # Create SSH signing key for Forgejo
-        cat > ${cfg.remoteDataPath}/git/.ssh/signing_key.pub <<EOF
-        ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMJKTm63zFmYfGauCBlUWq7lvHFq+NVPT5RqIfjLM7MN danny@solivan.dev
-        EOF
-        chown 1000:1000 ${cfg.remoteDataPath}/git/.ssh/signing_key.pub
-        chmod 0644 ${cfg.remoteDataPath}/git/.ssh/signing_key.pub
+        # SSH key Forgejo signs its own commits with (merges, web edits). The
+        # private half is generated here once, stays in the data directory and
+        # is never in the repo. Add signing_key.pub to the Forgejo account's
+        # SSH keys (as a signing key) so the commits show as verified.
+        signingKey=${cfg.remoteDataPath}/git/.ssh/signing_key
+        if [ ! -s "$signingKey" ]; then
+          rm -f "$signingKey" "$signingKey.pub"
+          ${pkgs.openssh}/bin/ssh-keygen -q -t ed25519 -N "" -C "forgejo-signing@forge.solivan.dev" -f "$signingKey"
+        fi
+        ${pkgs.openssh}/bin/ssh-keygen -y -f "$signingKey" > "$signingKey.pub"
+        chown 1000:1000 "$signingKey" "$signingKey.pub"
+        chmod 0600 "$signingKey"
+        chmod 0644 "$signingKey.pub"
 
         # Generate .env file with proper environment variables
         cat > ${containerPath}/.env <<EOF
