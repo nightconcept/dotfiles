@@ -19,11 +19,18 @@
 
   # Closing the lid never sleeps tidus, on AC or on battery: it runs remote test suites with
   # the lid shut, and a charger drop with the lid closed suspended it mid-run (2026-12-21).
+  # The suspend key is ignored too, so a stray press cannot take tidus offline.
   services.logind.settings.Login = {
     HandleLidSwitch = "ignore";
     HandleLidSwitchExternalPower = "ignore";
     HandleLidSwitchDocked = "ignore";
+    HandleSuspendKey = "ignore";
   };
+
+  # Unattended boots: wait for the LUKS passphrase as long as it takes. The initrd waited
+  # 90 s for the unlocked root, then dropped to emergency mode (2026-12-21). The root is
+  # fileSystems."/" in hardware-configuration.nix; this list merges with its options.
+  fileSystems."/".options = ["x-systemd.device-timeout=0"];
 
   # Hardware features
   modules.nixos.hardware = {
@@ -62,9 +69,10 @@
 
   # Stay awake on AC power, so rotom can reach tidus over ssh. A block inhibitor stops every
   # suspend that a user asks for (hypridle, a lid bind, `systemctl suspend`); the screen still
-  # dims, locks and turns off (what=sleep only, not idle). On battery the
-  # inhibitor is off, and the battery idle rules apply as before. udev starts and stops the
-  # unit when the charger state changes; ConditionACPower covers the boot.
+  # dims, locks and turns off (what=sleep only, not idle). On battery the inhibitor is off;
+  # the battery idle rules dim, lock and blank but never suspend (home/default.nix sets
+  # desktops.hyprland.idle.suspendOnBattery = false). udev starts and stops the unit when
+  # the charger state changes; ConditionACPower covers the boot.
   systemd.services.stay-awake-on-ac = {
     description = "Block sleep while tidus is on AC power";
     wantedBy = ["multi-user.target"];

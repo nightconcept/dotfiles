@@ -9,9 +9,20 @@
     ./hypridle-power.nix
   ];
 
+  options.desktops.hyprland.idle.suspendOnBattery = lib.mkOption {
+    type = lib.types.bool;
+    default = true;
+    description = "Suspend after 20 idle minutes on battery. Hosts that must stay reachable over ssh turn it off.";
+  };
+
   config = lib.mkIf (config.desktops.hyprland.enable or false) {
     # Create scripts to handle power state detection
     home.packages = with pkgs; [
+      # Hyprland 0.57 removed the legacy `hyprctl dispatch dpms on` syntax: dispatch now takes
+      # a Lua dispatcher. This keeps its braces and quotes out of the hypridle configs.
+      (writeShellScriptBin "hypr-dpms" ''
+        exec hyprctl dispatch "hl.dsp.dpms({ action = \"$1\" })"
+      '')
       (writeShellScriptBin "hypridle-wrapper" ''
         #!/usr/bin/env bash
 
@@ -47,7 +58,7 @@
       general {
         lock_cmd = pidof hyprlock || hyprlock       # avoid starting multiple hyprlock instances
         before_sleep_cmd = loginctl lock-session    # lock before suspend
-        after_sleep_cmd = hyprctl dispatch dpms on  # turn on screen after resume
+        after_sleep_cmd = hypr-dpms on                 # turn on screen after resume
       }
 
       # Dim screen after 15 minutes when plugged in
@@ -66,8 +77,8 @@
       # Turn off display after 30 minutes when plugged in
       listener {
         timeout = 1800
-        on-timeout = hyprctl dispatch dpms off      # turn off screen
-        on-resume = hyprctl dispatch dpms on        # turn on screen
+        on-timeout = hypr-dpms off                  # turn off screen
+        on-resume = hypr-dpms on                    # turn on screen
       }
     '';
 
@@ -76,7 +87,7 @@
       general {
         lock_cmd = pidof hyprlock || hyprlock       # avoid starting multiple hyprlock instances
         before_sleep_cmd = loginctl lock-session    # lock before suspend
-        after_sleep_cmd = hyprctl dispatch dpms on  # turn on screen after resume
+        after_sleep_cmd = hypr-dpms on                 # turn on screen after resume
       }
 
       # Dim screen after 5 minutes when on battery
@@ -95,9 +106,12 @@
       # Turn off display after 15 minutes when on battery
       listener {
         timeout = 900
-        on-timeout = hyprctl dispatch dpms off      # turn off screen
-        on-resume = hyprctl dispatch dpms on        # turn on screen
+        on-timeout = hypr-dpms off                  # turn off screen
+        on-resume = hypr-dpms on                    # turn on screen
       }
+
+    ''
+    + lib.optionalString config.desktops.hyprland.idle.suspendOnBattery ''
 
       # Sleep after 20 minutes when on battery
       listener {

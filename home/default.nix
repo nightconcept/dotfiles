@@ -19,6 +19,8 @@
         targets.genericLinux.enable = true;
         home.pointerCursor.enable = true;
         home.packages = [pkgs.github-copilot-cli];
+        # Stay reachable over ssh on battery: no idle suspend (see hosts/nixos/tidus).
+        desktops.hyprland.idle.suspendOnBattery = false;
       };
     };
 
