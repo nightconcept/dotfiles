@@ -56,9 +56,10 @@ Every known client has a UCG name, so a host name change on the device does not 
 | `spiderman` | `58:cd:c9:50:d7:9d` | `odin3` | `0e:c5:0d:54:8b:2d` |
 | `vivi` | `54:ae:bc:fe:d4:b2` | `work-laptop` | `9c:67:d6:0d:f7:0f` |
 | `omada` | `b8:fb:b3:4b:57:9f` | `r7800` | `b0:39:56:94:fe:63` |
-| `waver` | `96:77:35:59:f2:3a` (private Wi-Fi MAC; `hosts.toml` has `74:8f:3c:bb:bb:3e`) | | |
+| `waver` | `96:77:35:59:f2:3a` (private Wi-Fi MAC; `hosts.toml` has `74:8f:3c:bb:bb:3e`) | `pixel-10-pro` (Danny) | `be:55:31:12:00:25` |
+| `relm` (tablet, main) | `a6:e9:66:95:f7:a8` on `APC`, `8e:79:32:45:9f:da` on the R7800 | `pixel-9-pro-xl-kim` | `b2:89:3e:32:93:48` on `APC`, `7e:01:64:f3:6a:1d` on the R7800 |
 
-Not named yet: `98:e2:55:3e:3f:b5` (on IoT, unidentified), the Mac `Mac` (`da:72:43:ad:87:77`), and the phones and watches. A name sticks to one MAC, and phones use a private MAC per network, so turn that off for home SSIDs before you name them.
+Not named yet: `98:e2:55:3e:3f:b5` (on IoT, unidentified), the Mac `Mac` (`da:72:43:ad:87:77`), and the other phones and watches. A name sticks to one MAC, and phones use a private MAC per network, so turn that off for home SSIDs before you name them.
 
 ### Device moves still to do
 
@@ -73,8 +74,8 @@ Checked against the UCG client list on 2026-12-21. Tick a row off when it is don
 | Old TP-Link | `98:48:27:d3:bf:fe` | offline since 2026-11-27 | `.105` reservation removed 2026-12-21. Forget it in the UCG UI (the MCP server cannot erase clients) |
 | Old Wyze | `2c:aa:8e:da:62:2d` | offline since 2026-11-27 | Forget it in the UCG UI |
 | R7800 | `b0:39:56:94:fe:63` | `192.168.2.96` | Remove the stale `.160` reservation on Default; reserve it on IoT if it needs a fixed address |
-| Pixel-9-Pro-XL | `7e:01:64:f3:6a:1d` | `192.168.2.10`, R7800 Wi-Fi | Back to main: forget the R7800 SSID, join `APC` |
-| Relm | `8e:79:32:45:9f:da` | `192.168.2.31`, R7800 Wi-Fi | Back to main: same |
+| `pixel-9-pro-xl-kim` | `7e:01:64:f3:6a:1d` | `192.168.2.10`, R7800 Wi-Fi | Back to main: forget the R7800 SSID, join `APC` |
+| `relm` (tablet) | `8e:79:32:45:9f:da` | `192.168.2.31`, R7800 Wi-Fi; the IoT rule blocks its calls to main | Back to main: same |
 | Work laptop `USLAM5877261514` | `9c:67:d6:0d:f7:0f` | `.42`, wired on UCG port 3 | Unplug the cable and join `APC-Work` (Work VLAN 3). No wired path: port 3 is shared with Celes |
 | Unknown | `ee:da:58:44:5b:92` | `.127`, wired | Identify |
 | Unknown | `9c:9d:07:62:2e:b2` | offline | Identify |
