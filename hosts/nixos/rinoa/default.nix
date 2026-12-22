@@ -91,8 +91,10 @@ in {
     traefikAccessLog.enable = true;
   };
 
-  # Nightly image scan against Vincent's Trivy server (docs/docker.md).
-  modules.nixos.services.imageScan.scanner.enable = true;
+  # Nightly image scan against Vincent's Trivy server (docs/docker.md). Off
+  # until services/image_scan/{trivy_token,gotify_token} are in common.yaml;
+  # without them the sops manifest fails and no rinoa build succeeds.
+  modules.nixos.services.imageScan.scanner.enable = false;
 
   # Enable Docker
   modules.nixos.docker.enable = true;
