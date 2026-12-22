@@ -36,22 +36,28 @@ Devices moved to VLAN 2 on 2026-12-21 keep their old `192.168.1.x` lease, with n
 
 ### Client names in the UCG
 
-Servers and computers keep their host names (`hosts.toml`). Other clients are named `<kind>-<detail>` in lowercase. Set 2026-12-21 with the MCP rename tool:
+Every known client has a UCG name, so a host name change on the device does not change what the UCG shows. Hosts and computers use their host name (`hosts.toml`). Other clients are named `<kind>-<detail>` in lowercase. Set 2026-12-21 with the MCP rename tool.
 
-| Name | MAC | Name | MAC |
+| Hosts | MAC | IoT and other | MAC |
 |---|---|---|---|
-| `wyze-cam-1` | `7c:78:b2:37:9f:02` | `printer-brother` | `ec:91:61:52:a6:33` |
-| `wyze-cam-2` | `7c:78:b2:90:7d:12` | `yoto-mini` | `08:a6:f7:44:bf:50` |
-| `wyze-cam-3` | `7c:78:b2:8f:ac:62` | `garmin-scale` | `90:f1:57:a5:b7:15` |
-| `wyze-cam-4` | `7c:78:b2:b4:5a:8c` | `work-laptop` | `9c:67:d6:0d:f7:0f` |
-| `wyze-cam-5` | `7c:78:b2:a7:08:b3` | `r7800` | `b0:39:56:94:fe:63` |
-| `wyze-cam-wifi` | `2c:aa:8e:db:48:3b` | `omada` | `b8:fb:b3:4b:57:9f` |
-| `rest-2nd-gen` | `90:38:0c:9c:a7:d8` | `cyan` | `0a:97:49:e3:29:8e` |
-| `samsung-tv` | `80:0d:3f:56:42:0a` | `locke` | `10:7b:44:92:e5:1c` |
-| `iot-hualistone` | `18:c8:e7:33:a6:65` | `valefor` | `68:1d:ef:3a:f0:75` |
-| `kobo` | `a4:3c:d7:0f:0a:f1` | `celes` | `04:d9:f5:7c:07:ee` |
+| `terra` | `a8:a1:59:a4:63:96` | `wyze-cam-1` | `7c:78:b2:37:9f:02` |
+| `rinoa` | `bc:24:11:5e:52:23` | `wyze-cam-2` | `7c:78:b2:a7:08:b3` |
+| `barrett` | `bc:24:11:39:96:98` | `wyze-cam-3` (Wi-Fi, still on main) | `2c:aa:8e:db:48:3b` |
+| `aerith` | `bc:24:11:59:7c:6e` | `wyze-doorbell` | `7c:78:b2:b4:5a:8c` |
+| `mog` | `bc:24:11:91:87:d2` | `wyze-bulb-1` | `7c:78:b2:90:7d:12` |
+| `mog-lan2` (second NIC) | `bc:24:11:1e:56:5e` | `wyze-bulb-2` | `7c:78:b2:8f:ac:62` |
+| `vincent` | `bc:24:11:de:fc:9c` | `rest-2nd-gen` | `90:38:0c:9c:a7:d8` |
+| `cyan` | `0a:97:49:e3:29:8e` | `samsung-tv` | `80:0d:3f:56:42:0a` |
+| `locke` | `10:7b:44:92:e5:1c` | `iot-hualistone` | `18:c8:e7:33:a6:65` |
+| `valefor` | `68:1d:ef:3a:f0:75` | `printer-brother` | `ec:91:61:52:a6:33` |
+| `celes` | `04:d9:f5:7c:07:ee` | `yoto-mini` | `08:a6:f7:44:bf:50` |
+| `quistis`, `tidus`, `auron` | (named before) | `garmin-scale` | `90:f1:57:a5:b7:15` |
+| `purrmione` | `f0:2f:74:1f:33:ea` | `kobo` | `a4:3c:d7:0f:0a:f1` |
+| `spiderman` | `58:cd:c9:50:d7:9d` | `odin3` | `0e:c5:0d:54:8b:2d` |
+| `vivi` | `54:ae:bc:fe:d4:b2` | `work-laptop` | `9c:67:d6:0d:f7:0f` |
+| `omada` | `b8:fb:b3:4b:57:9f` | `r7800` | `b0:39:56:94:fe:63` |
 
-Not named yet: `98:e2:55:3e:3f:b5` (on IoT, unidentified) and the phones and watches. A name sticks to one MAC, and phones use a private MAC per network, so turn that off for home SSIDs before you name them.
+Not named yet: `98:e2:55:3e:3f:b5` (on IoT, unidentified), the Macs `MacBookPro` (`96:77:35:59:f2:3a`) and `Mac` (`da:72:43:ad:87:77`), and the phones and watches. A name sticks to one MAC, and phones use a private MAC per network, so turn that off for home SSIDs before you name them.
 
 ### Device moves still to do
 
@@ -59,7 +65,7 @@ Checked against the UCG client list on 2026-12-21. Tick a row off when it is don
 
 | Device | MAC | Now | Action |
 |---|---|---|---|
-| Wyze cam (Wi-Fi) | `2c:aa:8e:db:48:3b` | `.130`, SSID `APC` on the U7 Lite | Move to IoT: an IoT SSID, or the R7800's Wi-Fi |
+| `wyze-cam-3` (Wi-Fi) | `2c:aa:8e:db:48:3b` | `.130`, SSID `APC` on the U7 Lite | Move to IoT: an IoT SSID, or the R7800's Wi-Fi |
 | Brother printer `BRWEC916152A633` | `ec:91:61:52:a6:33` | `.86`, SSID `APC` | Move to IoT. Printing from main still works; scan-to-PC will not |
 | yoto-mini | `08:a6:f7:44:bf:50` | offline, was `.223` | Move to IoT when it rejoins |
 | Garmin `WINC-00-00` (scale) | `90:f1:57:a5:b7:15` | offline, was `.148` | Move to IoT when it rejoins |
