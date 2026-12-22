@@ -23,13 +23,13 @@
       SSH_AUTH_SOCK = "$XDG_RUNTIME_DIR/keyring/ssh";
     };
 
-    # Start gnome-keyring with Hyprland
-    wayland.windowManager.hyprland.settings = {
-      exec-once = [
-        "gnome-keyring-daemon --start --components=pkcs11,secrets,ssh"
-        "dbus-update-activation-environment --systemd DISPLAY WAYLAND_DISPLAY SWAYSOCK XDG_CURRENT_DESKTOP"
-        "dbus-update-activation-environment --systemd --all"
-      ];
-    };
+    # Start gnome-keyring with Hyprland (Lua config: see hyprland.nix)
+    wayland.windowManager.hyprland.extraConfig = lib.mkAfter ''
+      hl.on("hyprland.start", function()
+        hl.exec_cmd("gnome-keyring-daemon --start --components=pkcs11,secrets,ssh")
+        hl.exec_cmd("dbus-update-activation-environment --systemd DISPLAY WAYLAND_DISPLAY SWAYSOCK XDG_CURRENT_DESKTOP")
+        hl.exec_cmd("dbus-update-activation-environment --systemd --all")
+      end)
+    '';
   };
 }

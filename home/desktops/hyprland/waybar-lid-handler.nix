@@ -36,13 +36,14 @@
       };
     };
 
-    # Alternative: Use Hyprland's exec-once to monitor lid events
+    # Alternative: start a lid monitor with Hyprland (Lua config: see hyprland.nix)
     wayland.windowManager.hyprland.extraConfig = lib.mkAfter ''
-      # Refresh waybar on various system events
-      bind = , XF86ScreenSaver, exec, pkill -SIGUSR2 waybar
+      -- Refresh waybar on various system events
+      hl.bind("XF86ScreenSaver", hl.dsp.exec_cmd("pkill -SIGUSR2 waybar"))
 
-      # Monitor lid events and refresh waybar
-      exec-once = ${pkgs.writeShellScript "waybar-lid-monitor" ''
+      -- Monitor lid events and refresh waybar
+      hl.on("hyprland.start", function()
+        hl.exec_cmd("${pkgs.writeShellScript "waybar-lid-monitor" ''
         #!/usr/bin/env bash
         while true; do
           # Check if lid state changed
@@ -56,7 +57,8 @@
           fi
           sleep 1
         done &
-      ''}
+      ''}")
+      end)
     '';
   };
 }

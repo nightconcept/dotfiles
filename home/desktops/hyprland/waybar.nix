@@ -63,8 +63,8 @@
               "9" = "九";
               "10" = "十";
             };
-            on-scroll-up = "hyprctl dispatch workspace e+1 1>/dev/null";
-            on-scroll-down = "hyprctl dispatch workspace e-1 1>/dev/null";
+            on-scroll-up = "hyprctl dispatch 'hl.dsp.focus({ workspace = \"e+1\" })' 1>/dev/null";
+            on-scroll-down = "hyprctl dispatch 'hl.dsp.focus({ workspace = \"e-1\" })' 1>/dev/null";
             sort-by-number = true;
             active-only = false;
           };
