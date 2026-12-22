@@ -107,6 +107,26 @@ http:
         - https-redirectscheme
       tls: {}
       service: kosync
+    t3-terra:
+      entryPoints:
+        - "https"
+      rule: "Host(`t3-terra.local.solivan.dev`)"
+      middlewares:
+        - default-whitelist
+        - default-headers
+        - https-redirectscheme
+      tls: {}
+      service: t3-terra
+    t3-celes:
+      entryPoints:
+        - "https"
+      rule: "Host(`t3-celes.local.solivan.dev`)"
+      middlewares:
+        - default-whitelist
+        - default-headers
+        - https-redirectscheme
+      tls: {}
+      service: t3-celes
 
     starways-site:
       entryPoints:
@@ -300,6 +320,19 @@ http:
       loadBalancer:
         servers:
           - url: "http://192.168.1.111:17200"
+        passHostHeader: true
+
+    # T3 Code servers (t3 up --lan --no-connect on each host).
+    t3-terra:
+      loadBalancer:
+        servers:
+          - url: "http://192.168.1.111:3773"
+        passHostHeader: true
+
+    t3-celes:
+      loadBalancer:
+        servers:
+          - url: "http://192.168.1.105:3773"
         passHostHeader: true
 
     starways-site:
