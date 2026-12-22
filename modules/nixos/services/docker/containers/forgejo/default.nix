@@ -118,8 +118,10 @@ in {
 
         # SSH key Forgejo signs its own commits with (merges, web edits). The
         # private half is generated here once, stays in the data directory and
-        # is never in the repo. Add signing_key.pub to the Forgejo account's
-        # SSH keys (as a signing key) so the commits show as verified.
+        # is never in the repo. Forgejo is pointed at signing_key.pub (it must
+        # parse a public key); git's ssh-keygen then signs with the private
+        # file of the same name without .pub. Add signing_key.pub to the Forgejo
+        # account's SSH keys (as a signing key) so the commits show as verified.
         signingKey=${cfg.remoteDataPath}/git/.ssh/signing_key
         if [ ! -s "$signingKey" ]; then
           rm -f "$signingKey" "$signingKey.pub"
