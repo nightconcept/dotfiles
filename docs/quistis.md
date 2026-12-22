@@ -132,6 +132,16 @@ terminating errors when task output is redirected.
 - [Forgejo runner labels](https://forgejo.org/docs/latest/admin/actions/configuration/)
 - [GitHub runner images](https://github.com/actions/runner-images)
 
+## Status (probed 2026-12-21)
+
+Wired Ethernet at `192.168.1.51` (dynamic DHCP lease, not yet reserved). Hostname,
+`/etc/hosts` and the SSH host key (identical fingerprint to the old `cloud` entry)
+are done; stale `cloud`/`.204` known_hosts entries removed from terra. The
+dockurr container is still named `cloud-windows-runner` (compose project under
+root-owned `/opt/cloud-windows-runner`). Open: UCG reservation + DNS record (needs
+`UNIFI_NETWORK_*` in home's `.env`, absent on terra), Forgejo `quistis-windows`
+runner registration, container rename.
+
 ## Rename from cloud
 
 The repository already uses the new name. The machine, DNS, Forgejo and rotom
