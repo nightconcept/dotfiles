@@ -8,6 +8,7 @@ LAN: `192.168.1.0/24`. UniFi Cloud Gateway (UCG) Fiber at `192.168.1.1` is the r
 |---|---|---|---|---|
 | Default | 1 (untagged) | `192.168.1.0/24` | UCG, `.6`–`.254` | Everything except UCG port 1 |
 | IoT | 2 | `192.168.2.0/24` | UCG, `.6`–`.254` | Everything behind the R7800: its Wi-Fi and LAN ports (Wyze cameras, Samsung, Rest2ndGen) |
+| Work | 3 | `192.168.3.0/24` | UCG, `.6`–`.254` | The work laptop only, on SSID `APC-Work` (U7 Lite and Express 7; WPA2/WPA3, client isolation on). Internet only. No port carries it |
 
 | UCG port | Device | Port profile |
 |---|---|---|
@@ -23,6 +24,11 @@ Firewall (zone-based; IoT and Default are both in the Internal zone):
 
 - `Block IoT to Default`: IoT may not open new connections to Default. Default can reach IoT, and IoT's replies pass.
 - `Block IoT to Gateway admin`: IoT may not reach the UCG on TCP 22, 80, 443. DNS, DHCP and NTP still work.
+- `Block Work to home`: Work may not reach Default or IoT, in any connection state.
+- `Block home to Work`: Default and IoT may not reach Work, in any connection state.
+- `Block Work to Gateway admin`: Work may not reach the UCG on TCP 22, 80, 443.
+
+The work laptop is kept apart for the employer's security policy: home devices cannot see it, and it cannot see them. mDNS is site-wide on the UCG, so service discovery may still cross VLANs; the rules above block the traffic itself. The `APC-Work` passphrase is in the UCG, not in this repo.
 
 A separate IoT firewall zone needs a UniFi Network API key, which the MCP server does not have ([UniFi](unifi.md)). The two policies above do the same job inside the Internal zone.
 
@@ -43,7 +49,7 @@ Checked against the UCG client list on 2026-12-21. Tick a row off when it is don
 | R7800 | `b0:39:56:94:fe:63` | `192.168.2.96` | Remove the stale `.160` reservation on Default; reserve it on IoT if it needs a fixed address |
 | Pixel-9-Pro-XL | `7e:01:64:f3:6a:1d` | `192.168.2.10`, R7800 Wi-Fi | Back to main: forget the R7800 SSID, join `APC` |
 | Relm | `8e:79:32:45:9f:da` | `192.168.2.31`, R7800 Wi-Fi | Back to main: same |
-| Work laptop `USLAM5877261514` | `9c:67:d6:0d:f7:0f` | `.42`, UCG port 3 (unmanaged switch, shared with Celes) | Own VLAN, internet only (decision pending) |
+| Work laptop `USLAM5877261514` | `9c:67:d6:0d:f7:0f` | `.42`, wired on UCG port 3 | Unplug the cable and join `APC-Work` (Work VLAN 3). No wired path: port 3 is shared with Celes |
 | Unknown | `ee:da:58:44:5b:92` | `.127`, wired | Identify |
 | Unknown | `9c:9d:07:62:2e:b2` | offline | Identify |
 
