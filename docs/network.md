@@ -1,6 +1,6 @@
 # Network Topology
 
-LAN: `192.168.1.0/24`. UniFi Cloud Gateway (UCG) Fiber at `192.168.1.1` is the router and DHCP server ([UniFi](unifi.md)), Pi-hole DNS at `192.168.1.101`. Access points: U7 Lite (`192.168.1.206`, UCG port 4) and UniFi Express 7 (`192.168.1.210`, behind the Omada on UCG SFP+ 1, adopted in AP mode, no DHCP of its own) serve the main LAN. The Netgear R7800 is the IoT AP: UCG port 1, IoT VLAN 2, now at `192.168.2.96` (dynamic).
+LAN: `192.168.1.0/24`. UniFi Cloud Gateway (UCG) Fiber at `192.168.1.1` is the router and DHCP server ([UniFi](unifi.md)), Pi-hole DNS at `192.168.1.101`. Access points: U7 Lite (`192.168.1.206`, UCG port 4) and UniFi Express 7 (`192.168.1.210`, office, at the end of the UCG port 3 run, adopted in AP mode, no DHCP of its own) serve the main LAN. The Netgear R7800 is the IoT AP: UCG port 1, IoT VLAN 2, now at `192.168.2.96` (dynamic).
 
 ## VLANs and the UCG ports
 
@@ -13,10 +13,10 @@ LAN: `192.168.1.0/24`. UniFi Cloud Gateway (UCG) Fiber at `192.168.1.1` is the r
 | UCG port | Device | Port profile |
 |---|---|---|
 | 1 (2.5G) | R7800, IoT AP | `IoT access`: native IoT, all tagged VLANs blocked |
-| 3 (2.5G) | Celes | default (main LAN) |
+| 3 (2.5G) | Run downstairs: master-closet TP-Link 2.5G (unmanaged) → Express 7 port 2 (2.5G uplink) → Express 7 port 1 (1G LAN passthrough) → office TP-Link 1G (Celes, work laptop's cable) | default (main LAN) |
 | 4 (2.5G, PoE) | U7 Lite | default |
 | 5 (10G) | WAN, Ziply ONT | - |
-| 6 (SFP+ 1) | Omada ES210X-M2 (DAC); the Express 7 and others sit behind it | default |
+| 6 (SFP+ 1) | Omada ES210X-M2 (DAC) | default |
 
 The R7800 runs as a plain AP with DHCP off, so its clients get their address from the UCG on VLAN 2. No SSID is tagged to VLAN 2; the port does the work.
 
