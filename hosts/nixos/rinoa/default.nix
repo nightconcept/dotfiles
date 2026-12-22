@@ -316,7 +316,7 @@ in {
       ciHealth = {
         enable = true;
         listenAddress = "192.168.1.110";
-        expectedRunners = ["vincent-runner-1" "vincent-runner-2" "vincent-runner-3" "cloud-windows"];
+        expectedRunners = ["vincent-runner-1" "vincent-runner-2" "vincent-runner-3" "quistis-windows" "auron-macos"];
       };
     };
     zotero-webdav.enable = true;

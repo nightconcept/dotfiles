@@ -48,9 +48,12 @@ monitor alerts after 15 minutes.
 1. Deploy: `sudo darwin-rebuild switch --flake .#auron` (run on auron).
 2. In Forgejo open the **instance** runner page,
    <https://forge.solivan.dev/admin/actions/runners>, choose **Create new runner**
-   and copy the registration token. A token from a user's or repository's
-   settings registers a runner that takes only that owner's jobs.
-3. On auron, write it to the token file. Do not put it in a shell command or the repo:
+   and name it `auron-macos`. Forgejo shows a UUID and a token. A runner made
+   from a user's or repository's settings takes only that owner's jobs.
+3. Set `uuid` in `hosts/darwin/auron/default.nix` to the UUID (it is not secret)
+   and deploy again.
+4. On auron, write the token to the token file. Do not put it in a shell
+   command or the repo, and leave no trailing newline:
 
    ```bash
    mkdir -p ~/.config/forgejo-runner && umask 077
@@ -58,13 +61,14 @@ monitor alerts after 15 minutes.
    chmod 600 ~/.config/forgejo-runner/token
    ```
 
-4. The agent retries every 30 s, registers once (state in
-   `~/.local/state/forgejo-runner/.runner`), and appears online in Forgejo.
-5. Add `"auron"` to `ciHealth.expectedRunners` in `hosts/nixos/rinoa/default.nix`
-   and rebuild rinoa, so an offline Mac raises an alert.
+5. The agent retries every 30 s, connects with `--uuid` and `--token-url`, and
+   appears online in Forgejo as `auron-macos`.
+6. Add `"auron-macos"` to `ciHealth.expectedRunners` in
+   `hosts/nixos/rinoa/default.nix` and rebuild rinoa, so an offline Mac raises
+   an alert.
 
-To re-register (new name): stop the agent, delete `.runner`, put a fresh token in
-the token file, start the agent.
+To use a new runner, create it in the admin page, change `uuid`, replace the
+token file, deploy, and restart the agent.
 
 ## Requirements
 
