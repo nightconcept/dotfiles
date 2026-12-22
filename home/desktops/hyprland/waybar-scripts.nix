@@ -3,10 +3,14 @@
   lib,
   pkgs,
   ...
-}: {
+}: let
+  # mediaplayer.py runs on its own Python with PyGObject. `#!/usr/bin/env python3` found
+  # whichever python3 came first on PATH (a uv tool's, or the system one), with no gi
+  # module: "ModuleNotFoundError: No module named 'gi'" after the 27.05 update.
+  mediaplayerPython = pkgs.python3.withPackages (ps: [ps.pygobject3]);
+in {
   config = lib.mkIf (config.desktops.hyprland.enable or false) {
     home.packages = with pkgs; [
-      # Required for mediaplayer.py
       python3
       python3Packages.pygobject3
       python3Packages.dbus-python
@@ -169,11 +173,14 @@
       ".config/waybar/mediaplayer.py" = {
         executable = true;
         text = ''
-          #!/usr/bin/env python3
+          #!${mediaplayerPython}/bin/python3
           import argparse
           import logging
+          import os
           import sys
           import signal
+          # Find the Playerctl typelib without relying on the session environment.
+          os.environ["GI_TYPELIB_PATH"] = "${pkgs.playerctl}/lib/girepository-1.0"
           import gi
           import json
           gi.require_version('Playerctl', '2.0')

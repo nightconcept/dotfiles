@@ -34,6 +34,9 @@
       mkdir -p "$out/share/themes"
       cd themes
       ./install.sh -n Tokyonight -c dark -d "$out/share/themes"
+      # GTK 3 has no border-spacing property: every GTK 3 app (waybar, the GTK portal)
+      # logged "gtk-dark.css:1048:16: 'border-spacing' is not a valid property name".
+      find "$out/share/themes" -path '*/gtk-3.0/*' -name '*.css' -exec sed -i '/border-spacing:/d' {} +
       runHook postInstall
     '';
   };
