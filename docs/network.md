@@ -28,6 +28,27 @@ A separate IoT firewall zone needs a UniFi Network API key, which the MCP server
 
 Devices moved to VLAN 2 on 2026-12-21 keep their old `192.168.1.x` lease, with no gateway, until the lease runs out. Power-cycle a device to move it at once.
 
+### Device moves still to do
+
+Checked against the UCG client list on 2026-12-21. Tick a row off when it is done.
+
+| Device | MAC | Now | Action |
+|---|---|---|---|
+| Wyze cam (Wi-Fi) | `2c:aa:8e:db:48:3b` | `.130`, SSID `APC` on the U7 Lite | Move to IoT: an IoT SSID, or the R7800's Wi-Fi |
+| Brother printer `BRWEC916152A633` | `ec:91:61:52:a6:33` | `.86`, SSID `APC` | Move to IoT. Printing from main still works; scan-to-PC will not |
+| yoto-mini | `08:a6:f7:44:bf:50` | offline, was `.223` | Move to IoT when it rejoins |
+| Garmin `WINC-00-00` (scale) | `90:f1:57:a5:b7:15` | offline, was `.148` | Move to IoT when it rejoins |
+| Old TP-Link | `98:48:27:d3:bf:fe` | offline since 2026-11-27 | `.105` reservation removed 2026-12-21. Forget it in the UCG UI (the MCP server cannot erase clients) |
+| Old Wyze | `2c:aa:8e:da:62:2d` | offline since 2026-11-27 | Forget it in the UCG UI |
+| R7800 | `b0:39:56:94:fe:63` | `192.168.2.96` | Remove the stale `.160` reservation on Default; reserve it on IoT if it needs a fixed address |
+| Pixel-9-Pro-XL | `7e:01:64:f3:6a:1d` | `192.168.2.10`, R7800 Wi-Fi | Back to main: forget the R7800 SSID, join `APC` |
+| Relm | `8e:79:32:45:9f:da` | `192.168.2.31`, R7800 Wi-Fi | Back to main: same |
+| Work laptop `USLAM5877261514` | `9c:67:d6:0d:f7:0f` | `.42`, UCG port 3 (unmanaged switch, shared with Celes) | Own VLAN, internet only (decision pending) |
+| Unknown | `ee:da:58:44:5b:92` | `.127`, wired | Identify |
+| Unknown | `9c:9d:07:62:2e:b2` | offline | Identify |
+
+Stay on main by decision: purrmione (`f0:2f:74:1f:33:ea`), spiderman (`58:cd:c9:50:d7:9d`), the Kobo ereader (`a4:3c:d7:0f:0a:f1`).
+
 ## Hypervisors (Proxmox)
 
 | Host | IP | Web UI | Hosts (VMs) |
