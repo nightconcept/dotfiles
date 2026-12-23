@@ -410,6 +410,7 @@ comment that says why. It applies on the next `flake-rebuild`. Suricata cannot m
 | 2012888 | Http Client Body contains pwd= in cleartext | to Vincent | Log lines that contain `pwd=`, pushed to Loki. Costs one real check: a cleartext `pwd=` sent to Vincent no longer alerts. |
 | 2019102 | ET DOS Possible SSDP Amplification Scan | from Rinoa `192.168.1.110` | Rinoa's UPnP discovery to the router (`192.168.1.1:1900`): 29 alerts. |
 | 2221010 | HTTP unable to match response to request | from Vincent | Vincent's replies to the same shipping: 4,394 in about an hour after the `to Vincent` line went live. |
+| 2027757, 2027867 | DNS query for a `.to` or `.life` TLD | from Rinoa | Rinoa's *arr and download containers look up tracker domains: 44 and 22 alerts on 2026-12-22, each paged Gotify at severity 2. Other hosts still alert. |
 | 2047122, 2071637, 2035173 | DNS query for argotunnel.com, Tailscale control plane, codeberg.org | from Vincent | Egress watch resolving `allowlist-common.toml` names every 10 minutes: 316 each, in step. Vincent runs neither cloudflared nor Tailscale. Costs a real check: such a lookup from Vincent no longer alerts. |
 
 The plain-HTTP log shipping itself is still unencrypted on the LAN. Keep secrets out of logs.
@@ -423,7 +424,6 @@ Other top alerts on 2026-12-21 (last two EVE files, read-only), not suppressed. 
 | 2221010 | SURICATA HTTP unable to match response to request | 341 | 680 |
 | 2221036 | SURICATA HTTP Response excessive header repetition | - | 340 |
 | 2047122 | ET INFO DNS Query to Cloudflare Tunneling Domain (argotunnel .com) | - | 141 |
-| 2027757 | ET DNS Query for .to TLD | - | 132 |
 | 2016149, 2016150, 2033078 | ET INFO STUN Binding Request/Response | - | 117 each |
 
 ## Add network coverage later

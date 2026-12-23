@@ -303,10 +303,6 @@ in {
             accepted_statuscodes = ["200-299" "300-399" "401"];
           })
         (http "qBittorrent HTTP direct" "http://192.168.1.112:8112/")
-        ((http "Terra Calibre direct" "http://192.168.1.111:8085/")
-          // {
-            accepted_statuscodes = ["200-299" "300-399" "401"];
-          })
         (http "Terra Calibre Web direct" "http://192.168.1.111:8083/")
         (http "Terra model API direct" "http://192.168.1.111:8080/v1/models")
 
