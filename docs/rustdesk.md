@@ -9,8 +9,11 @@ through pyinfra (`just terra`). The Macs use the Homebrew cask instead
 - Installs one pinned release (`VERSION`, `SHA256` in the module). The deploy fails if
   the download does not match the checksum.
 - Enables `rustdesk.service`, so terra accepts connections by RustDesk ID.
-- Does not set the server, key, or password. RustDesk rewrites its own config, so set
-  these in its UI.
+- Points RustDesk at our server on Rinoa (`custom-rendezvous-server`, `relay-server`,
+  `key`) with `rustdesk --option`. It only sets an option that differs, so repeat
+  deploys change nothing. RustDesk rewrites its own config file, so the module never
+  edits it.
+- Does not set the permanent password. That secret stays out of the repo.
 
 ## Upgrade
 
@@ -20,14 +23,18 @@ the release page (`gh api repos/rustdesk/rustdesk/releases/latest`), run
 
 ## One-time setup on terra
 
-Do this in the desktop session (terra runs X11; RustDesk's unattended access works
-less well on Wayland).
+After the first `just terra`, set the permanent password over SSH, with no desktop.
+Type the password at the prompt so it stays out of your shell history:
 
-1. Settings, Network: ID and relay server `192.168.1.110`, key from Rinoa
-   (`ssh rinoa cat /home/danny/docker/rustdesk/data/id_ed25519.pub`).
-2. Settings, Security: unlock, set a permanent password.
-3. Leave direct IP access off unless you need it. It is not encrypted; use the LAN or
-   Tailscale only.
+```sh
+read -rs pw && sudo rustdesk --password "$pw"; unset pw
+rustdesk --get-id
+```
+
+Connect from another machine by that ID. Terra runs X11 behind a dummy plug, so the
+login session already exists. Leave direct IP access off unless you need it. It is not
+encrypted; use the LAN or Tailscale only. If the options ever look wrong, check them with
+`sudo rustdesk --option key`.
 
 ## Remove
 

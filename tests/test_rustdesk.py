@@ -3,7 +3,14 @@
 import subprocess
 import unittest
 
-from modules.linux.programs.rustdesk import SHA256, URL, VERSION, install_script
+from modules.linux.programs.rustdesk import (
+    SERVER_OPTIONS,
+    SHA256,
+    URL,
+    VERSION,
+    install_script,
+    options_script,
+)
 
 
 class InstallScriptTest(unittest.TestCase):
@@ -30,6 +37,34 @@ class InstallScriptTest(unittest.TestCase):
     def test_script_is_valid_shell(self):
         """The script parses with sh."""
         subprocess.run(["sh", "-n", "-c", install_script()], check=True)
+
+
+class OptionsScriptTest(unittest.TestCase):
+    """The options script sets only what differs and never sets a password."""
+
+    def test_sets_server_options(self):
+        """Every server option is set through rustdesk --option."""
+        script = options_script()
+        for name, value in SERVER_OPTIONS.items():
+            self.assertIn(f"rustdesk --option '{name}' '{value}'", script)
+
+    def test_checks_before_setting(self):
+        """Each option is read first so a repeat deploy changes nothing."""
+        script = options_script()
+        self.assertEqual(script.count("rustdesk --option '"), 2 * len(SERVER_OPTIONS))
+
+    def test_waits_for_service(self):
+        """The script waits for the service before setting options."""
+        script = options_script()
+        self.assertLess(script.index("--get-id"), script.index("--option"))
+
+    def test_no_password(self):
+        """The permanent password is never part of the script."""
+        self.assertNotIn("--password", options_script())
+
+    def test_script_is_valid_shell(self):
+        """The script parses with sh."""
+        subprocess.run(["sh", "-n", "-c", options_script()], check=True)
 
 
 if __name__ == "__main__":

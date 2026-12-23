@@ -2,9 +2,11 @@
 
 Installs the upstream .deb pinned to one release and verified by SHA-256, so a
 changed or tampered download fails the deploy. The package ships and starts
-rustdesk.service, which lets this host accept connections. The server address,
-key, and permanent password are set in the RustDesk UI, never here: RustDesk
-rewrites its own config file. Runbook: docs/rustdesk.md.
+rustdesk.service, which lets this host accept connections. The ID server,
+relay, and public key of our server on Rinoa are set through `rustdesk
+--option` (as root, over the running service), not by editing the config file,
+which RustDesk rewrites. The permanent password is never set here. Runbook:
+docs/rustdesk.md.
 """
 
 from pyinfra.operations import apt, server, systemd
@@ -14,6 +16,14 @@ from modules.linux.module import HostModule
 VERSION = "1.5.5"
 SHA256 = "351ad84e10042e061170287ef5332c9fd8d2c8a41596441ea1fefbc452f4f26f"
 URL = f"https://github.com/rustdesk/rustdesk/releases/download/{VERSION}/rustdesk-{VERSION}-x86_64.deb"
+
+# Our self-hosted server on Rinoa (docs/docker.md). The key is the server's public
+# key, which every client needs; it is not a secret.
+SERVER_OPTIONS = {
+    "custom-rendezvous-server": "192.168.1.110",
+    "relay-server": "192.168.1.110",
+    "key": "b4WEIBcY5rHeSGXwrH8B+nEcD1uQEMj0zRiOFbK8YUM=",
+}
 
 
 def install_script(version: str = VERSION, sha256: str = SHA256, url: str = URL) -> str:
@@ -44,6 +54,33 @@ def install_script(version: str = VERSION, sha256: str = SHA256, url: str = URL)
     )
 
 
+def options_script(options: dict[str, str] = SERVER_OPTIONS) -> str:
+    """Return the shell script that points RustDesk at our server.
+
+    It waits for the service to answer, then sets each option only when the
+    current value differs, so a repeat deploy changes nothing.
+
+    Args:
+        options: RustDesk option names and the values to set.
+
+    Returns:
+        A script for `sh -c`, to run as root.
+    """
+    lines = [
+        "set -eu",
+        "i=0",
+        "until rustdesk --get-id >/dev/null 2>&1; do",
+        "  i=$((i + 1))",
+        '  [ "$i" -le 30 ] || { echo "RustDesk service did not answer" >&2; exit 1; }',
+        "  sleep 2",
+        "done",
+    ]
+    for name, value in options.items():
+        get = f"rustdesk --option '{name}'"
+        lines.append(f"[ \"$({get})\" = '{value}' ] || {get} '{value}'")
+    return "\n".join(lines) + "\n"
+
+
 class RustDeskModule(HostModule):
     """Installs the pinned RustDesk .deb and keeps its service running."""
 
@@ -70,6 +107,11 @@ class RustDeskModule(HostModule):
             service="rustdesk.service",
             running=True,
             enabled=True,
+            _sudo=True,
+        )
+        server.shell(
+            name="Point RustDesk at the Rinoa server",
+            commands=[options_script()],
             _sudo=True,
         )
 

@@ -448,7 +448,8 @@ Client setup (Settings, Network, ID/Relay server):
 - Relay server: `192.168.1.110`
 - Key: the contents of `id_ed25519.pub`
 
-Show the key with `ssh rinoa cat /home/danny/docker/rustdesk/data/id_ed25519.pub`.
+Show the public key with `ssh rinoa 'docker cp rustdesk-hbbs:/root/id_ed25519.pub - | tar -xO'`
+(the data folder is root-only, so `cat` on the host fails). Terra's key is set by `modules/linux/programs/rustdesk.py`.
 Remote clients reach Rinoa over Tailscale (subnet route `192.168.1.0/24`).
 
 ## Image scanning
