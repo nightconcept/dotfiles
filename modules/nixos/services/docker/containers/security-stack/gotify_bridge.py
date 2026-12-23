@@ -7,6 +7,38 @@ from pathlib import Path
 from urllib import request
 
 
+class Throttle:
+    """Decide which alerts deserve a phone notification.
+
+    EveBox and Wazuh keep every alert; only the Gotify messages are thinned. Suricata
+    severity 1 is high, 2 medium, 3 low. An alert with no severity always passes, so a
+    format change cannot silence the bridge. The same signature between the same two
+    hosts is sent at most once per cooldown.
+    """
+
+    def __init__(self, max_severity=2, cooldown=3600, clock=time.monotonic):
+        """Set the least urgent severity to notify and the repeat interval in seconds."""
+        self.max_severity = max_severity
+        self.cooldown = cooldown
+        self.clock = clock
+        self.last_sent = {}
+
+    def allow(self, event):
+        """Return True when this alert should reach Gotify, and remember that it did."""
+        alert = event.get("alert", {})
+        severity = alert.get("severity")
+        if isinstance(severity, int) and severity > self.max_severity:
+            return False
+        key = (alert.get("signature_id"), event.get("src_ip"), event.get("dest_ip"))
+        now = self.clock()
+        if now - self.last_sent.get(key, -self.cooldown) < self.cooldown:
+            return False
+        self.last_sent[key] = now
+        if len(self.last_sent) > 5000:
+            self.last_sent = {k: t for k, t in self.last_sent.items() if now - t < self.cooldown}
+        return True
+
+
 def notify(event, url, token):
     """Send one alert without including packet payloads or HTTP credentials."""
     alert = event["alert"]
@@ -68,12 +100,21 @@ def main():
     token = Path("/run/secrets/gotify-token").read_text().strip()
     if not token:
         raise ValueError("Gotify token file is empty")
+    throttle = Throttle(
+        int(os.environ.get("GOTIFY_MAX_SEVERITY", "2")),
+        int(os.environ.get("GOTIFY_COOLDOWN_SECONDS", "3600")),
+    )
+
+    def send(event):
+        if throttle.allow(event):
+            notify(event, os.environ["GOTIFY_URL"], token)
+
     while True:
         try:
             forward(
                 Path("/var/log/suricata/eve.json"),
                 Path("/var/lib/bridge/position.json"),
-                lambda event: notify(event, os.environ["GOTIFY_URL"], token),
+                send,
             )
         except (OSError, ValueError):
             # Exception details can contain credentials or response bodies.

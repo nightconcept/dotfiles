@@ -385,6 +385,17 @@ with a comment that says why. It applies on the next `flake-rebuild` (Suricata r
 |---|---|---|
 | 2200121 | SURICATA Ethertype unknown | About 93% of alerts (2026-12-20: 8,096 of 8,716 on Vincent, 8,174 on Rinoa). Non-IP LAN frames. Every one also went to Gotify. |
 
+### What reaches your phone
+
+The bridge (`gotify_bridge.py`) reads Suricata's `eve.json` and sends a Gotify message only for
+alerts of severity 1 (high) or 2 (medium). Severity 3 alerts, which are almost all of the
+"ET INFO" and "SURICATA" protocol notes, stay in EveBox and Wazuh and do not notify. The same
+signature between the same two hosts is sent at most once per hour. An alert with no severity
+always notifies. Replayed over the first day, this turned about 15,000 alerts into 7 messages.
+
+Tune it with `GOTIFY_MAX_SEVERITY` (default 2) and `GOTIFY_COOLDOWN_SECONDS` (default 3600) in
+the bridge's environment. Review severity 3 in EveBox now and then; nothing there pages you.
+
 ### Suppressed alerts
 
 `security-stack/suricata-threshold.conf` silences a rule for one address while it stays on for
