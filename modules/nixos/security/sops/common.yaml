@@ -45,6 +45,8 @@ services:
         admin_password: ENC[AES256_GCM,data:8PP6pMJLpGI=,iv:feSbAZpKOfHqZE7Lf6MJYRfRtd61ndtbpuAn0Dj7FmA=,tag:cfZqHOvtA5IQNwLLeHsx5g==,type:str]
         secret_key: ENC[AES256_GCM,data:/W0U+BlqlvklL/OEwhCOQ8ZREyTGnZSQQMuhNtroN4zNsOKoJvKN1o2djov5xvxX1RMHJBQtg/ohdmW2jImVow==,iv:UzmJ2WMrOQtfuqqZPZ29IW4Cpsds/F8XfgVm7WAekls=,tag:3rlPdRFfr95i5nODv0UFbQ==,type:str]
         gotify_token: ENC[AES256_GCM,data:30sOdBEPUHJazbDp3vSl8HJdaZPKUzY8P2SzB1BLalUmHyEavUHqCSOXGDPffmmO2A==,iv:/C70ihkdwR8Udx9Q3ycW1or8LukU3byFwAa+o/onl+w=,tag:bH061aPgTzBb52+kbR2BMg==,type:str]
+    rustdesk:
+        password: ENC[AES256_GCM,data:5kESCi9ZWe6V,iv:KB2D4phH2imr/Xqyd12cX0vCvrVDvOjcx5xTrT/Hkps=,tag:vv/GhgZW7FfmsQkPmH3ItA==,type:str]
 sops:
     age:
         - enc: |
@@ -56,7 +58,7 @@ sops:
             PymQGGlvnKRozcrkbDTCFI/gyY2A/MJTGWgPU2k+cHzu29sZGjCC4A==
             -----END AGE ENCRYPTED FILE-----
           recipient: age1a6p0xdsk0z9h6r4l43nfc63mwaukfju7cljhgvqd2wxc0ukves9swqlvfn
-    lastmodified: "2026-12-23T00:51:26Z"
-    mac: ENC[AES256_GCM,data:peuaCsWhf+CgB8RvdHmVC5oRyYfocvahUVc2Pv/Wx7+qSpd9m5xfa9QYXpyg1/ruwc8seW8eyrF1Wz+xCPW3sSl+UUyY2x2O5E5V4tQckHLUPl9bG63lYkzG/oA4oKvn2F1SuWnZcb8a8lQXLlMnte2y3YC2WXw8UR9h60nr0Mk=,iv:kEIiua/s6C2pM9jwPmLtUNWiezGod15pZGW4c6Pu+R8=,tag:yaJ0OPp58gUwjjqfRpx0Nw==,type:str]
+    lastmodified: "2026-12-23T02:52:06Z"
+    mac: ENC[AES256_GCM,data:vb12K7N+v05a+mflQKULqonvBMvatSVALPzO7E7MnqZOvvqowgcXLtM33gxx1Yj7guP6hXapON+iWecLYtuXiKY+H6QTuJUlJ8JzibjC/mKgjiAru0th8XW0FPtyokBpvmplwMPcFaPJED/6K8nLXCqM0g6ry38mT9RTEtZkztU=,iv:wG44aYTTWDIYPcINX2iIO5yrXCNI60762oVAF+m9Xwc=,tag:SV+IxsHw86Nut4sTztw7qg==,type:str]
     unencrypted_suffix: _unencrypted
     version: 3.13.3
