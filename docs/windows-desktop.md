@@ -303,6 +303,12 @@ Codex, Pi). Docs: https://github.com/pingdotgg/t3code/tree/main/docs/user.
   4. Run `t3 service restart`.
 
   `scoop uninstall t3code` deletes `~/.t3`. Run `t3 service uninstall` first.
+- **Desktop app as a client:** the background service owns `~/.t3`, so the desktop app's own local
+  server refuses to start. The app then shows "This T3 home is unavailable" and quits. To avoid
+  that, `~/.t3/userdata/desktop-settings.json` holds `"localEnvironmentEnabled": false`, which is the
+  documented "Desktop app as a remote only" mode. The app then starts no server of its own, and
+  pairs with the service like any other device: run `t3 pair` and open its `t3code://pair?...` app
+  link. One server, with the same threads everywhere.
 - **Firewall:** Danny allowed `t3.exe` at Windows' prompt (2026-12-23), so LAN access works.
   `windows/t3-firewall.ps1` is the fallback, run elevated. It removes the Block
   rules that Windows' prompt left for `t3.exe`, then allows TCP 3773 from 192.168.1.0/24. The
