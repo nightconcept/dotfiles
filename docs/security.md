@@ -398,6 +398,8 @@ comment that says why. It applies on the next `flake-rebuild`. Suricata cannot m
 | 2221033 | HTTP Request abnormal Content-Encoding | to Vincent | Loki pushes (snappy bodies): 387 on Vincent. |
 | 2012888 | Http Client Body contains pwd= in cleartext | to Vincent | Log lines that contain `pwd=`, pushed to Loki. Costs one real check: a cleartext `pwd=` sent to Vincent no longer alerts. |
 | 2019102 | ET DOS Possible SSDP Amplification Scan | from Rinoa `192.168.1.110` | Rinoa's UPnP discovery to the router (`192.168.1.1:1900`): 29 alerts. |
+| 2221010 | HTTP unable to match response to request | from Vincent | Vincent's replies to the same shipping: 4,394 in about an hour after the `to Vincent` line went live. |
+| 2047122, 2071637, 2035173 | DNS query for argotunnel.com, Tailscale control plane, codeberg.org | from Vincent | Egress watch resolving `allowlist-common.toml` names every 10 minutes: 316 each, in step. Vincent runs neither cloudflared nor Tailscale. Costs a real check: such a lookup from Vincent no longer alerts. |
 
 The plain-HTTP log shipping itself is still unencrypted on the LAN. Keep secrets out of logs.
 
