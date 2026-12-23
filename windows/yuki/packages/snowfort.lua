@@ -26,6 +26,7 @@ yuki.packages {
         },
       },
     },
+    "ember",
     "neo-writer",
   },
 }
