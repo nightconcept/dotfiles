@@ -53,7 +53,11 @@ in {
     {
       services.alloy = {
         enable = true;
-        extraFlags = ["--disable-reporting"];
+        # The UniFi gateway sends CEF lines with no syslog priority header, which only
+        # the experimental "raw" listener format accepts.
+        extraFlags =
+          ["--disable-reporting"]
+          ++ lib.optional cfg.ucgSyslog.enable "--stability.level=experimental";
       };
 
       environment.etc = {
@@ -90,12 +94,13 @@ in {
 
     (lib.mkIf cfg.ucgSyslog.enable {
       environment.etc."alloy/syslog-ucg.alloy".text = ''
-        // Syslog and SIEM events from the UniFi gateway. Runbook: docs/logging.md.
+        // Syslog and SIEM events from the UniFi gateway, kept as raw CEF lines.
+        // Runbook: docs/logging.md.
         loki.source.syslog "ucg" {
           listener {
             address       = "${cfg.ucgSyslog.listenAddress}:${toString cfg.ucgSyslog.port}"
             protocol      = "udp"
-            syslog_format = "rfc3164"
+            syslog_format = "raw"
             labels        = {
               host   = "ucg",
               source = "ucg-firewall",

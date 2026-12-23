@@ -187,6 +187,13 @@ Check:
 {source="ucg-firewall"}
 ```
 
+The gateway sends CEF lines that start with the date (`Dec 22 19:14:30 Home-Gateway
+CEF:0|Ubiquiti|...`), with no syslog priority header. Neither RFC 5424 nor RFC 3164 accepts
+that, so the listener uses Alloy's `raw` format, which stores each line as it arrives. `raw`
+is experimental, so the module starts Alloy with `--stability.level=experimental` when
+`ucgSyslog` is on. Useful filters: `{source="ucg-firewall"} |= "Threat"` for IPS events
+and `|= "Wired Client"` for connects and disconnects.
+
 If nothing arrives: `sudo journalctl -u alloy | grep -i syslog` on Vincent,
 and `sudo tcpdump -ni ens18 udp port 514` to see whether the gateway sends.
 
