@@ -5,10 +5,13 @@ changed or tampered download fails the deploy. The package ships and starts
 rustdesk.service, which lets this host accept connections. The ID server,
 relay, and public key of our server on Rinoa are set through `rustdesk
 --option` (as root, over the running service), not by editing the config file,
-which RustDesk rewrites. The permanent password is never set here. Runbook:
+which RustDesk rewrites. The permanent password comes from SOPS
+(services/rustdesk/password) and is set only when it changes. Runbook:
 docs/rustdesk.md.
 """
 
+from pyinfra import host
+from pyinfra.facts.server import Home
 from pyinfra.operations import apt, server, systemd
 
 from modules.linux.module import HostModule
@@ -52,6 +55,46 @@ def install_script(version: str = VERSION, sha256: str = SHA256, url: str = URL)
         'chmod 644 "$tmp/rustdesk.deb"\n'
         'apt-get install -y --allow-downgrades "$tmp/rustdesk.deb"\n'
     )
+
+
+SOPS_FILE = "git/dotfiles/modules/nixos/security/sops/common.yaml"
+PASSWORD_MARKER = "/etc/rustdesk/password.sha256"
+
+# Decrypt into a root-only temp file so the plaintext never reaches pyinfra output. The
+# password does reach rustdesk's argv for a moment, because `rustdesk --password` takes
+# no other input. Only a hash of it is kept, to skip the call when nothing changed. A
+# missing secret warns but does not stop the deploy.
+PASSWORD_SCRIPT = """\
+set -u
+tmp=$(mktemp)
+trap 'rm -f "$tmp"' EXIT
+if ! SOPS_AGE_KEY_FILE={home}/.config/sops/age/keys.txt \\
+    {home}/.nix-profile/bin/sops --decrypt --extract '["services"]["rustdesk"]["password"]' \\
+    {home}/{sops_file} > "$tmp" 2>/dev/null || [ ! -s "$tmp" ]; then
+  echo "WARNING: services/rustdesk/password is not in sops; RustDesk keeps its current password"
+  exit 0
+fi
+want=$(sha256sum "$tmp" | cut -d' ' -f1)
+[ -n "$want" ] || {{ echo "ERROR: cannot hash the RustDesk password" >&2; exit 1; }}
+[ "$(cat {marker} 2>/dev/null)" = "$want" ] && exit 0
+rustdesk --password "$(tr -d '\\n' < "$tmp")" | grep -q Done
+install -d -m 700 /etc/rustdesk
+printf '%s\\n' "$want" > {marker}
+chmod 600 {marker}
+echo "RustDesk permanent password updated from sops"
+"""
+
+
+def password_script(home: str) -> str:
+    """Return the shell script that sets the permanent password from SOPS.
+
+    Args:
+        home: Home directory that holds the age key, the sops binary, and the repo.
+
+    Returns:
+        A script for `sh -c`, to run as root.
+    """
+    return PASSWORD_SCRIPT.format(home=home, sops_file=SOPS_FILE, marker=PASSWORD_MARKER)
 
 
 def options_script(options: dict[str, str] = SERVER_OPTIONS) -> str:
@@ -112,6 +155,11 @@ class RustDeskModule(HostModule):
         server.shell(
             name="Point RustDesk at the Rinoa server",
             commands=[options_script()],
+            _sudo=True,
+        )
+        server.shell(
+            name="Set the RustDesk permanent password from SOPS",
+            commands=[password_script(host.get_fact(Home))],
             _sudo=True,
         )
 

@@ -13,7 +13,11 @@ through pyinfra (`just terra`). The Macs use the Homebrew cask instead
   `key`) with `rustdesk --option`. It only sets an option that differs, so repeat
   deploys change nothing. RustDesk rewrites its own config file, so the module never
   edits it.
-- Does not set the permanent password. That secret stays out of the repo.
+- Sets the permanent password from SOPS key `services/rustdesk/password` in
+  `modules/nixos/security/sops/common.yaml`, only when it changes (a hash is kept in
+  `/etc/rustdesk/password.sha256`). If the key is missing, the deploy warns and RustDesk
+  keeps its current password. `rustdesk --password` takes no other input, so the password
+  is on its command line for a moment; that is acceptable on a one-user machine.
 
 ## Upgrade
 
@@ -23,18 +27,18 @@ the release page (`gh api repos/rustdesk/rustdesk/releases/latest`), run
 
 ## One-time setup on terra
 
-After the first `just terra`, set the permanent password over SSH, with no desktop.
-Type the password at the prompt so it stays out of your shell history:
+Add the password to SOPS from a machine that can decrypt (not waver), then deploy:
 
 ```sh
-read -rs pw && sudo rustdesk --password "$pw"; unset pw
+sops modules/nixos/security/sops/common.yaml   # add under services: rustdesk: password: <value>
+just terra
 rustdesk --get-id
 ```
 
 Connect from another machine by that ID. Terra runs X11 behind a dummy plug, so the
-login session already exists. Leave direct IP access off unless you need it. It is not
-encrypted; use the LAN or Tailscale only. If the options ever look wrong, check them with
-`sudo rustdesk --option key`.
+login session already exists. To change the password, edit the SOPS value and deploy
+again. Leave direct IP access off unless you need it. It is not encrypted; use the LAN or
+Tailscale only. If the options ever look wrong, check them with `sudo rustdesk --option key`.
 
 ## Remove
 
