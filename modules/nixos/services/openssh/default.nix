@@ -28,8 +28,8 @@ in {
 
     passwordAuthentication = mkOption {
       type = types.bool;
-      default = true;
-      description = "Whether to allow password authentication";
+      default = false;
+      description = "Whether to allow password authentication. Off: log in with the key in core/users.";
     };
   };
 
@@ -44,12 +44,12 @@ in {
         PasswordAuthentication = cfg.passwordAuthentication;
         KbdInteractiveAuthentication = false;
 
-        # Enable both key and password authentication (keys preferred)
+        # Keys only unless passwordAuthentication is set for a host.
         PubkeyAuthentication = true;
 
         # Disable unused authentication methods
         ChallengeResponseAuthentication = false;
-        UsePAM = true; # Required for password authentication
+        UsePAM = true; # Account and session checks; password login is off by default
 
         # Connection limits
         MaxAuthTries = 3;
