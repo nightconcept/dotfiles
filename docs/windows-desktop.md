@@ -276,3 +276,25 @@ keys and of each service key, the two tasks' XML, `services.csv`, the old `state
 previous `yuki.exe`: delete the StartupApproved values listed above, run
 `sc config <name> start= auto` (AUEPLauncher: `delayed-auto`) and
 `schtasks /change /tn \StartDVR /enable`.
+
+## T3 Code (2026-12-23)
+
+Celes runs a T3 Code server so other devices can pair with it and drive its agents (Claude Code,
+Codex, Pi). Docs: https://github.com/pingdotgg/t3code/tree/main/docs/user.
+
+- **Install:** `t3` is in `yuki/packages/npm.lua`. The npm package downloads T3's own
+  executable to `~/.t3/runtime/versions/<version>/`. Update with `t3 update`.
+- **Service:** `t3 up --lan --no-connect --yes` installed the Task Scheduler task
+  `t3code-CELES-Danny`. It runs windowless while Danny is signed in, restarts itself, and listens on
+  port 3773 (`http://192.168.1.135:3773`). T3 Connect, T3's cloud relay, is off.
+- **Settings:** `~/.t3/service.env` holds `T3CODE_LAN=true` and `T3CODE_TELEMETRY_ENABLED=false`.
+  Run `t3 service restart` after editing it.
+- **Firewall:** in an elevated shell, run `windows/t3-firewall.ps1` once. It removes the Block
+  rules that Windows' prompt left for `t3.exe`, then allows TCP 3773 from 192.168.1.0/24. The
+  network profile is Public, and devices on the tailnet arrive through Rinoa's subnet route.
+  Run it again after a `t3 update` if Windows prompts and blocks again.
+- **Pair:** `t3 pair` prints a one-time pairing URL and QR code. Treat it like a password.
+  `t3 auth session list` and `t3 auth session revoke <id>` manage paired devices. A session unused
+  for 30 days must pair again.
+- **Undo:** `t3 service uninstall`, delete the firewall rule `T3 Code (LAN, TCP 3773)`, and drop
+  `t3` from npm.lua.
