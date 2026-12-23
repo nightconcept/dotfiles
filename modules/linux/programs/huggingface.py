@@ -14,8 +14,10 @@ class HuggingFaceModule(HostModule):
             name="Verify uv and install huggingface_hub",
             commands=[
                 'command -v uv >/dev/null 2>&1 || { echo >&2 "uv required. Aborting."; exit 1; }',
-                "if ! uv tool list | grep -q huggingface_hub; then "
-                "uv tool install huggingface_hub; fi",
+                # uv lists the tool as huggingface-hub; --force replaces a stale
+                # hf link left by a removed tool environment.
+                "if ! uv tool list | grep -q 'huggingface[-_]hub'; then "
+                "uv tool install --force huggingface_hub; fi",
             ],
         )
 
