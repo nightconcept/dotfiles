@@ -24,7 +24,8 @@ class ColabModule(HostModule):
             commands=[
                 'command -v uv >/dev/null 2>&1 || { echo >&2 "uv required. Aborting."; exit 1; }',
                 f"if ! uv tool list | grep -q '^{PACKAGE} '; then "
-                f"uv tool install '{PACKAGE}>={MIN_VERSION}'; fi",
+                # --force replaces a stale colab link left by a removed tool environment.
+                f"uv tool install --force '{PACKAGE}>={MIN_VERSION}'; fi",
             ],
         )
 
