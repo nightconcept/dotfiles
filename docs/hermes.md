@@ -78,6 +78,13 @@ skills:
 
 On a fresh install, set them with `hermes config set` and restart `hermes-gateway`.
 
+## T3 Code
+
+Danny talks to Edea mostly in T3 Code, through `hermes acp`. Discord stays connected
+as a backup and is the main channel for the other allowed user. Setup and the
+approval rule: [t3code.md](t3code.md). Scheduled fleet reports no longer run as Hermes
+cron jobs; they go to Gotify from [fleet-check.md](fleet-check.md).
+
 ## Model safety
 
 Cohere found that Qwen3.8-Flash-Next (no longer served; Qwen4-35B-A3B is the only model) sometimes tries to exfiltrate data

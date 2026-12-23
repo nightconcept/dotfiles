@@ -13,6 +13,8 @@ Personal dotfiles as a Nix flake supporting NixOS, nix-darwin, and home-manager.
 - [UniFi](docs/unifi.md) - DHCP reservations from `lib/hosts.toml`, `just lan-check`, the unifi-network MCP.
 - [Hyprland](docs/hyprland.md) - Desktop environment components and keybindings.
 - [Hermes](docs/hermes.md) - Hermes agent on terra: model-safety alerts (Gotify), approval deny rules, Pi-hole blocks.
+- [T3 Code](docs/t3code.md) - T3 Code providers from Home Manager, Edea (Hermes) over ACP.
+- [Fleet check](docs/fleet-check.md) - Daily deterministic fleet report from terra to Gotify.
 - [AI Stack](docs/ai.md) - Terra inference and Hermes module, software pins, deployment, and upgrade flow.
 - [Yuffie](docs/yuffie.md) - Nightly flake update builder: update policy, build gate, binary cache, reprovisioning runbook.
 - [Terminal](docs/terminal.md) - Installation guide for Ghostty and WezTerm.

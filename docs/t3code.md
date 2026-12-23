@@ -1,0 +1,34 @@
+# T3 Code
+
+T3 Code installs and updates itself (`t3`, from npm) and keeps its state in `~/.t3`.
+Dotfiles manages one part of it: the providers in `~/.t3/userdata/settings.json`.
+Module: `modules/home/programs/t3code.nix`, enabled for terra in `home/default.nix`.
+
+## How the settings are managed
+
+T3 rewrites `settings.json` as you use it (favorites, folded projects), so Home
+Manager does not own the file. On each switch, an activation step deep-merges the
+module's `providerInstances` into it with `jq` and leaves every other key alone.
+T3 reloads the file while it runs; no restart is needed.
+
+A provider setting changed in T3's own settings screen lasts until the next switch,
+which puts back the module's value. To keep a change, make it in the module.
+
+## Edea (Hermes)
+
+`hermes.enable` adds Edea as the provider `hermes`: T3's ACP driver (`acpRegistry`)
+running the local command `~/.hermes/hermes-agent/.hermes/bin/hermes acp`.
+`hermes acp` attaches to the running `hermes-gateway` and doesn't start its own
+agent, so T3 threads share Edea's memory, skills, MCP servers and approval rules
+with Discord. If the gateway is down, the provider can't start a thread.
+
+Pick the model `qwen4-35b-a3b` (`custom:terra:8080:qwen4-35b-a3b`).
+
+Run Edea threads in **approval-required** mode, with Hermes's session mode left at
+`default`. T3 sets the runtime mode per thread (there is no per-provider default),
+and full-access would approve Edea's tool calls without asking. That would bypass
+the `approvals.mode: manual` safeguard in [hermes.md](hermes.md#hermes-approvals).
+
+Hermes can't message you first over ACP: the protocol only answers prompts.
+Scheduled reports go to Gotify instead ([fleet-check.md](fleet-check.md)), and
+Discord stays connected as a backup and for the other allowed user.

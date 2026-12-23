@@ -24,6 +24,7 @@
     ./rofi.nix
     ./shell
     ./spotify.nix
+    ./t3code.nix
     ./ssh.nix
     ./titan-mount.nix
     ./vscode.nix
