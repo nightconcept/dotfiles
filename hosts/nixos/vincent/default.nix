@@ -249,6 +249,8 @@ in {
     gotify = {
       enable = true;
       listenAddress = "192.168.1.185";
+      # The account that exists in Gotify's database (the module default is "admin").
+      adminUsername = "danny";
       applications = ["uptime-kuma" "watchtower" "hermes-alerts" "flake-updater" "lan-hosts" "grafana-alerts" "image-scan"];
       diskAlert.enable = true;
     };
