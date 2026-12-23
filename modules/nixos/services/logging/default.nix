@@ -13,7 +13,7 @@
     lokiUrl = lib.mkOption {
       type = lib.types.str;
       default = "http://192.168.1.185:3100";
-      description = "Base URL of the central Loki. Agents push to it and Grafana reads from it.";
+      description = "Base URL of the central Loki's push front. Agents push to it. Grafana reads it only when Loki runs on another host.";
     };
 
     lanSources = lib.mkOption {

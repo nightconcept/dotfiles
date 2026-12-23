@@ -189,7 +189,7 @@ Cloudflare tunnel ingress configuration resides outside this repository.
 |---|---|---|---|
 | **rinoa** | 192.168.1.110 | Docker host: **Traefik reverse proxy**, Forgejo, Prowlarr, Sportarr, Seerr, CrowdSec, Obsidian LiveSync, BookOrbit | Valefor |
 | **mog** | 192.168.1.167 | SMB file server | Locke |
-| **vincent** | 192.168.1.185 | Linux Forgejo CI runners ([forgejo-runners.md](forgejo-runners.md)), Uptime Kuma (3001), Gotify (8070), DGM package server (nginx 8088, Titan `Games` read-only over vmbr3), Loki (3100) and Grafana (3000) for [central logging](logging.md), UniFi syslog (UDP 514) | Locke |
+| **vincent** | 192.168.1.185 | Linux Forgejo CI runners ([forgejo-runners.md](forgejo-runners.md)), Uptime Kuma (3001), Gotify (8070), DGM package server (nginx 8088, Titan `Games` read-only over vmbr3), Loki (3100, push only) and Grafana (3000) for [central logging](logging.md), UniFi syslog (UDP 514) | Locke |
 | **garnet** | 192.168.1.133 | Ubuntu VM, Titan client | Locke |
 | **barrett** | 192.168.1.112 (reserved) | VPN torrent server (qBittorrent + NordVPN) | Locke |
 | **aerith** | 192.168.1.118 | Plex (Docker, 32400), Jellyfin (8096), Sonarr (8989), Sonarr Anime (8990), Radarr (7878), Recyclarr, Watchtower, download sweeper | Locke (VM 105) |
@@ -309,7 +309,8 @@ All agents push to Loki on Vincent. See [logging.md](logging.md).
 
 | Port | Host | Who may connect |
 |---|---|---|
-| TCP 3100 (Loki push and query) | Vincent `192.168.1.185` | `192.168.1.0/24` (host firewall) |
+| TCP 3100 (Loki push and `/ready` through nginx; queries get 403) | Vincent `192.168.1.185` | `192.168.1.0/24` (host firewall) |
+| TCP 3101 (Loki itself, queries) | Vincent | loopback only (Grafana) |
 | TCP 3000 (Grafana) | Vincent | `192.168.1.0/24`; users go through `https://grafana.local.solivan.dev` on Rinoa |
 | UDP 514 (syslog) | Vincent | the UniFi gateway `192.168.1.1` only |
 | TCP 12345 (Alloy UI, `/-/ready`) | every agent | loopback only |

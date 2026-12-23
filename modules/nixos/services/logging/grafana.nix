@@ -203,7 +203,11 @@ in {
               type = "loki";
               uid = "loki";
               access = "proxy";
-              url = logging.lokiUrl;
+              # Same host as Loki: read over loopback. The LAN port takes pushes only.
+              url =
+                if logging.loki.enable
+                then "http://127.0.0.1:${toString logging.loki.internalPort}"
+                else logging.lokiUrl;
               isDefault = true;
               editable = false;
               jsonData = {

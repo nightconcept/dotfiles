@@ -6,13 +6,19 @@ Wazuh watches Suricata events; Loki keeps every host's logs for 30 days.
 
 | Piece | Where | Port | Module |
 |---|---|---|---|
-| Loki (store) | Vincent, `192.168.1.185` | TCP 3100, LAN only | `modules/nixos/services/logging/loki.nix` |
+| Loki (store) | Vincent, `192.168.1.185` | TCP 3100 from the LAN: pushes and `/ready` only, through nginx. Loki itself is on `127.0.0.1:3101` | `modules/nixos/services/logging/loki.nix` |
 | Grafana (UI, alerts) | Vincent | TCP 3000, LAN only; `https://grafana.local.solivan.dev` through Rinoa's Traefik | `modules/nixos/services/logging/grafana.nix` |
 | Alloy (agent), NixOS | Vincent, Rinoa, Aerith | 12345 on loopback (UI, `/-/ready`) | `modules/nixos/services/logging/alloy.nix` |
 | Alloy (agent), Debian/Ubuntu | Terra, Barrett, Quistis | 12345 on loopback | `modules/linux/services/alloy.py` |
 | UniFi syslog listener | Alloy on Vincent | UDP 514, only from `192.168.1.1` | `alloy.nix`, `ucgSyslog` |
 
 Not covered: Mog (OpenMediaVault), Celes (Windows), the Macs, the hypervisors.
+
+Reading logs needs Grafana: the LAN port answers 403 to every query path
+(`/loki/api/v1/query*`, `labels`, `series`, `tail`). Grafana reads Loki over
+loopback. Pushes are still open to the LAN with no login, so a LAN client could
+write fake log lines; it cannot read them. For `logcli` or a raw query, run it on
+Vincent against `http://127.0.0.1:3101`.
 
 ## What gets collected
 

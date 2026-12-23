@@ -1,4 +1,8 @@
-# Loki: the central log store. Single binary, filesystem storage, LAN only.
+# Loki: the central log store. Single binary, filesystem storage.
+# Loki itself listens on loopback. nginx serves the LAN port and passes only
+# pushes and /ready, so a LAN client cannot query the logs. Grafana on the same
+# host reads Loki over loopback. Loki has no login of its own (auth_enabled only
+# picks a tenant), so this is the access control. See docs/logging.md.
 {
   config,
   lib,
@@ -15,13 +19,25 @@ in {
     listenAddress = lib.mkOption {
       type = lib.types.str;
       example = "192.168.1.185";
-      description = "LAN address for Loki's HTTP API. gRPC stays on loopback.";
+      description = "LAN address of the push front (nginx). Loki's own HTTP and gRPC stay on loopback.";
     };
 
     port = lib.mkOption {
       type = lib.types.port;
       default = 3100;
-      description = "HTTP port for pushes and queries.";
+      description = "LAN port for pushes (nginx). Queries are not served here.";
+    };
+
+    internalPort = lib.mkOption {
+      type = lib.types.port;
+      default = 3101;
+      description = "Loki's own HTTP port, on 127.0.0.1. Grafana on this host queries it.";
+    };
+
+    maxPushBodySize = lib.mkOption {
+      type = lib.types.str;
+      default = "64m";
+      description = "nginx client_max_body_size for one push. Agents batch more after an outage.";
     };
 
     retentionDays = lib.mkOption {
@@ -39,8 +55,8 @@ in {
         auth_enabled = false;
 
         server = {
-          http_listen_address = cfg.listenAddress;
-          http_listen_port = cfg.port;
+          http_listen_address = "127.0.0.1";
+          http_listen_port = cfg.internalPort;
           grpc_listen_address = "127.0.0.1";
           grpc_listen_port = 9095;
           log_level = "warn";
@@ -98,6 +114,36 @@ in {
       };
     };
 
+    # The LAN front: pushes and the readiness check only. Every other path,
+    # including /loki/api/v1/query*, gets 403.
+    services.nginx = {
+      enable = true;
+      virtualHosts."loki-push" = {
+        listen = [
+          {
+            addr = cfg.listenAddress;
+            inherit (cfg) port;
+          }
+        ];
+        extraConfig = ''
+          client_max_body_size ${cfg.maxPushBodySize};
+        '';
+        locations."= /loki/api/v1/push" = {
+          proxyPass = "http://127.0.0.1:${toString cfg.internalPort}";
+          extraConfig = ''
+            limit_except POST { deny all; }
+          '';
+        };
+        locations."= /ready".proxyPass = "http://127.0.0.1:${toString cfg.internalPort}";
+        locations."/".return = "403";
+      };
+    };
+    # nginx binds the LAN address, so wait until the network is up.
+    systemd.services.nginx = {
+      wants = ["network-online.target"];
+      after = ["network-online.target"];
+    };
+
     networking.firewall = firewall.allowFrom config {
       proto = "tcp";
       inherit (cfg) port;
@@ -108,7 +154,7 @@ in {
       afterUnits = ["loki.service"];
       httpChecks = [
         {
-          name = "Loki direct";
+          name = "Loki push front";
           url = "http://${cfg.listenAddress}:${toString cfg.port}/ready";
         }
       ];
