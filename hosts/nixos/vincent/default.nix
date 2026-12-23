@@ -283,7 +283,9 @@ in {
         (ping "Aerith" "192.168.1.118")
         (ping "Valefor" "192.168.1.119")
         (ping "Mog" "192.168.1.167")
-        (ping "Locke" "192.168.1.188")
+        # TCP, not ping: Locke stopped answering ICMP on 2026-12-22 while SSH and
+        # Proxmox kept working, so a ping monitor reported a false outage.
+        (port "Locke" "192.168.1.188" 22)
         (ping "Vincent" "192.168.1.185")
 
         (port "Pi-hole DNS" "192.168.1.101" 53)
