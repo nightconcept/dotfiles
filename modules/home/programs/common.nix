@@ -49,8 +49,9 @@ in {
       ++ [masterPkgs.codex]
       # Exclude hosts whose CPU lacks PCLMUL (generic QEMU vCPUs); antigravity-cli
       # aborts at startup there, which fails its install check. "server" is barrett.
-      ++ lib.optionals (!(builtins.elem hostname ["rinoa" "aerith" "vincent" "server"])) (with pkgs; [
-        antigravity-cli
-      ]);
+      # From master, like codex: T3 Code needs a recent agy.
+      ++ lib.optionals (!(builtins.elem hostname ["rinoa" "aerith" "vincent" "server"])) [
+        masterPkgs.antigravity-cli
+      ];
   };
 }
