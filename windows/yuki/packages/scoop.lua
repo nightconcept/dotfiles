@@ -48,6 +48,7 @@ yuki.packages {
     { name = "github", bucket = "extras" },
     { name = "gpg4win", bucket = "extras" },
     { name = "handbrake", bucket = "extras" },
+    { name = "t3code", bucket = "extras" }, -- held: see docs/windows-desktop.md "T3 Code"
     { name = "hexchat", bucket = "extras" },
     { name = "hwinfo", bucket = "extras" },
     { name = "kitty", bucket = "extras" },

@@ -289,12 +289,27 @@ Codex, Pi). Docs: https://github.com/pingdotgg/t3code/tree/main/docs/user.
   port 3773 (`http://192.168.1.135:3773`). T3 Connect, T3's cloud relay, is off.
 - **Settings:** `~/.t3/service.env` holds `T3CODE_LAN=true` and `T3CODE_TELEMETRY_ENABLED=false`.
   Run `t3 service restart` after editing it.
-- **Firewall:** in an elevated shell, run `windows/t3-firewall.ps1` once. It removes the Block
+- **Desktop app:** `t3code` from Scoop's extras bucket (`yuki/packages/scoop.lua`). Its manifest
+  moves `~/.t3` into `~/scoop/persist/t3code/user` and leaves a junction at `~/.t3`. It does the
+  same with `%APPDATA%\t3code`, moving it to `persist\app`. Its `post_install` deletes `~/.t3`
+  with `Remove-Item -Recurse` after copying it. On 2026-12-23 that ran while the server held files
+  open, so the delete stopped part way, `service.env` was lost from `~/.t3` and no junction was made.
+  It was repaired by hand: stop the task, robocopy the remnant over the persist copy, remove it and
+  make the junction. Because `post_install` runs again on update, the package is **held**
+  (`scoop hold t3code`). To update it:
+  1. Stop the service: `schtasks /End /TN t3code-CELES-Danny`.
+  2. Run `scoop unhold t3code; scoop update t3code; scoop hold t3code`.
+  3. Check that `~/.t3` is still a junction to the persist folder and still holds `service.env`.
+  4. Run `t3 service restart`.
+
+  `scoop uninstall t3code` deletes `~/.t3`. Run `t3 service uninstall` first.
+- **Firewall:** Danny allowed `t3.exe` at Windows' prompt (2026-12-23), so LAN access works.
+  `windows/t3-firewall.ps1` is the fallback, run elevated. It removes the Block
   rules that Windows' prompt left for `t3.exe`, then allows TCP 3773 from 192.168.1.0/24. The
   network profile is Public, and devices on the tailnet arrive through Rinoa's subnet route.
   Run it again after a `t3 update` if Windows prompts and blocks again.
-- **Pair:** `t3 pair` prints a one-time pairing URL and QR code. Treat it like a password.
+- **Pair:** `t3 pair` prints a one-time pairing URL and QR code in the terminal. Treat it like a password.
   `t3 auth session list` and `t3 auth session revoke <id>` manage paired devices. A session unused
   for 30 days must pair again.
-- **Undo:** `t3 service uninstall`, delete the firewall rule `T3 Code (LAN, TCP 3773)`, and drop
-  `t3` from npm.lua.
+- **Undo:** `t3 service uninstall`, `scoop uninstall t3code`, delete the firewall rules for
+  `t3.exe`, and drop `t3` from npm.lua and `t3code` from scoop.lua.
