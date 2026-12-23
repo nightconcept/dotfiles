@@ -12,6 +12,7 @@ from modules.linux.programs.titan_backup.module import TitanBackupModule
 from modules.linux.programs.watchtower.module import WatchtowerModule
 from modules.linux.services.alloy import AlloyModule
 from modules.linux.services.egress_watch import EgressWatchModule
+from modules.linux.services.fleet_check.module import FleetCheckModule
 from modules.linux.services.image_scan import ImageScanModule
 from modules.linux.services.tailscale import TailscaleModule
 from modules.linux.services.titan_mount import TitanMountModule
@@ -53,6 +54,8 @@ alloy.deploy()
 # Learning from 2026-12-21; docs/security.md#egress-watch. Kernel 7.2 is untested with Falco.
 EgressWatchModule(host="terra").deploy()
 image_scan.deploy()
+# Daily fleet report to Gotify; docs/fleet-check.md.
+FleetCheckModule().deploy()
 
 # Deploy services
 books.deploy()
