@@ -385,6 +385,22 @@ with a comment that says why. It applies on the next `flake-rebuild` (Suricata r
 |---|---|---|
 | 2200121 | SURICATA Ethertype unknown | About 93% of alerts (2026-12-20: 8,096 of 8,716 on Vincent, 8,174 on Rinoa). Non-IP LAN frames. Every one also went to Gotify. |
 
+### Suppressed alerts
+
+`security-stack/suricata-threshold.conf` silences a rule for one address while it stays on for
+everything else. `prepare.py` copies it to `/etc/suricata/threshold.config` at start and passes
+`--set threshold-file`. Add `suppress gen_id 1, sig_id N, track by_src|by_dst, ip A` lines with a
+comment that says why. It applies on the next `flake-rebuild`. Suricata cannot match a port.
+
+| SID | Rule | Scope | Why |
+|---|---|---|---|
+| 2221010 | HTTP unable to match response to request | to Vincent `192.168.1.185` | Loki (3100) and EveBox (5636) shipping: 842 and 725 alerts on Vincent, 988 and 1,793 on Rinoa (2026-12-22). |
+| 2221033 | HTTP Request abnormal Content-Encoding | to Vincent | Loki pushes (snappy bodies): 387 on Vincent. |
+| 2012888 | Http Client Body contains pwd= in cleartext | to Vincent | Log lines that contain `pwd=`, pushed to Loki. Costs one real check: a cleartext `pwd=` sent to Vincent no longer alerts. |
+| 2019102 | ET DOS Possible SSDP Amplification Scan | from Rinoa `192.168.1.110` | Rinoa's UPnP discovery to the router (`192.168.1.1:1900`): 29 alerts. |
+
+The plain-HTTP log shipping itself is still unencrypted on the LAN. Keep secrets out of logs.
+
 Other top alerts on 2026-12-21 (last two EVE files, read-only), not suppressed. Review them later:
 
 | SID | Rule | Vincent | Rinoa |

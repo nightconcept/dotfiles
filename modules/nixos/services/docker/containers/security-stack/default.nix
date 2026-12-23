@@ -21,6 +21,7 @@
     "evebox.yaml"
     "suricata-logrotate"
     "suricata-disable.conf"
+    "suricata-threshold.conf"
     "wazuh-egress-rules.xml"
     "test_prepare.py"
     "test_maintain.py"

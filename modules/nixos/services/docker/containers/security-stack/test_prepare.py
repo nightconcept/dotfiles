@@ -77,6 +77,12 @@ class PrepareTest(unittest.TestCase):
             "./suricata-disable.conf:/etc/suricata-update/disable.conf:ro",
             stack["services"]["suricata"]["volumes"],
         )
+        # Suppressions are copied into the config volume and switched on by flag.
+        self.assertIn("--set threshold-file=/etc/suricata/threshold.config", stack["services"]["suricata"]["command"][0])
+        self.assertIn(
+            "./suricata-threshold.conf:/etc/suricata-update/threshold.config:ro",
+            stack["services"]["suricata"]["volumes"],
+        )
         self.assertIn("EVEBOX_SERVER_KEY", stack["services"]["evebox-agent"]["environment"])
         self.assertIn("wazuh-agent-queue", stack["volumes"])
         for interfaces in [[], ["ens18; id"], ["ens18\n"]]:

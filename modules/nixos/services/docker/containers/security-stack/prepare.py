@@ -20,6 +20,8 @@ EVEBOX_IMAGE = "jasonish/evebox:0.31.0"
 # The disable list lives beside it and every suricata-update call names it.
 SURICATA_DISABLE_CONF = "/etc/suricata-update/disable.conf"
 SURICATA_UPDATE_FLAGS = f"--disable-conf {SURICATA_DISABLE_CONF}"
+# Suppressions, copied into /etc/suricata at start (same chown reason as above).
+SURICATA_THRESHOLD_SRC = "/etc/suricata-update/threshold.config"
 # Loaded by the manager from etc/rules; it rates egress-watch events from every agent.
 EGRESS_RULES = "/var/ossec/etc/rules/egress_watch_rules.xml"
 
@@ -42,7 +44,9 @@ def compose(settings, upstream):
     flags = " ".join(f"-i {interface}" for interface in interfaces)
     services["suricata"]["command"] = [
         f"/docker-entrypoint.sh -V\nsuricata-update --no-test --no-reload {SURICATA_UPDATE_FLAGS}\n"
+        f"cp {SURICATA_THRESHOLD_SRC} /etc/suricata/threshold.config\n"
         f"exec /docker-entrypoint.sh {flags} --set unix-command.enabled=yes "
+        f"--set threshold-file=/etc/suricata/threshold.config "
         f"--set sensor-name={settings['hostname']}\n"
     ]
     if settings["role"] == "central":
@@ -390,6 +394,7 @@ def initialize(settings, upstream, root):
         "evebox.yaml",
         "suricata-logrotate",
         "suricata-disable.conf",
+        "suricata-threshold.conf",
         "wazuh-egress-rules.xml",
     ]:
         shutil.copyfile(HERE / name, root / name)
