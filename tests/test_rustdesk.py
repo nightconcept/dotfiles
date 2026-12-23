@@ -1,6 +1,5 @@
 """Check the pinned RustDesk install script."""
 
-import shutil
 import subprocess
 import tempfile
 import unittest
