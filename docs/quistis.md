@@ -37,6 +37,19 @@ Cutover steps: [Rename from cloud](#rename-from-cloud).
   disk does not upgrade or reinstall Windows. Maintain Windows through Windows Update.
 - Container recreation and `docker compose down` preserve the guest disk.
 
+### Cleanup inside Windows
+
+`run.ps1` runs these at start and then every hour. It logs what it does in `run.log`:
+
+- Removes job folders in `C:\ForgejoRunner\work` that are more than 12 hours old. No
+  job can run that long (`config.yml` stops it at 3 hours), so these are leftovers
+  from a killed runner or a locked file.
+- With under 25 GiB free and no job folder in use, clears the download and unpack
+  caches in `C:\ProgramData\ember-ci`. Installed tools stay.
+
+At start it also adds Defender exclusions for those two folders only. The runner
+takes trusted repositories only, so their build output is not scanned in real time.
+
 ## Desktop (off)
 
 Quistis boots to text mode (`HeadlessModule` in `hosts/linux/quistis/main.py`).

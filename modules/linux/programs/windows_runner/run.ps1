@@ -58,9 +58,58 @@ function Install-BuildTools {
     Set-Content -Path $marker -Value $wanted
 }
 
+function Set-DefenderExclusions {
+    # Builds write thousands of small files here, and real-time scanning slows them down.
+    # Only the job folders and the shared CI tools are excluded, never the whole drive.
+    $wanted = @("$runnerDirectory\work", "$env:ProgramData\ember-ci")
+    try {
+        $current = @((Get-MpPreference).ExclusionPath)
+        $missing = @($wanted | Where-Object { $_ -notin $current })
+        if ($missing.Count) {
+            Add-MpPreference -ExclusionPath $missing
+            Write-Log "Defender exclusions added: $($missing -join ', ')"
+        }
+    } catch { Write-Log "Defender exclusions failed: $($_.Exception.Message)" }
+}
+
+function Remove-Tree([string]$path) {
+    # rd removes a junction itself and never what it points to (pnpm fills jobs with junctions).
+    & cmd.exe /d /c "rd /s /q `"$path`" >nul 2>nul"
+    return -not (Test-Path -LiteralPath $path)
+}
+
+function Invoke-Cleanup([string]$workPath, [string]$toolsPath, [int]$staleHours, [double]$lowGB, [double]$freeGB) {
+    # The runner deletes a job's folder when the job ends. A killed runner or a locked file leaves it
+    # behind, so remove job folders older than any job can be (config.yml's timeout is 3 h).
+    try {
+        $jobs = @(Get-ChildItem -LiteralPath $workPath -Directory -ErrorAction SilentlyContinue |
+            Where-Object { $_.Name -match '^[0-9a-f]{16}$' })
+        $cutoff = (Get-Date).AddHours(-$staleHours)
+        $stale = @($jobs | Where-Object { $_.CreationTime -lt $cutoff })
+        foreach ($job in $stale) {
+            $result = if (Remove-Tree $job.FullName) { 'removed' } else { 'could not fully remove' }
+            Write-Log "Cleanup: $result stale job folder $($job.Name)"
+        }
+        # Low on space with no job folder left: drop caches that the next job downloads or unpacks again.
+        # Installed tools stay.
+        if ($freeGB -lt $lowGB) {
+            Write-Log "Cleanup: low disk space, $([math]::Round($freeGB, 1)) GiB free"
+            if ($jobs.Count -eq $stale.Count) {
+                foreach ($cache in 'mise-cache', 'cargo\registry\src', 'cargo\git\checkouts') {
+                    $path = Join-Path $toolsPath $cache
+                    if ((Test-Path -LiteralPath $path) -and (Remove-Tree $path)) { Write-Log "Cleanup: cleared $cache" }
+                }
+            }
+        }
+    } catch { Write-Log "Cleanup failed: $($_.Exception.Message)" }
+}
+
 $runner = $null
 $appliedHash = $null
 $waitingReason = $null
+$nextCleanup = Get-Date
+
+Set-DefenderExclusions
 
 while ($true) {
     try {
@@ -108,6 +157,10 @@ while ($true) {
         } else {
             Write-Log "Error: $message; retrying in $pollSeconds s"
         }
+    }
+    if ((Get-Date) -ge $nextCleanup) {
+        $nextCleanup = (Get-Date).AddHours(1)
+        Invoke-Cleanup "$runnerDirectory\work" "$env:ProgramData\ember-ci" 12 25 ((Get-PSDrive C).Free / 1GB)
     }
     Start-Sleep -Seconds $pollSeconds
 }
