@@ -5,6 +5,7 @@ from modules.linux.programs.docker import DockerModule
 from modules.linux.programs.home_manager import HomeManagerModule
 from modules.linux.programs.huggingface import HuggingFaceModule
 from modules.linux.programs.koreader_sync.module import KoreaderSyncModule
+from modules.linux.programs.rustdesk import RustDeskModule
 from modules.linux.programs.ssh import SSHModule
 from modules.linux.programs.storage import StorageModule
 from modules.linux.programs.titan_backup.module import TitanBackupModule
@@ -30,6 +31,7 @@ watchtower = WatchtowerModule()
 titan_backup = TitanBackupModule()
 hf = HuggingFaceModule()
 colab = ColabModule()
+rustdesk = RustDeskModule()
 ai = AIStackModule()
 # Terra's Docker uses the json-file log driver, so read containers too.
 alloy = AlloyModule(docker=True)
@@ -61,4 +63,5 @@ titan_backup.deploy()
 # Deploy independent AI tooling, then the inference and agent stack.
 hf.deploy()
 colab.deploy()
+rustdesk.deploy()
 ai.deploy()

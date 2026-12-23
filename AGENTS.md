@@ -21,6 +21,7 @@ Personal dotfiles as a Nix flake supporting NixOS, nix-darwin, and home-manager.
 - [Logging](docs/logging.md) - Loki, Grafana and Alloy: central logs on Vincent, alerts to Gotify, deploy runbook.
 - [Backups](docs/backups.md) - Terra's Jeanne and Lancelot mounts, the daily titan-backup mirror and its restic snapshots.
 - [Mac mini desktops](docs/darwin-desktops.md) - Auron and Yuna: auto login, power recovery, RustDesk.
+- [RustDesk on terra](docs/rustdesk.md) - Pinned .deb install through pyinfra, one-time setup, upgrade.
 
 This repo is the mechanism: machine config and how it works. Intent (where data lives, cross-machine plans, decisions) is in the home repo, `~/git/home` (see its `docs/home-vs-dotfiles.md`). Plans here are only for changes to this repo's code.
 
