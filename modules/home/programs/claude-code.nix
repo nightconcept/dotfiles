@@ -76,11 +76,20 @@
     printf '%s' "$line"
   '';
 
+  # No Claude lines in commits or pull requests: no co-author trailer, no
+  # "Generated with" footer, no session links.
+  attribution = {
+    commit = "";
+    pr = "";
+    sessionUrl = false;
+  };
+
   # Claude Code settings.json configuration
   claudeSettingsConfig = pkgs.writeText "claude-settings.json" (builtins.toJSON (
     if cfg.statusline.enable
     then {
       model = "sonnet";
+      inherit attribution;
       statusLine = {
         type = "command";
         command = "${promptStatuslineScript}";
@@ -88,6 +97,7 @@
     }
     else {
       model = "sonnet";
+      inherit attribution;
     }
   ));
 
@@ -678,6 +688,23 @@ in {
           fi
         '')
       ];
+
+    # Claude Code owns settings.json after the first copy, so set this one key in
+    # the existing file on every switch and leave the rest alone.
+    home.activation.claudeAttribution = lib.mkIf (cfg.statusline.enable && cfg.statusline.manageSettings) (
+      lib.hm.dag.entryAfter ["claudeSettings"] ''
+        settings="$HOME/.claude/settings.json"
+        if [ -f "$settings" ] && [ -z "''${DRY_RUN:-}" ]; then
+          merged="$(mktemp)"
+          if ${pkgs.jq}/bin/jq --argjson a ${lib.escapeShellArg (builtins.toJSON attribution)} '.attribution = $a' "$settings" > "$merged" && [ -s "$merged" ]; then
+            ${pkgs.diffutils}/bin/cmp -s "$merged" "$settings" || cat "$merged" > "$settings"
+          else
+            echo "claude-code: could not set attribution in $settings" >&2
+          fi
+          rm -f "$merged"
+        fi
+      ''
+    );
 
     home.activation.claudeSettings = lib.mkIf (cfg.statusline.enable && cfg.statusline.manageSettings) (
       lib.hm.dag.entryAfter ["writeBoundary"] ''
