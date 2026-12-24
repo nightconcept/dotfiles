@@ -127,8 +127,10 @@ These checks do not validate every VPN application.
 The `forgejo-dind` container keeps its image cache in the named volume
 `forgejo-runners_forgejo-dind-data`. Before this volume existed, each
 recreation of the container left behind an anonymous `/var/lib/docker` volume
-of 2-10 GB. `forgejo-dind-prune.timer` runs weekly and removes images that
-have not been used for 7 days.
+of 2-10 GB. `forgejo-dind-prune.timer` runs every six hours and removes images unused
+for 3 days and every unused volume. `forgejo-dind-remove-dead-jobs.timer` runs
+hourly and removes job containers that are not running and are over 3 hours old
+(the job timeout), with their volumes.
 
 ## Finance services on Rinoa
 

@@ -41,6 +41,31 @@
   # Labels go in config.yml as well as in the registration: the daemon declares
   # them to Forgejo on every start, so a label change needs no re-registration.
   configLabels = lib.concatMapStringsSep "\n" (l: "    - \"${l}\"") cfg.labels;
+
+  # A reboot or a cancelled job leaves its container behind (one held 7 GB).
+  # Jobs time out after 3 h, so a container that is not running and is older
+  # than that belongs to no job. Only its own volumes go with it: a general
+  # volume prune could take one from a job that is just starting.
+  removeDeadJobs = pkgs.writeShellApplication {
+    name = "forgejo-dind-remove-dead-jobs";
+    runtimeInputs = with pkgs; [coreutils docker];
+    text = ''
+      dind() { docker exec forgejo-dind docker --host tcp://127.0.0.1:2375 "$@"; }
+
+      cutoff=$(date -d '3 hours ago' +%s)
+      ids=$(dind ps --all --quiet --no-trunc --filter status=exited --filter status=created --filter status=dead)
+      for id in $ids; do
+        # A job that ends now removes its own container.
+        info=$(dind inspect --format '{{.Created}}{{range .Mounts}}{{if eq .Type "volume"}} {{.Name}}{{end}}{{end}}' "$id") || continue
+        read -r created volumes <<<"$info"
+        (( $(date -d "$created" +%s) < cutoff )) || continue
+        dind rm "$id" || continue
+        for volume in $volumes; do
+          dind volume rm "$volume" || echo "kept volume $volume" >&2
+        done
+      done
+    '';
+  };
 in {
   options.modules.nixos.docker.containers.forgejo-runner = {
     enable = lib.mkEnableOption "Forgejo Actions runners";
@@ -382,6 +407,20 @@ in {
         OnBootSec = "10min";
         OnUnitActiveSec = "10min";
       };
+    };
+
+    systemd.services.forgejo-dind-remove-dead-jobs = {
+      description = "Remove the containers of dead CI jobs from the Forgejo docker-in-docker";
+      after = ["docker-container-forgejo-runners.service"];
+      serviceConfig = {
+        Type = "oneshot";
+        ExecStart = lib.getExe removeDeadJobs;
+      };
+    };
+
+    systemd.timers.forgejo-dind-remove-dead-jobs = {
+      wantedBy = ["timers.target"];
+      timerConfig.OnCalendar = "hourly";
     };
 
     systemd.timers.forgejo-dind-prune = {
