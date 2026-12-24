@@ -21,7 +21,7 @@ yuki.packages {
               "ctrl+shift+k=clear_screen",
               "ctrl+shift+r=reload_config",
             },
-            ["config-file"] = yuki.path("../modules/home/programs/ghostty/common.ghostty"),
+            ["config-file"] = yuki.path("modules/home/programs/ghostty/common.ghostty"),
           },
         },
       },
