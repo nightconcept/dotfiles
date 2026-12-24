@@ -47,6 +47,8 @@ JUNK_EXTS = {
     ".torrent",
     ".nzb",
 }
+# SABnzbd manages this tree, including empty category and staging directories.
+SABNZBD_DIRECTORY = "usenet"
 
 
 def extract_api_key_from_xml(xml_path: str) -> str | None:
@@ -189,24 +191,22 @@ def build_library_index(
 def prune_empty_dirs(root_dir: str, dry_run: bool) -> int:
     """Recursively remove empty subdirectories under root_dir."""
     pruned_count = 0
-    for root, dirs, _ in os.walk(root_dir, topdown=False):
-        if root == root_dir:
+    for entry in os.scandir(root_dir):
+        if entry.name == SABNZBD_DIRECTORY or not entry.is_dir(follow_symlinks=False):
             continue
-        for d in dirs:
-            dir_path = os.path.join(root, d)
-            try:
-                if not os.listdir(dir_path):
-                    if dry_run:
-                        logger.info(
-                            "[DRY RUN] Would remove empty directory: %s",
-                            dir_path,
-                        )
-                    else:
-                        os.rmdir(dir_path)
-                        logger.info("Removed empty directory: %s", dir_path)
-                    pruned_count += 1
-            except OSError as e:
-                logger.debug("Could not remove dir %s: %s", dir_path, e)
+        for root, dirs, _ in os.walk(entry.path, topdown=False):
+            for d in dirs:
+                dir_path = os.path.join(root, d)
+                try:
+                    if not os.listdir(dir_path):
+                        if dry_run:
+                            logger.info("[DRY RUN] Would remove empty directory: %s", dir_path)
+                        else:
+                            os.rmdir(dir_path)
+                            logger.info("Removed empty directory: %s", dir_path)
+                        pruned_count += 1
+                except OSError as e:
+                    logger.debug("Could not remove dir %s: %s", dir_path, e)
     return pruned_count
 
 
@@ -311,6 +311,8 @@ def sweep_downloads(
     kept_count = 0
 
     for item in entries:
+        if item == SABNZBD_DIRECTORY:
+            continue
         item_path = os.path.join(downloads_dir, item)
         norm_item_path = os.path.normpath(item_path)
 
