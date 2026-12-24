@@ -1,0 +1,17 @@
+name: Mirror to GitHub
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  mirror:
+    runs-on: linux
+    steps:
+      - name: Mirror to GitHub
+        run: |
+          set -eux
+          git clone --mirror "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}.git" repo.git
+          cd repo.git
+          git push --mirror "https://nightconcept:${{ secrets.GITHUB_MIRROR_TOKEN }}@github.com/nightconcept/dotfiles.git"
