@@ -1,0 +1,106 @@
+x-watchtower: &watchtower
+  com.centurylinklabs.watchtower.enable: "true"
+
+x-audiomuse: &audiomuse
+  image: ghcr.io/neptunehub/audiomuse-ai:latest
+  restart: unless-stopped
+  labels: *watchtower
+  depends_on:
+    postgres:
+      condition: service_healthy
+
+x-audiomuse-environment: &audiomuse-environment
+  AI_MODEL_PROVIDER: OPENAI
+  OPENAI_SERVER_URL: http://192.168.1.111:8080/v1/chat/completions
+  OPENAI_MODEL_NAME: qwen3.8-flash-next-iq2_xs
+  POSTGRES_USER: audiomuse
+  POSTGRES_PASSWORD: ${AUDIOMUSE_POSTGRES_PASSWORD:?Set AUDIOMUSE_POSTGRES_PASSWORD}
+  POSTGRES_DB: audiomusedb
+  POSTGRES_HOST: postgres
+  POSTGRES_PORT: "5432"
+  TEMP_DIR: /app/temp_audio
+
+services:
+  navidrome:
+    image: deluan/navidrome:latest
+    restart: unless-stopped
+    user: "1000:100"
+    ports:
+      - "127.0.0.1:4533:4533"
+    environment:
+      ND_MUSICFOLDER: /music
+    volumes:
+      - ./navidrome:/data
+      - type: bind
+        source: /mnt/titan/Music
+        target: /music
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: /home/danny/docker/aurral/empty-inbox
+        target: /music/_inbox
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: /home/danny/docker/aurral/empty-inbox
+        target: /music/Airman Show
+        read_only: true
+        bind:
+          create_host_path: false
+    labels: *watchtower
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:4533/ping"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  postgres:
+    image: postgres:15-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: audiomuse
+      POSTGRES_PASSWORD: ${AUDIOMUSE_POSTGRES_PASSWORD:?Set AUDIOMUSE_POSTGRES_PASSWORD}
+      POSTGRES_DB: audiomusedb
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "audiomuse", "-d", "audiomusedb"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    labels: *watchtower
+
+  audiomuse:
+    <<: *audiomuse
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      <<: *audiomuse-environment
+      SERVICE_TYPE: flask
+    volumes:
+      - temp-flask:/app/temp_audio
+      - plugins-flask:/app/plugin/installed
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:8000/"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  audiomuse-worker:
+    <<: *audiomuse
+    cpus: 2
+    environment:
+      <<: *audiomuse-environment
+      SERVICE_TYPE: worker
+    volumes:
+      - temp-worker:/app/temp_audio
+      - plugins-worker:/app/plugin/installed
+
+volumes:
+  postgres-data:
+  temp-flask:
+  temp-worker:
+  plugins-flask:
+  plugins-worker:

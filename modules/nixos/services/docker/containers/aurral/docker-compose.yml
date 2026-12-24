@@ -1,0 +1,47 @@
+services:
+  aurral:
+    image: ghcr.io/lklynet/aurral:latest
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3001:3001"
+      - "192.168.1.118:3001:3001"
+    environment:
+      PUID: "1000"
+      PGID: "100"
+    volumes:
+      - type: bind
+        source: ${AURRAL_CONFIG_DIR:?Set AURRAL_CONFIG_DIR}
+        target: /config
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${AURRAL_MEDIA_DIR:?Set AURRAL_MEDIA_DIR}
+        target: /data
+        bind:
+          create_host_path: false
+      - type: bind
+        source: /mnt/titan/Music
+        target: /library
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: /home/danny/docker/aurral/empty-inbox
+        target: /library/_inbox
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: /home/danny/docker/aurral/empty-inbox
+        target: /library/Airman Show
+        read_only: true
+        bind:
+          create_host_path: false
+    labels:
+      com.centurylinklabs.watchtower.enable: "true"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3001/api/health/live').then(r => { if (!r.ok) process.exit(1) }).catch(() => process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 15s

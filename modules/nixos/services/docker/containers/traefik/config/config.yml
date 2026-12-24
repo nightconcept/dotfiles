@@ -190,6 +190,22 @@ http:
       service: grafana
 
     # Media services on Aerith. These replace the Docker labels they had on Rinoa.
+    aurral:
+      entryPoints:
+        - "http"
+      rule: "Host(`aurral.local.solivan.dev`)"
+      middlewares:
+        - https-redirectscheme
+      service: aurral
+    aurral-secure:
+      entryPoints:
+        - "https"
+      rule: "Host(`aurral.local.solivan.dev`)"
+      middlewares:
+        - secured
+      tls: {}
+      service: aurral
+
     jellyfin:
       entryPoints:
         - "http"
@@ -357,6 +373,12 @@ http:
       loadBalancer:
         servers:
           - url: "http://192.168.1.185:8070"
+        passHostHeader: true
+
+    aurral:
+      loadBalancer:
+        servers:
+          - url: "http://192.168.1.118:3001"
         passHostHeader: true
 
     jellyfin:

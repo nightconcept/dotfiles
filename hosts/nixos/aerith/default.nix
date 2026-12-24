@@ -84,6 +84,7 @@
 
   modules.nixos.docker.containers = {
     jellyfin.enable = true;
+    aurral.enable = true;
     # Replaces the NixOS Plex service; uses its data directory in place.
     plex.enable = true;
     sonarr.enable = true;

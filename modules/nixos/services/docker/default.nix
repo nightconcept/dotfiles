@@ -23,6 +23,7 @@ in {
 
     # Media services
     ./containers/jellyfin
+    ./containers/aurral
     ./containers/plex
     ./containers/libbyrip-converter
 
