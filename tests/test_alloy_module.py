@@ -24,7 +24,7 @@ class RenderConfigTest(unittest.TestCase):
     def test_journal_only_by_default(self):
         """A host without Docker reads the journal and nothing else."""
         config = render_config()
-        self.assertIn('url = "http://192.168.1.185:3100/loki/api/v1/push"', config)
+        self.assertIn('url = "http://192.168.1.110:3100/loki/api/v1/push"', config)
         self.assertIn('loki.source.journal "journal"', config)
         self.assertNotIn("loki.source.docker", config)
 

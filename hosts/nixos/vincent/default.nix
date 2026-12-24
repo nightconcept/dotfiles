@@ -23,10 +23,11 @@
     inherit name url;
     type = "http";
   };
+  ciDisk = "/srv/ci";
 in {
   imports = [
     ./hardware-configuration.nix
-    ./dgm-packages.nix
+    ./titan-games.nix
   ];
 
   # Networking
@@ -55,14 +56,20 @@ in {
     efi.canTouchEfiVariables = false;
     grub = {
       enable = true;
-      device = "/dev/sda"; # Update this to match your actual disk
+      # By ID: with a second disk, sda and sdb may swap between boots.
+      device = "/dev/disk/by-id/scsi-0QEMU_QEMU_HARDDISK_drive-scsi0";
     };
   };
 
-  # After `qm resize` on Locke, the next boot grows the root partition and its
-  # filesystem to the new size (docs/network.md, Locke storage).
-  boot.growPartition = true;
-  fileSystems."/".autoResize = true;
+  # CI's own disk (Proxmox scsi1; docs/forgejo-runners.md, Disk), so a full CI
+  # disk cannot stop this host's other services. Formatted on first use. With
+  # nofail, vincent still boots without it; only the runners stay down.
+  fileSystems.${ciDisk} = {
+    device = "/dev/disk/by-id/scsi-0QEMU_QEMU_HARDDISK_drive-scsi1";
+    fsType = "ext4";
+    autoFormat = true;
+    options = ["nofail" "noatime" "x-systemd.device-timeout=15s"];
+  };
 
   # CI writes and deletes tens of GB a day; the daily trim gives the freed blocks
   # back to Locke's thin pool, which promises more than it holds.
@@ -130,25 +137,13 @@ in {
     gotifyTokenFile = "${gotify.tokenDir}/lan-hosts.token";
   };
 
-  # Central logging (docs/logging.md): Loki and Grafana here, an Alloy agent
-  # on every server. Alloy also takes syslog from the UniFi gateway.
-  modules.nixos.services.logging = {
-    loki = {
+  # Log agent to Rinoa's Loki (docs/logging.md). It also takes syslog from the
+  # UniFi gateway, which is set to send to this address.
+  modules.nixos.services.logging.alloy = {
+    enable = true;
+    ucgSyslog = {
       enable = true;
       listenAddress = "192.168.1.185";
-    };
-    grafana = {
-      enable = true;
-      listenAddress = "192.168.1.185";
-      gotifyUrl = "http://${gotify.listenAddress}:${toString gotify.port}";
-      expectedHosts = ["vincent" "rinoa" "aerith"];
-    };
-    alloy = {
-      enable = true;
-      ucgSyslog = {
-        enable = true;
-        listenAddress = "192.168.1.185";
-      };
     };
   };
 
@@ -226,12 +221,13 @@ in {
     # CI pegged all 10 vCPUs and wrote bursts of 141 MB/s. These keep CI from
     # starving the host's steady services and Ember's file and save server.
     # The write caps are provisional: Ember's S7 sizes them under a CI burst.
+    dindDataDir = "${ciDisk}/dind";
     dindLimits = {
       cpus = "8";
       cpuShares = 256;
       memory = "18g";
-      deviceWriteBps = {"/dev/sda" = "100mb";};
-      deviceWriteIops = {"/dev/sda" = 2000;};
+      deviceWriteBps = {${config.fileSystems.${ciDisk}.device} = "100mb";};
+      deviceWriteIops = {${config.fileSystems.${ciDisk}.device} = 2000;};
     };
   };
 
@@ -264,7 +260,10 @@ in {
       # The account that exists in Gotify's database (the module default is "admin").
       adminUsername = "danny";
       applications = ["uptime-kuma" "watchtower" "hermes-alerts" "flake-updater" "lan-hosts" "grafana-alerts" "image-scan"];
-      diskAlert.enable = true;
+      diskAlert = {
+        enable = true;
+        paths = ["/" ciDisk];
+      };
     };
 
     # Auto-update containers labeled com.centurylinklabs.watchtower.enable=true

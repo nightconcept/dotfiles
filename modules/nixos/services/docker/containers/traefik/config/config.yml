@@ -275,7 +275,7 @@ http:
     grafana:
       loadBalancer:
         servers:
-          - url: "http://192.168.1.185:3000"
+          - url: "http://192.168.1.110:3000"
         passHostHeader: true
     pihole:
       loadBalancer:

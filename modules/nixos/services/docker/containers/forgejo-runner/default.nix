@@ -14,6 +14,14 @@
   # own jobs). The runners' cache proxies reach it over runner-network.
   cachePort = 4001;
 
+  # Where forgejo-dind keeps images and job containers: a host folder when
+  # dindDataDir is set, else a named volume. create_host_path is off so a missing
+  # disk stops the container instead of filling the root disk.
+  dindVolume =
+    if cfg.dindDataDir != null
+    then "      - type: bind\n        source: ${cfg.dindDataDir}\n        target: /var/lib/docker\n        bind:\n          create_host_path: false"
+    else "      - forgejo-dind-data:/var/lib/docker";
+
   # Compose keys for forgejo-dind's limits, indented as service keys.
   limits = cfg.dindLimits;
   blkioEntries = key: devices: render:
@@ -102,6 +110,19 @@ in {
       description = "Enable privileged mode for containers (required for ISO building with mkarchiso)";
     };
 
+    dindDataDir = lib.mkOption {
+      type = lib.types.nullOr lib.types.str;
+      default = null;
+      example = "/srv/ci/dind";
+      description = "Host folder for forgejo-dind's Docker data, on a disk of its own. The service needs that disk mounted. Null keeps the data in a named volume.";
+    };
+
+    minFreeGiB = lib.mkOption {
+      type = lib.types.ints.positive;
+      default = 30;
+      description = "Below this much free space for forgejo-dind, clean up at once instead of waiting for the next scheduled prune.";
+    };
+
     # Every CI job runs inside forgejo-dind, so these cap CI as a whole and
     # leave room for the host's other services. Unset means no limit.
     dindLimits = {
@@ -157,8 +178,12 @@ in {
       after = ["docker.service" "network.target"];
       requires = ["docker.service"];
       wantedBy = ["multi-user.target"];
+      unitConfig = lib.mkIf (cfg.dindDataDir != null) {
+        RequiresMountsFor = [cfg.dindDataDir];
+      };
 
       preStart = ''
+        ${lib.optionalString (cfg.dindDataDir != null) "mkdir -p ${cfg.dindDataDir}"}
         # Generate config.yml with privileged mode enabled
         mkdir -p ${containerPath}/config
         cat > ${containerPath}/config/config.yml <<'EOF'
@@ -224,7 +249,7 @@ in {
             # Named so recreating the container reuses the image cache instead
             # of orphaning a new anonymous /var/lib/docker volume each time.
             volumes:
-              - forgejo-dind-data:/var/lib/docker
+        ${dindVolume}
             networks:
               - runner-network
 
@@ -289,7 +314,7 @@ in {
           cfg.replicas)}
 
         volumes:
-          forgejo-dind-data:
+        ${lib.optionalString (cfg.dindDataDir == null) "  forgejo-dind-data:"}
           forgejo-cache-data:
         ${lib.concatStringsSep "\n" (lib.genList (i: "  forgejo-runner-data-${toString (i + 1)}:") cfg.replicas)}
 
@@ -326,6 +351,36 @@ in {
           "${dind} system prune --all --force --filter until=72h"
           "${dind} volume prune --all --force"
         ];
+      };
+    };
+
+    # Between those runs, clean up as soon as space runs low. Containers and
+    # images younger than two hours stay: a job may be about to use them.
+    systemd.services.forgejo-dind-low-space = {
+      description = "Prune the Forgejo docker-in-docker cache when its disk runs low";
+      after = ["docker-container-forgejo-runners.service"];
+      path = [pkgs.coreutils pkgs.docker];
+      serviceConfig.Type = "oneshot";
+      script = ''
+        dir=${
+          if cfg.dindDataDir != null
+          then cfg.dindDataDir
+          else "/var/lib/docker"
+        }
+        free=$(df --output=avail -BG "$dir" | tail -1 | tr -dc 0-9)
+        [ "$free" -lt ${toString cfg.minFreeGiB} ] || exit 0
+        echo "$free GiB free, under ${toString cfg.minFreeGiB}: pruning"
+        dind="docker exec forgejo-dind docker --host tcp://127.0.0.1:2375"
+        $dind system prune --all --force --filter until=2h
+        $dind volume prune --all --force
+      '';
+    };
+
+    systemd.timers.forgejo-dind-low-space = {
+      wantedBy = ["timers.target"];
+      timerConfig = {
+        OnBootSec = "10min";
+        OnUnitActiveSec = "10min";
       };
     };
 

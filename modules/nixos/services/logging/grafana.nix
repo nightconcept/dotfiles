@@ -101,8 +101,15 @@ in {
 
     listenAddress = lib.mkOption {
       type = lib.types.str;
-      example = "192.168.1.185";
+      example = "192.168.1.110";
       description = "LAN address Grafana listens on. Rinoa's Traefik proxies to it.";
+    };
+
+    extraSources = lib.mkOption {
+      type = lib.types.listOf lib.types.str;
+      default = [];
+      example = ["172.16.0.0/12"];
+      description = "More IPv4 networks allowed to reach Grafana, such as the Docker networks when Traefik runs on this host.";
     };
 
     port = lib.mkOption {
@@ -267,7 +274,7 @@ in {
     networking.firewall = firewall.allowFrom config {
       proto = "tcp";
       inherit (cfg) port;
-      sources = logging.lanSources;
+      sources = logging.lanSources ++ cfg.extraSources;
     };
 
     modules.nixos.docker.healthCheck = lib.mkIf config.modules.nixos.docker.healthCheck.enable {

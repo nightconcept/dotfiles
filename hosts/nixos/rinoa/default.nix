@@ -10,6 +10,7 @@
 in {
   imports = [
     ./hardware-configuration.nix
+    ./dgm-packages.nix
   ];
 
   # Bootloader configuration (override any systemd-boot settings)
@@ -85,10 +86,25 @@ in {
     allowedTCPPorts = [53];
   };
 
-  # Log agent to Vincent's Loki, with Traefik's access log (docs/logging.md).
-  modules.nixos.services.logging.alloy = {
-    enable = true;
-    traefikAccessLog.enable = true;
+  # Central logging (docs/logging.md): Loki and Grafana here, an Alloy agent on
+  # every server. This one also ships Traefik's access log.
+  modules.nixos.services.logging = {
+    loki = {
+      enable = true;
+      listenAddress = "192.168.1.110";
+    };
+    grafana = {
+      enable = true;
+      listenAddress = "192.168.1.110";
+      # Traefik runs on this host, so it arrives from a Docker network.
+      extraSources = ["172.16.0.0/12"];
+      gotifyUrl = "http://192.168.1.185:8070";
+      expectedHosts = ["vincent" "rinoa" "aerith"];
+    };
+    alloy = {
+      enable = true;
+      traefikAccessLog.enable = true;
+    };
   };
 
   # Nightly image scan against Vincent's Trivy server (docs/docker.md).

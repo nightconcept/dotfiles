@@ -18,7 +18,7 @@ in {
 
     listenAddress = lib.mkOption {
       type = lib.types.str;
-      example = "192.168.1.185";
+      example = "192.168.1.110";
       description = "LAN address of the push front (nginx). Loki's own HTTP and gRPC stay on loopback.";
     };
 
@@ -100,7 +100,7 @@ in {
 
         # Retention runs in the compactor. Loki has no size-based limit; at
         # about 250 MB a day raw (roughly 25-40 MB stored) 30 days stays far
-        # under 10 GiB. Vincent's 85% disk alert covers runaway growth.
+        # under 10 GiB.
         compactor = {
           working_directory = "${dataDir}/compactor";
           compaction_interval = "10m";

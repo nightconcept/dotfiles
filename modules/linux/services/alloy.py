@@ -1,7 +1,7 @@
 """Grafana Alloy log agent for Debian and Ubuntu hosts.
 
 Ships journald, and optionally Docker json-file logs, to the central Loki on
-Vincent. The component fragments live in shared/alloy and are the same ones
+Rinoa. The component fragments live in shared/alloy and are the same ones
 the NixOS module (modules/nixos/services/logging/alloy.nix) uses, so every
 host gets the same labels. Runbook: docs/logging.md.
 """
@@ -15,7 +15,7 @@ from pyinfra.operations.util import any_changed
 from modules.linux.module import HostModule
 
 FRAGMENTS = Path(__file__).resolve().parents[3] / "shared" / "alloy"
-DEFAULT_LOKI_URL = "http://192.168.1.185:3100"
+DEFAULT_LOKI_URL = "http://192.168.1.110:3100"
 LISTEN_ADDRESS = "127.0.0.1:12345"
 KEYRING = "/etc/apt/keyrings/grafana.asc"
 SOURCES = "/etc/apt/sources.list.d/grafana.list"

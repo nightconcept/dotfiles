@@ -1,13 +1,13 @@
 # Central logging
 
-Every server ships its logs to one store on Vincent. Grafana shows them and
+Every server ships its logs to one store on Rinoa. Grafana shows them and
 sends alerts to Gotify. This runs next to Wazuh (see [security.md](security.md)):
 Wazuh watches Suricata events; Loki keeps every host's logs for 30 days.
 
 | Piece | Where | Port | Module |
 |---|---|---|---|
-| Loki (store) | Vincent, `192.168.1.185` | TCP 3100 from the LAN: pushes and `/ready` only, through nginx. Loki itself is on `127.0.0.1:3101` | `modules/nixos/services/logging/loki.nix` |
-| Grafana (UI, alerts) | Vincent | TCP 3000, LAN only; `https://grafana.local.solivan.dev` through Rinoa's Traefik | `modules/nixos/services/logging/grafana.nix` |
+| Loki (store) | Rinoa, `192.168.1.110` | TCP 3100 from the LAN: pushes and `/ready` only, through nginx. Loki itself is on `127.0.0.1:3101` | `modules/nixos/services/logging/loki.nix` |
+| Grafana (UI, alerts) | Rinoa | TCP 3000, LAN only; `https://grafana.local.solivan.dev` through Rinoa's Traefik | `modules/nixos/services/logging/grafana.nix` |
 | Alloy (agent), NixOS | Vincent, Rinoa, Aerith | 12345 on loopback (UI, `/-/ready`) | `modules/nixos/services/logging/alloy.nix` |
 | Alloy (agent), Debian/Ubuntu | Terra, Barrett, Quistis | 12345 on loopback | `modules/linux/services/alloy.py` |
 | UniFi syslog listener | Alloy on Vincent | UDP 514, only from `192.168.1.1` | `alloy.nix`, `ucgSyslog` |
@@ -18,7 +18,7 @@ Reading logs needs Grafana: the LAN port answers 403 to every query path
 (`/loki/api/v1/query*`, `labels`, `series`, `tail`). Grafana reads Loki over
 loopback. Pushes are still open to the LAN with no login, so a LAN client could
 write fake log lines; it cannot read them. For `logcli` or a raw query, run it on
-Vincent against `http://127.0.0.1:3101`.
+Rinoa against `http://127.0.0.1:3101`.
 
 ## What gets collected
 
@@ -54,8 +54,7 @@ change with `alloy validate` (the NixOS build runs it too) and
 ## Retention and size
 
 Loki's compactor deletes chunks older than 30 days (`retentionDays`). Loki has
-no size cap; at this volume none is needed. Vincent's hourly Gotify disk alert
-(85 % of `/`) catches runaway growth. Check usage with
+no size cap; at this volume none is needed. Check usage with
 `sudo du -sh /var/lib/loki`. Agents replay at most 12 hours after an outage,
 and Loki rejects lines older than 7 days.
 
@@ -76,12 +75,12 @@ every 12 hours while firing.
 | Traefik 5xx spike | more than 25 5xx responses in 5 min, for 5 min |
 
 After deploying Terra, Barrett or Quistis, add it to `expectedHosts` in
-`hosts/nixos/vincent/default.nix`.
+`hosts/nixos/rinoa/default.nix`.
 
 ## Deploy runbook
 
-Order: secrets, Vincent, the Traefik route, Rinoa and Aerith, the pyinfra
-hosts, then UniFi. Vincent's build fails its sops check until the secrets exist.
+Order: secrets, Rinoa (store and Traefik route), Vincent and Aerith, the pyinfra
+hosts, then UniFi. Rinoa's build fails its sops check until the secrets exist.
 
 ### 1. Secrets
 
@@ -101,26 +100,26 @@ started. For `gotify_token`: the Vincent rebuild also creates the Gotify
 application `grafana-alerts`. Until you have its token, put any placeholder in;
 after the first switch, read the real one with
 `sudo cat /var/lib/docker-containers/gotify/tokens/grafana-alerts.token`, put it
-in sops and run `flake-rebuild vincent` again.
+in sops and run `flake-rebuild rinoa` again.
 
-Check: `nix build .#nixosConfigurations.vincent.config.system.build.sops-nix-manifest`
+Check: `nix build .#nixosConfigurations.rinoa.config.system.build.sops-nix-manifest`
 succeeds.
 
-### 2. Vincent (P1 store, P4 syslog, P5 alerts)
+### 2. Rinoa (P1 store, P2 Traefik log, P5 alerts)
 
 ```sh
-flake-rebuild vincent
+flake-rebuild rinoa
 systemctl status loki grafana alloy --no-pager
-curl -s http://192.168.1.185:3100/ready
-curl -s http://192.168.1.185:3000/api/health
-curl -s http://192.168.1.185:3002/health   # includes Loki, Grafana, Alloy
+curl -s http://192.168.1.110:3100/ready
+curl -s http://192.168.1.110:3000/api/health
+curl -s http://192.168.1.110:3002/health   # includes Loki, Grafana, Alloy
 ```
 
-In Grafana (Explore, data source Loki), this should return Vincent's journal
-and its containers (gotify, uptimekuma, forgejo runners):
+In Grafana (Explore, data source Loki), this should return Rinoa's journal
+and its containers:
 
 ```logql
-sum by (source, container) (count_over_time({host="vincent"}[5m]))
+sum by (source, container) (count_over_time({host="rinoa"}[5m]))
 ```
 
 Alerting > Alert rules shows the folder `Logging` with five rules. Test the
@@ -132,19 +131,19 @@ reaches the Gotify app.
 The Grafana router and service are in `traefik/config/config.yml` (LAN only, `secured`).
 
 Pi-hole: Local DNS > DNS Records, `grafana.local.solivan.dev` to
-`192.168.1.110`. Then `flake-rebuild rinoa` (step 4 does it).
+`192.168.1.110`. Step 2 deploys the route.
 
-### 4. Rinoa and Aerith (P1 agents, P2 Traefik log)
+### 4. Vincent and Aerith (P1 agents, P4 syslog)
 
 ```sh
-flake-rebuild rinoa
+flake-rebuild vincent
 flake-rebuild aerith
 ```
 
 Checks in Grafana:
 
 ```logql
-sum by (host, source) (count_over_time({host=~"rinoa|aerith"}[5m]))
+sum by (host, source) (count_over_time({host=~"vincent|rinoa|aerith"}[5m]))
 {host="rinoa", source="traefik-access"}
 ```
 
@@ -170,7 +169,7 @@ sum by (host, source) (count_over_time({host=~"terra|barrett|quistis"}[5m]))
 ```
 
 Terra and Quistis also show `source="docker"`. Add the hosts to
-`expectedHosts` and rebuild Vincent.
+`expectedHosts` and rebuild Rinoa.
 
 ### 6. UniFi gateway (P4)
 

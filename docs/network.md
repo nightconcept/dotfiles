@@ -142,7 +142,7 @@ The guest storage interfaces have no gateway, DHCP, IPv6, or forwarding. Locke's
 | vincent | ens19 (net1) | BC:24:11:00:6C:F7 | 10.77.0.40/24 | `hosts/nixos/vincent/default.nix` |
 | garnet | ens19 (net1) | BC:24:11:A9:5E:18 | 10.77.0.50/24 | systemd-networkd `/etc/systemd/network/10-mog-storage.network` and `/etc/sysctl.d/90-mog-storage.conf` |
 
-Aerith, Barrett, and Garnet mount `//10.77.0.10/titan`. Garnet uses its existing credentials via `/etc/fstab`; `/etc/fstab.pre-mog-storage` is the pre-cutover backup. Vincent mounts only `//10.77.0.10/titan/Games`, read-only, for the DGM package server (`hosts/nixos/vincent/dgm-packages.nix`). All storage NICs have `firewall=0`.
+Aerith, Barrett, and Garnet mount `//10.77.0.10/titan`. Garnet uses its existing credentials via `/etc/fstab`; `/etc/fstab.pre-mog-storage` is the pre-cutover backup. Vincent mounts only `//10.77.0.10/titan/Games`, for DGM package conversions (`hosts/nixos/vincent/titan-games.nix`). All storage NICs have `firewall=0`.
 Vincent's interface was configured live without restarting services; its new NixOS generation is installed for the next boot. The generation also includes other pending repository changes.
 Locke's `/etc/network/interfaces` backup from before `vmbr3`: `/root/interfaces.pre-vmbr3.20261101-221322`.
 Do not edit Mog's netplan by hand; OMV regenerates it and removes unmanaged files.
@@ -162,20 +162,20 @@ Mog's six 8 TB data disks are passed through (`backup=0`) and are not in the poo
 | mog | 25 GiB | on |
 | barrett | 40 GiB | on |
 | garnet | 93 GiB | on |
-| vincent | 160 GiB | on |
+| vincent | 100 GiB, and 60 GiB for CI | on |
 | aerith | 112 GiB | on |
 | **Promised** | **430 GiB** (pool 370.82 GiB) | |
 
-Vincent's disk goes from 100 to 160 GiB (planned 2026-12-23, for CI's Docker storage; done once `df` on vincent shows it). The pool then promises about 59 GiB more than it holds.
+Vincent gets a second disk of 60 GiB for CI's Docker storage (planned 2026-12-24; done once `df` on vincent shows `/srv/ci`). The pool then promises about 59 GiB more than it holds.
 The owner accepted that (2026-12-23), as the Linux VMs are expected to stay well under their disks: before the change the pool was 65 % used (242 GiB), with Garnet at 28 % of its 93 GiB.
 Rules: overcommit no further. Before adding or growing another disk, shrink one by the same amount. If the pool alert fires, trim the guests first (`sudo fstrim -av`); a full pool stalls every VM on it.
 
-Grow Vincent's disk (its root is the last partition, so nothing moves):
+Add Vincent's CI disk, before deploying the configuration that mounts it:
 
 ```sh
-ssh root@192.168.1.188 qm resize 104 scsi0 160G
-ssh -t vincent sudo reboot    # boot.growPartition and autoResize take the new space
-ssh vincent df -h /
+ssh root@192.168.1.188 qm set 104 --scsi1 local-lvm:60,discard=on,iothread=1
+flake-rebuild vincent    # formats it on first use and mounts it at /srv/ci
+ssh vincent df -h /srv/ci
 ```
 
 Do not take Proxmox snapshots on `local-lvm`; they use pool space beyond the disk sizes. Use `vzdump` to `local` instead.
@@ -198,9 +198,9 @@ Cloudflare tunnel ingress configuration resides outside this repository.
 
 | Host | IP | Role | Runs on |
 |---|---|---|---|
-| **rinoa** | 192.168.1.110 | Docker host: **Traefik reverse proxy**, Forgejo, Prowlarr, Sportarr, Seerr, CrowdSec, Obsidian LiveSync, BookOrbit | Valefor |
+| **rinoa** | 192.168.1.110 | Docker host: **Traefik reverse proxy**, Forgejo, Prowlarr, Sportarr, Seerr, CrowdSec, Obsidian LiveSync, BookOrbit, DGM package server (nginx 8088, Titan `Games` read-only over the LAN), Loki (3100, push only) and Grafana (3000) for [central logging](logging.md) | Valefor |
 | **mog** | 192.168.1.167 | SMB file server | Locke |
-| **vincent** | 192.168.1.185 | Linux Forgejo CI runners ([forgejo-runners.md](forgejo-runners.md)), Uptime Kuma (3001), Gotify (8070), DGM package server (nginx 8088, Titan `Games` read-only over vmbr3), Loki (3100, push only) and Grafana (3000) for [central logging](logging.md), UniFi syslog (UDP 514) | Locke |
+| **vincent** | 192.168.1.185 | Linux Forgejo CI runners ([forgejo-runners.md](forgejo-runners.md)), Uptime Kuma (3001), Gotify (8070), UniFi syslog (UDP 514) for [central logging](logging.md) | Locke |
 | **garnet** | 192.168.1.133 | Ubuntu VM, Titan client | Locke |
 | **barrett** | 192.168.1.112 (reserved) | VPN torrent server (qBittorrent + NordVPN) | Locke |
 | **aerith** | 192.168.1.118 | Plex (Docker, 32400), Jellyfin (8096), Sonarr (8989), Sonarr Anime (8990), Radarr (7878), Recyclarr, Watchtower, download sweeper | Locke (VM 105) |
@@ -316,13 +316,13 @@ Terra's next deployment uses hosted Tailscale and requires its own enrollment.
 
 ## Logging ports
 
-All agents push to Loki on Vincent. See [logging.md](logging.md).
+All agents push to Loki on Rinoa. See [logging.md](logging.md).
 
 | Port | Host | Who may connect |
 |---|---|---|
-| TCP 3100 (Loki push and `/ready` through nginx; queries get 403) | Vincent `192.168.1.185` | `192.168.1.0/24` (host firewall) |
-| TCP 3101 (Loki itself, queries) | Vincent | loopback only (Grafana) |
-| TCP 3000 (Grafana) | Vincent | `192.168.1.0/24`; users go through `https://grafana.local.solivan.dev` on Rinoa |
+| TCP 3100 (Loki push and `/ready` through nginx; queries get 403) | Rinoa `192.168.1.110` | `192.168.1.0/24` (host firewall) |
+| TCP 3101 (Loki itself, queries) | Rinoa | loopback only (Grafana) |
+| TCP 3000 (Grafana) | Rinoa | `192.168.1.0/24` and Rinoa's Docker networks; users go through `https://grafana.local.solivan.dev` on Rinoa |
 | UDP 514 (syslog) | Vincent | the UniFi gateway `192.168.1.1` only |
 | TCP 12345 (Alloy UI, `/-/ready`) | every agent | loopback only |
 
