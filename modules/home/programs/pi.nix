@@ -62,7 +62,7 @@ in {
 
     # Shared DeepSeek key; consider moving it to user.yaml.
     sops.secrets.deepseek_api_key = {
-      sopsFile = ../secrets/reasonix.yaml;
+      sopsFile = ../secrets/deepseek.yaml;
       path = deepseekKeyPath;
       mode = "0400";
     };

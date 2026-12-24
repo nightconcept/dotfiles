@@ -14,7 +14,7 @@ memory at startup and writes them to SABnzbd's private configuration file.
 
 ### DeepSeek API key (pi)
 
-Run `sops modules/home/secrets/reasonix.yaml` and set `deepseek_api_key`. The
+Run `sops modules/home/secrets/deepseek.yaml` and set `deepseek_api_key`. The
 file uses only the personal age recipient. `modules/home/programs/pi.nix`
 decrypts it to `~/.local/share/sops/secrets/deepseek_api_key`, and pi reads it
 through `models.json`.
