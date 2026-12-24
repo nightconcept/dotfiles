@@ -5,7 +5,7 @@ Forgejo is a self-hosted lightweight software forge. Easy to install and low mai
 ## Service Details
 - **URL**: https://forge.solivan.dev
 - **SSH**: Port 2222
-- **Container**: codeberg.org/forgejo/forgejo:11
+- **Container**: codeberg.org/forgejo/forgejo:17 (floating major tag, Watchtower-managed; major bumps manual)
 - **Database**: PostgreSQL 16
 
 ## Initial Setup
