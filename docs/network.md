@@ -167,7 +167,7 @@ Mog's six 8 TB data disks are passed through (`backup=0`) and are not in the poo
 | **Promised** | **430 GiB** (pool 370.82 GiB) | |
 
 Vincent's disk goes from 100 to 160 GiB (planned 2026-12-23, for CI's Docker storage; done once `df` on vincent shows it). The pool then promises about 59 GiB more than it holds.
-That works while the Linux VMs stay well under their disks: before the change the pool was 65 % used (242 GiB), with Garnet at 28 % of its 93 GiB.
+The owner accepted that (2026-12-23), as the Linux VMs are expected to stay well under their disks: before the change the pool was 65 % used (242 GiB), with Garnet at 28 % of its 93 GiB.
 Rules: overcommit no further. Before adding or growing another disk, shrink one by the same amount. If the pool alert fires, trim the guests first (`sudo fstrim -av`); a full pool stalls every VM on it.
 
 Grow Vincent's disk (its root is the last partition, so nothing moves):
