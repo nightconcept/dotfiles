@@ -2,13 +2,7 @@
 yuki.packages {
   winget = {
     "Mozilla.Firefox",
-    "Oracle.VirtualBox",
     "Valve.Steam",
-    "Ubisoft.Connect",
-    "ElectronicArts.EADesktop",
-    -- Samsung Magician: WinUtil's Samsung.SamsungMagician is no longer in the winget
-    -- source; the Microsoft Store (msstore) has it under this id.
-    "XPDDT99J9GKB5C",
   },
 }
 

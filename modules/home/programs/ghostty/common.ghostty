@@ -2,7 +2,7 @@
 #
 # Nix (macOS/Linux) includes this file from programs.ghostty in default.nix.
 # Windows includes it from the config yuki renders for ghostty-windows
-# (windows/yuki/packages/snowfort.lua).
+# (windows/packages/snowfort.lua).
 #
 # Ghostty loads config-file includes after the including file, so values here
 # override the including file. Keep platform-specific keys (shell-integration,

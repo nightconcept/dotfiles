@@ -1,10 +1,15 @@
-require("yuki.backends")
-require("yuki.forts")
-require("yuki.packages.scoop")
-require("yuki.packages.winget")
-require("yuki.packages.npm")
-require("yuki.packages.snowfort")
-require("yuki.packages.snowfort_private")
-require("yuki.system")
-require("yuki.desktop")
-require("yuki.startup")
+require("windows.backends")
+require("windows.forts")
+require("windows.packages.scoop")
+require("windows.packages.winget")
+require("windows.packages.npm")
+require("windows.packages.snowfort")
+require("windows.packages.snowfort_private")
+require("windows.system")
+require("windows.desktop")
+require("windows.startup")
+
+-- Per-host extras (windows/hosts/<name>.lua). Hosts without a file get only the shared set.
+local hosts = { celes = true }
+local host = yuki.hostname():lower()
+if hosts[host] then require("windows.hosts." .. host) end

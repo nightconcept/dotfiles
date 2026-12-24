@@ -22,7 +22,7 @@ Terminal emulators (Ghostty, WezTerm) use `configOnly` mode on non-NixOS systems
 
 **Windows:**
 - [shiweis/ghostty-windows](https://github.com/shiweis/ghostty-windows), packaged as
-  `ghostty-windows` in the snowfort fort and declared in `windows/yuki/packages/snowfort.lua`
+  `ghostty-windows` in the snowfort fort and declared in `windows/packages/snowfort.lua`
 
 ### Ghostty Configuration
 
@@ -32,7 +32,7 @@ Ghostty config file. Platform-specific keys stay out of it:
 - **macOS/Linux**: `modules/home/programs/ghostty/default.nix` includes the common
   file with `config-file` and adds shell integration (fish), keybinds, and macOS/GTK keys.
 - **Windows**: the Windows keys are declared as `settings` on `ghostty-windows` in
-  `windows/yuki/packages/snowfort.lua`. `yuki rebuild` renders them into
+  `windows/packages/snowfort.lua`. `yuki rebuild` renders them into
   `%LOCALAPPDATA%\ghostty\config.ghostty` (the package's snowfort config slot), with a
   `config-file` line pointing at the repo's `common.ghostty`. Changing the Windows keys
   takes a `yuki rebuild`. Edits to `common.ghostty` apply on reload (**Ctrl+Shift+R**).

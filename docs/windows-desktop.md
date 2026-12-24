@@ -37,11 +37,11 @@ config change that needs it.
 
 ## Files
 
-- `windows/yuki/system.lua`: machine settings from `yuki.tweaks` (what WinUtil applied).
-- `windows/yuki/packages/winget.lua`: winget apps.
-- `windows/yuki/desktop.lua`: the Arke fort package, `yuki.shell { file_manager = "arke" }`,
+- `windows/system.lua`: machine settings from `yuki.tweaks` (what WinUtil applied).
+- `windows/packages/winget.lua`: winget apps.
+- `windows/desktop.lua`: the Arke fort package, `yuki.shell { file_manager = "arke" }`,
   `yuki.startup` (Arke in the background at sign-in) and `yuki.taskbar` (the taskbar pins).
-- `windows/yuki/startup.lua`: what celes doesn't start at sign-in or boot (`yuki.startup {
+- `windows/startup.lua`: what celes doesn't start at sign-in or boot (`yuki.startup {
   disable }`, services, `\StartDVR`), Danny's 2026-12-16 choices. See Startup below.
 - `windows/bench/celes-<date>-<label>.toml`: `yuki bench` results, one per phase. Run
   `yuki bench --label <phase>` from `windows/` and commit the file with the change.
@@ -106,10 +106,10 @@ Not applied: no restore point, nothing elevated, no HKLM values, WinUtil untouch
 
 ## Phase 3: system settings (2026-12-16)
 
-`windows/yuki/system.lua` replaces WinUtil (`winutils/winutil-config.json` is deleted and
+`windows/system.lua` replaces WinUtil (`winutils/winutil-config.json` is deleted and
 `install-windows.ps1` no longer runs WinUtil). Each WinUtil tweak is one `yuki.tweaks` call; the
 file says which. Dropped: O&O ShutUp10++ (the explicit tweaks replace it), Wi-Fi Sense and
-HomeGroup (gone from Windows). `windows/yuki/packages/winget.lua` declares WinUtil's install
+HomeGroup (gone from Windows). `windows/packages/winget.lua` declares WinUtil's install
 list that is on celes (Firefox, VirtualBox, Steam, Ubisoft Connect); the winget backend is on.
 
 Applied with restore point #199 "Before Yuki phase 3" taken first. What changed (everything
@@ -242,7 +242,7 @@ Undo:
 
 ## Startup (2026-12-16)
 
-`windows/yuki/startup.lua` stops what Danny doesn't need at sign-in and boot. The apps stay
+`windows/startup.lua` stops what Danny doesn't need at sign-in and boot. The apps stay
 installed. Run entries are disabled as Task Manager does it: Yuki writes `03` and 11 zero bytes
 (`REG_BINARY`) to `Explorer\StartupApproved\Run` (HKCU), or to `Run` or `Run32` in HKLM through
 the elevated yuki (`yuki.startup { disable }`, Yuki b0094da). The Run values stay, so an app

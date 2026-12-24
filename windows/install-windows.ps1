@@ -154,9 +154,9 @@ if ($env:Path -notlike "*$yukiBin*") {
 ##############################################
 # Build the desktop: packages, config, tweaks
 ##############################################
-# Run yuki from the cloned repo's windows/ directory. One elevated child applies machine
+# Run yuki from the cloned repo's root (yuki.lua lives there). One elevated child applies machine
 # settings: one UAC prompt here, none on later runs (tweaks.uac_prompts_off).
-$yukiDir = Join-Path $dotfilesDir 'windows'
+$yukiDir = $dotfilesDir
 if (Test-Path (Join-Path $yukiDir 'yuki.lua')) {
     Push-Location $yukiDir
     yuki rebuild
@@ -304,5 +304,5 @@ catch {
 ##############
 # Done
 ##############
-# Tweaks, packages and the desktop are declared in windows/yuki.lua (WinUtil is no longer used).
-Write-Host "Done. After changing windows/yuki, run ``yuki rebuild`` from the dotfiles windows folder."
+# Tweaks, packages and the desktop are declared in yuki.lua (WinUtil is no longer used).
+Write-Host "Done. After changing the Yuki config, run ``yuki rebuild`` from the dotfiles root."
