@@ -59,6 +59,18 @@ in {
     };
   };
 
+  # After `qm resize` on Locke, the next boot grows the root partition and its
+  # filesystem to the new size (docs/network.md, Locke storage).
+  boot.growPartition = true;
+  fileSystems."/".autoResize = true;
+
+  # CI writes and deletes tens of GB a day; the daily trim gives the freed blocks
+  # back to Locke's thin pool, which promises more than it holds.
+  services.fstrim = {
+    enable = true;
+    interval = "daily";
+  };
+
   # Standard NixOS modules
   modules.nixos = {
     kernel.type = "lts";

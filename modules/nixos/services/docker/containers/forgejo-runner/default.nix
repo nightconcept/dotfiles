@@ -313,7 +313,8 @@ in {
     };
 
     # CI jobs pull images and leave job volumes in dind on every run; drop images
-    # unused for three days and every volume no job container still uses.
+    # unused for three days and every volume no job container still uses. Every six
+    # hours: on 2026-12-23 one busy day of Ember's CI filled Vincent's disk.
     systemd.services.forgejo-dind-prune = let
       dind = "${pkgs.docker}/bin/docker exec forgejo-dind docker --host tcp://127.0.0.1:2375";
     in {
@@ -331,7 +332,7 @@ in {
     systemd.timers.forgejo-dind-prune = {
       wantedBy = ["timers.target"];
       timerConfig = {
-        OnCalendar = "daily";
+        OnCalendar = "00/6:00";
         Persistent = true;
       };
     };

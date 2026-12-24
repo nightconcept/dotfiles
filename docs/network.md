@@ -162,11 +162,22 @@ Mog's six 8 TB data disks are passed through (`backup=0`) and are not in the poo
 | mog | 25 GiB | on |
 | barrett | 40 GiB | on |
 | garnet | 93 GiB | on |
-| vincent | 100 GiB | on |
+| vincent | 160 GiB | on |
 | aerith | 112 GiB | on |
-| **Promised** | **370 GiB** (pool 370.82 GiB) | |
+| **Promised** | **430 GiB** (pool 370.82 GiB) | |
 
-Rules: the pool is not overcommitted. Before adding or growing a disk, shrink another by the same amount.
+Vincent's disk goes from 100 to 160 GiB (planned 2026-12-23, for CI's Docker storage; done once `df` on vincent shows it). The pool then promises about 59 GiB more than it holds.
+That works while the Linux VMs stay well under their disks: before the change the pool was 65 % used (242 GiB), with Garnet at 28 % of its 93 GiB.
+Rules: overcommit no further. Before adding or growing another disk, shrink one by the same amount. If the pool alert fires, trim the guests first (`sudo fstrim -av`); a full pool stalls every VM on it.
+
+Grow Vincent's disk (its root is the last partition, so nothing moves):
+
+```sh
+ssh root@192.168.1.188 qm resize 104 scsi0 160G
+ssh -t vincent sudo reboot    # boot.growPartition and autoResize take the new space
+ssh vincent df -h /
+```
+
 Do not take Proxmox snapshots on `local-lvm`; they use pool space beyond the disk sizes. Use `vzdump` to `local` instead.
 `locke-pool-alert.timer` (from `scripts/locke-pool-alert.sh`, installed by hand) sends a Gotify `host-alerts` message when pool data or metadata reaches 90 %.
 Shrink procedure and history: [plan 002](exec-plans/active/002-locke-zero-overcommit.plan.md).

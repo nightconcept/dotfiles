@@ -48,6 +48,13 @@ The runner (`code.forgejo.org/forgejo/runner:13.3.0`) and dind
 Watchtower. On 2026-12-10 Watchtower tried to replace a wedged dind under the
 runners. Bump the tags in the module by hand, then rebuild vincent when no job runs.
 
+## Disk
+
+CI's images, job volumes and caches live on vincent's root disk (160 GiB) with its other services.
+`forgejo-dind-prune` runs every six hours: images unused for three days, and volumes no job uses.
+Run it by hand with `ssh -t vincent sudo systemctl start forgejo-dind-prune`. Four parts of Ember's
+Linux suite at once take over 20 GiB, and each stops if less than 25 GB is free.
+
 ## Health and alerts
 
 Two Uptime Kuma monitors on vincent alert through Gotify:
