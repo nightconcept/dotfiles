@@ -57,6 +57,7 @@ The migration does not add a separate deployment entrypoint.
 - Actual accepts the existing password and lists the existing budget files.
 - Paisa opens the existing journal.
 - Neither host accepts connections on ports 5006 or 7500.
+- Both Ledger syncs run `git pull --ff-only` first, so Rinoa picks up fixes pushed from other machines.
 - Rinoa enables both Ledger timers. Terra disables both timers.
 - Existing containers retain their previous health status.
 

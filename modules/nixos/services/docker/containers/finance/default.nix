@@ -8,6 +8,9 @@
   containerPath = "/var/lib/docker-containers/finance";
   ledgerPath = "/home/danny/git/ledger";
   misePackage = pkgs.callPackage ../../../../../../pkgs/mise/package.nix {};
+  # Fixes are pushed from other machines, so each sync starts from origin. Fast
+  # forward only: a diverged or conflicting checkout fails here, before any sync.
+  pull = "git pull --ff-only && ";
   syncService = description: command: {
     inherit description;
     after = ["docker-container-finance.service" "network-online.target"];
@@ -24,7 +27,7 @@
         "UV_PYTHON_DOWNLOADS=never"
         "MISE_AUTO_INSTALL=0"
       ];
-      ExecStart = "${misePackage}/bin/mise exec -- ${pkgs.bash}/bin/bash -c ${lib.escapeShellArg command}";
+      ExecStart = "${misePackage}/bin/mise exec -- ${pkgs.bash}/bin/bash -c ${lib.escapeShellArg (pull + command)}";
     };
   };
 in {
