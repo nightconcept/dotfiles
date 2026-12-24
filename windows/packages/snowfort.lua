@@ -10,6 +10,7 @@ yuki.packages {
         main = {
           settings = {
             -- The port loads its bundled PowerShell integration automatically.
+            command = "pwsh",
             ["shell-integration"] = "detect",
             -- CTRL modifier, matching Linux.
             keybind = {
