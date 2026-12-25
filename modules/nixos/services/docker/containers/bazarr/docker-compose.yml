@@ -1,0 +1,36 @@
+services:
+  bazarr:
+    image: lscr.io/linuxserver/bazarr:latest
+    container_name: bazarr
+    restart: always
+    networks:
+      - proxy
+    environment:
+      - PUID=${PUID}
+      - PGID=${PGID}
+      - TZ=${TZ}
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:6767/api/system/ping"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    ports:
+      - "${WEBUI_PORT}:6767"
+    # The media paths match Sonarr's and Radarr's, so Bazarr needs no path mappings.
+    volumes:
+      - type: bind
+        source: ${CONFIG_PATH}
+        target: /config
+      - type: bind
+        source: ${TVSHOWS_PATH}
+        target: /tv
+      - type: bind
+        source: ${MOVIES_PATH}
+        target: /movies
+    labels:
+      - "com.centurylinklabs.watchtower.enable=true"
+
+networks:
+  proxy:
+    external: true

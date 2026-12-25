@@ -9,7 +9,7 @@ Docker services are managed as Nix modules in `/modules/nixos/services/docker/co
 
 Available container modules include:
 - **Media**: jellyfin, plex
-- ***arr Stack**: sonarr, sonarr-anime, radarr, sportarr, recyclarr, prowlarr, readarr, flaresolverr
+- ***arr Stack**: sonarr, sonarr-anime, radarr, bazarr, sportarr, recyclarr, prowlarr, readarr, flaresolverr
 - **Books**: audiobookshelf, calibre, calibre-web, readarr-books
 - **Home Automation**: homepage, uptime-kuma, gotify
 - **Infrastructure**: traefik, portainer, watchtower (Nicholas Fedor fork), cloudflare-tunnel
@@ -384,6 +384,35 @@ web route and PriceBuddy route remain restricted to the LAN.
 Upstream PriceBuddy prints environment variables and the initial password on
 startup. Its Docker log driver is disabled to avoid storing those credentials.
 Application logs in the persistent storage volume remain available for diagnosis.
+
+## Bazarr on Aerith
+
+Bazarr finds subtitles for Sonarr and Radarr and saves them beside the video. Its web
+UI is `https://bazarr.local.solivan.dev` or `http://192.168.1.118:6767`. Sonarr Anime is
+not connected.
+
+**It downloads only when asked.** Ask with `bazarr-get`, on Aerith:
+
+```bash
+ssh aerith bazarr-get find "severance"          # prints "show 12" or "movie 34"
+ssh aerith bazarr-get show 12 --season 2 --dry-run  # lists what is missing
+ssh aerith bazarr-get show 12 --season 2
+ssh aerith bazarr-get movie 34
+```
+
+It requests English, skips anything that already has an English track or file, and
+stops at 20 episodes a run (`--limit`) to protect the provider's daily quota. It
+exits 1 if a subtitle was not found.
+
+How automatic downloads stay off: the unit sets the scheduled searches and upgrades
+to never on every start. That is not enough, because Bazarr's hourly Sonarr sync
+also searches for new episodes. So new shows and movies get the languages profile
+`On demand`, which lists no languages, and nothing counts as missing. **Assigning a
+profile with languages to a show turns automatic downloads on for it.**
+
+The unit reads the *arr API keys from their `config.xml` files. The provider login is
+not in Git: enter the OpenSubtitles.com username (not the email address) and password
+once, under **Settings > Providers**.
 
 ## Sportarr on Rinoa
 

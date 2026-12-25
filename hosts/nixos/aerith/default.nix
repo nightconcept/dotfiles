@@ -90,6 +90,8 @@
     sonarr.enable = true;
     sonarr-anime.enable = true;
     radarr.enable = true;
+    # Subtitles, only on request: bazarr-get.
+    bazarr.enable = true;
     # Reads the *arr API keys from their local config.xml files.
     recyclarr.enable = true;
     watchtower = {
@@ -118,6 +120,7 @@
       "sonarr"
       "sonarr-anime"
       "radarr"
+      "bazarr"
       "recyclarr"
       "watchtower"
     ];
@@ -143,6 +146,10 @@
         name = "Radarr direct";
         url = "http://127.0.0.1:7878/ping";
       }
+      {
+        name = "Bazarr direct";
+        url = "http://127.0.0.1:6767/api/system/ping";
+      }
     ];
     afterUnits = [
       "docker-container-plex.service"
@@ -150,6 +157,7 @@
       "docker-container-sonarr.service"
       "docker-container-sonarr-anime.service"
       "docker-container-radarr.service"
+      "docker-container-bazarr.service"
       "docker-container-recyclarr.service"
       "docker-container-watchtower.service"
     ];

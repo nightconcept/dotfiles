@@ -265,6 +265,20 @@ http:
       tls: {}
       service: radarr
 
+    bazarr:
+      entryPoints:
+        - "http"
+      rule: "Host(`bazarr.local.solivan.dev`)"
+      middlewares:
+        - https-redirectscheme
+      service: bazarr
+    bazarr-secure:
+      entryPoints:
+        - "https"
+      rule: "Host(`bazarr.local.solivan.dev`)"
+      tls: {}
+      service: bazarr
+
 #endregion
 #region services
   services:
@@ -403,6 +417,12 @@ http:
       loadBalancer:
         servers:
           - url: "http://192.168.1.118:7878"
+        passHostHeader: true
+
+    bazarr:
+      loadBalancer:
+        servers:
+          - url: "http://192.168.1.118:6767"
         passHostHeader: true
 
 #endregion

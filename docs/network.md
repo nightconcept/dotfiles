@@ -203,7 +203,7 @@ Cloudflare tunnel ingress configuration resides outside this repository.
 | **vincent** | 192.168.1.185 | Linux Forgejo CI runners ([forgejo-runners.md](forgejo-runners.md)), Uptime Kuma (3001), Gotify (8070), UniFi syslog (UDP 514) for [central logging](logging.md) | Locke |
 | **garnet** | 192.168.1.133 | Ubuntu VM, Titan client | Locke |
 | **barrett** | 192.168.1.112 (reserved) | VPN torrent server (qBittorrent + NordVPN) | Locke |
-| **aerith** | 192.168.1.118 | Plex (Docker, 32400), Jellyfin (8096), Sonarr (8989), Sonarr Anime (8990), Radarr (7878), Recyclarr, Watchtower, download sweeper | Locke (VM 105) |
+| **aerith** | 192.168.1.118 | Plex (Docker, 32400), Jellyfin (8096), Sonarr (8989), Sonarr Anime (8990), Radarr (7878), Bazarr (6767), Recyclarr, Watchtower, download sweeper | Locke (VM 105) |
 | **terra** | 192.168.1.111 (ethernet `enp4s0`, DHCP; previously 192.168.1.173 on Wi-Fi, MAC `8c:86:dd:77:63:28`) | Central remote development PC and GPU host (AMD Radeon AI PRO R9700): LLM inference, Hermes, OpenRig. Ubuntu, pyinfra-managed | bare metal, not a VM |
 | **tidus** | 192.168.1.159 | NixOS Linux development PC (Dell Latitude 7420, Hyprland) | bare metal |
 | **quistis** (formerly cloud; see [quistis.md](quistis.md#rename-from-cloud)) | 192.168.1.51 (wired Ethernet) | Windows Forgejo CI runner; runs Windows in Docker. Debian 13 | bare metal (laptop, i7-1165G7, 16 GB) |

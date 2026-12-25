@@ -28,6 +28,7 @@ in {
     ./containers/libbyrip-converter
 
     # *arr stack
+    ./containers/bazarr
     ./containers/prowlarr
     ./containers/radarr
     ./containers/recyclarr
