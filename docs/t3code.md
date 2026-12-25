@@ -1,7 +1,7 @@
 # T3 Code
 
 T3 Code installs and updates itself (`t3`, from npm) and keeps its state in `~/.t3`.
-Dotfiles manages one part of it: the providers in `~/.t3/userdata/settings.json`.
+Dotfiles manages the providers in `~/.t3/userdata/settings.json`, and what happens when memory runs out.
 Module: `modules/home/programs/t3code.nix`, enabled for terra in `home/default.nix`.
 
 ## How the settings are managed
@@ -13,6 +13,15 @@ T3 reloads the file while it runs; no restart is needed.
 
 A provider setting changed in T3's own settings screen lasts until the next switch,
 which puts back the module's value. To keep a change, make it in the module.
+
+## Out of memory
+
+Agents run in transient user scopes (`t3code-*.scope`). systemd's default is to stop a
+whole scope when the kernel OOM-kills one process in it. On terra on 2026-12-24 one
+runaway script ended every agent that way. The module sets `DefaultOOMPolicy=continue`
+in `~/.config/systemd/user.conf`, so only the killed process dies. It applies to all of
+the user's units, which then keep running after an OOM kill. A unit with its own
+`OOMPolicy=` is unchanged. Check with `systemctl --user show -p DefaultOOMPolicy`.
 
 ## Edea (Hermes)
 

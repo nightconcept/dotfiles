@@ -62,6 +62,11 @@ in {
   };
 
   config = lib.mkIf cfg.enable {
+    # Agents run in transient user scopes. By default systemd stops the whole scope
+    # when the kernel OOM-kills one process in it, which ends every agent session
+    # there. Let only that process die. Applies to all of this user's units.
+    systemd.user.settings.Manager.DefaultOOMPolicy = "continue";
+
     home.activation.t3codeProviders = lib.hm.dag.entryAfter ["writeBoundary"] ''
       settings="${home}/.t3/userdata/settings.json"
       $DRY_RUN_CMD mkdir -p "$(dirname "$settings")"
