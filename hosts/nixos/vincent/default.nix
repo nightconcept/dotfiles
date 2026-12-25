@@ -192,12 +192,12 @@ in {
 
   # Forgejo Runners
   # Linux pool of the CI label contract (docs/forgejo-runners.md): 3 replicas x
-  # 2 slots. Jobs are short (p50 under a minute); the 6 slots share dindLimits'
-  # 8 CPUs, so a burst queues less but cannot take the whole host.
+  # 1 slot. Six Ember test jobs at once need about 30 GB, which the root disk
+  # does not have. Rotom's lane_cap (terra) must stay below the slot count.
   modules.nixos.docker.containers.forgejo-runner = {
     enable = true;
     replicas = 3;
-    capacity = 2;
+    capacity = 1;
     labels = [
       "docker"
       "amd64"

@@ -12,7 +12,7 @@ no runner has makes the job wait forever. Use only these labels:
 
 | Pool | Host | Labels to use in `runs-on` | Slots |
 |---|---|---|---|
-| Linux amd64 | vincent | `ubuntu-latest`, `ubuntu-24.04`, `ubuntu-22.04`, `linux`, `docker` | 6 (3 replicas x 2) |
+| Linux amd64 | vincent | `ubuntu-latest`, `ubuntu-24.04`, `ubuntu-22.04`, `linux`, `docker` | 3 (3 replicas x 1) |
 | Windows x64 | quistis | `windows-latest`, `windows-2025` | 2 |
 | macOS arm64 | auron | `macos-latest`, `macos-arm64` | 1 |
 
