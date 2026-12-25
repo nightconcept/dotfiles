@@ -72,6 +72,17 @@ Two Uptime Kuma monitors on vincent alert through Gotify:
 
 Read the check by hand: `curl http://192.168.1.110:3003/health`.
 
+## A compiler crashes the same way on every file
+
+Seen 2026-12-25: `gcc` in `node:lts-trixie` hit an internal compiler error on almost every file, on vincent only.
+Its `cc1` was right on disk, but vincent's page cache held it with one bit flipped, so each job crashed until the
+page was dropped. Locke has eight non-ECC DIMMs from four kits at 2800 MT/s, the likely cause (not proven, no memory
+test yet). Check a suspect binary in the job's image with `dpkg -V`, then evict it from the cache and rerun the job:
+
+```sh
+ssh vincent "docker exec forgejo-dind docker -H tcp://127.0.0.1:2375 run --rm node:lts-trixie sh -c 'dpkg -V; dd if=<file> iflag=nocache count=0; dpkg -V'"
+```
+
 ## Recover a wedged docker-in-docker on vincent
 
 Signs: `forgejo-dind` shows `(unhealthy)`; `docker exec` into it fails with
