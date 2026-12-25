@@ -162,21 +162,11 @@ Mog's six 8 TB data disks are passed through (`backup=0`) and are not in the poo
 | mog | 25 GiB | on |
 | barrett | 40 GiB | on |
 | garnet | 93 GiB | on |
-| vincent | 100 GiB, and 60 GiB for CI | on |
+| vincent | 100 GiB | on |
 | aerith | 112 GiB | on |
-| **Promised** | **430 GiB** (pool 370.82 GiB) | |
+| **Promised** | **370 GiB** (pool 370.82 GiB) | |
 
-Vincent gets a second disk of 60 GiB for CI's Docker storage (planned 2026-12-24; done once `df` on vincent shows `/srv/ci`). The pool then promises about 59 GiB more than it holds.
-The owner accepted that (2026-12-23), as the Linux VMs are expected to stay well under their disks: before the change the pool was 65 % used (242 GiB), with Garnet at 28 % of its 93 GiB.
-Rules: overcommit no further. Before adding or growing another disk, shrink one by the same amount. If the pool alert fires, trim the guests first (`sudo fstrim -av`); a full pool stalls every VM on it.
-
-Add Vincent's CI disk, before deploying the configuration that mounts it:
-
-```sh
-ssh root@192.168.1.188 qm set 104 --scsi1 local-lvm:60,discard=on,iothread=1
-flake-rebuild vincent    # formats it on first use and mounts it at /srv/ci
-ssh vincent df -h /srv/ci
-```
+The pool is fully promised, not overcommitted. Rules: do not overcommit it. Before adding or growing another disk, shrink one by the same amount. If the pool alert fires, trim the guests first (`sudo fstrim -av`); a full pool stalls every VM on it.
 
 Do not take Proxmox snapshots on `local-lvm`; they use pool space beyond the disk sizes. Use `vzdump` to `local` instead.
 `locke-pool-alert.timer` (from `scripts/locke-pool-alert.sh`, installed by hand) sends a Gotify `host-alerts` message when pool data or metadata reaches 90 %.

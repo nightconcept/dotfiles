@@ -23,7 +23,8 @@
     inherit name url;
     type = "http";
   };
-  ciDisk = "/srv/ci";
+  # By ID, so the name does not depend on probe order.
+  rootDisk = "/dev/disk/by-id/scsi-0QEMU_QEMU_HARDDISK_drive-scsi0";
 in {
   imports = [
     ./hardware-configuration.nix
@@ -56,23 +57,12 @@ in {
     efi.canTouchEfiVariables = false;
     grub = {
       enable = true;
-      # By ID: with a second disk, sda and sdb may swap between boots.
-      device = "/dev/disk/by-id/scsi-0QEMU_QEMU_HARDDISK_drive-scsi0";
+      device = rootDisk;
     };
   };
 
-  # CI's own disk (Proxmox scsi1; docs/forgejo-runners.md, Disk), so a full CI
-  # disk cannot stop this host's other services. Formatted on first use. With
-  # nofail, vincent still boots without it; only the runners stay down.
-  fileSystems.${ciDisk} = {
-    device = "/dev/disk/by-id/scsi-0QEMU_QEMU_HARDDISK_drive-scsi1";
-    fsType = "ext4";
-    autoFormat = true;
-    options = ["nofail" "noatime" "x-systemd.device-timeout=15s"];
-  };
-
   # CI writes and deletes tens of GB a day; the daily trim gives the freed blocks
-  # back to Locke's thin pool, which promises more than it holds.
+  # back to Locke's thin pool, whose space is fully promised.
   services.fstrim = {
     enable = true;
     interval = "daily";
@@ -217,17 +207,19 @@ in {
       "ubuntu-22.04:docker://ghcr.io/catthehacker/ubuntu:act-22.04"
       "ubuntu-24.04:docker://ghcr.io/catthehacker/ubuntu:act-24.04"
     ];
+    # CI shares the 100 GiB root disk. The default of 30 GiB would prune the job
+    # images every ten minutes; Ember's suite stops below 25 GB free.
+    minFreeGiB = 25;
     # From vincent's measured load (Ember's docs/plans/ember-server.md, 5.1):
     # CI pegged all 10 vCPUs and wrote bursts of 141 MB/s. These keep CI from
     # starving the host's steady services and Ember's file and save server.
     # The write caps are provisional: Ember's S7 sizes them under a CI burst.
-    dindDataDir = "${ciDisk}/dind";
     dindLimits = {
       cpus = "8";
       cpuShares = 256;
       memory = "18g";
-      deviceWriteBps = {${config.fileSystems.${ciDisk}.device} = "100mb";};
-      deviceWriteIops = {${config.fileSystems.${ciDisk}.device} = 2000;};
+      deviceWriteBps = {${rootDisk} = "100mb";};
+      deviceWriteIops = {${rootDisk} = 2000;};
     };
   };
 
@@ -260,10 +252,7 @@ in {
       # The account that exists in Gotify's database (the module default is "admin").
       adminUsername = "danny";
       applications = ["uptime-kuma" "watchtower" "hermes-alerts" "flake-updater" "lan-hosts" "grafana-alerts" "image-scan" "fleet-check"];
-      diskAlert = {
-        enable = true;
-        paths = ["/" ciDisk];
-      };
+      diskAlert.enable = true;
     };
 
     # Auto-update containers labeled com.centurylinklabs.watchtower.enable=true

@@ -50,11 +50,10 @@ runners. Bump the tags in the module by hand, then rebuild vincent when no job r
 
 ## Disk
 
-CI's images, job containers and job volumes live on a disk of their own, `/srv/ci` (60 GiB, Proxmox
-`scsi1`), so CI cannot fill the root disk. The shared Actions cache (about 10 GiB) stays on the root disk.
-If the disk is missing, vincent boots and only the runners stay down.
+CI's images, job containers, job volumes and the shared Actions cache (about 10 GiB) live on vincent's
+root disk (100 GiB) with its other services. A separate CI disk was planned and dropped (2026-12-24).
 `forgejo-dind-prune` runs every six hours: images unused for three days, and volumes no job uses.
-`forgejo-dind-low-space` checks every ten minutes and prunes at once below 30 GiB free (all but the last two hours).
+`forgejo-dind-low-space` checks every ten minutes and prunes at once below 25 GiB free (all but the last two hours).
 Run it by hand with `ssh -t vincent sudo systemctl start forgejo-dind-prune`. Four parts of Ember's
 Linux suite at once take over 20 GiB, and each stops if less than 25 GB is free.
 
