@@ -29,11 +29,19 @@ The Hermes pin selects the release; its PM lock selects Python and tools.
 Environment variables no longer override llama.cpp or llama-swap source versions.
 
 `modules/linux/ai/catalog.py` records model IDs, files, serving arguments, and the default model.
-llama-swap serves two models and runs one at a time:
+llama-swap serves one model:
 
 - `qwen4-35b-a3b` (default, Hermes uses it): Qwen4-35B-A3B IQ4R-V4 + DFlash2 on Radiance 2.7.0, 262K context.
   Measured 2026-12-09: ~245 t/s single-stream, EdeaBench 85.4; see [Radiance tuning](#radiance-tuning).
-- `qwen3.8-flash-next-iq2_xs` (alias `qfn`): Qwen3.8 Flash Next IQ2_XS on Strata, an option, not the default.
+
+### Archived models
+
+Moved to `/mnt/lancelot/ai/models/` on 2026-12-27 because nothing used them. Each old path under
+`/mnt/storage/llm-models/` is a symlink to the archive.
+
+- Qwen3.8 Flash Next (`qfn`), in `qfn/`: the IQ2_XS and IQ3_XXS GGUF files, pack, MTP and DFlash2 layers.
+  To serve it again, move the files back and restore its catalog entry from git history.
+- ComfyUI checkpoints, in `comfyui-checkpoints/`: ComfyUI still finds them, but loads from the HDD array.
 
 ## Radiance
 
@@ -107,7 +115,8 @@ forces `</think>` at the budget) no reply was empty: 8K 0 of 6, 12K 0 of 6 on 2.
 
 ## Strata
 
-Strata builds one engine, `build-hip-flashnext` (geometry `flash_next`), under `~/git/Strata`.
+No model is on Strata while `qfn` is archived, so a deploy keeps the checkout and venv and builds no
+engine. With a `flash_next` model, Strata builds one engine, `build-hip-flashnext` (geometry `flash_next`), under `~/git/Strata`.
 Each model has its own config, written by the module, and the shared serve venv is `terminal/.venv`.
 The module does not build packs or MTP layers; their paths are checked and a missing one stops the deploy.
 Strata model shards retain their repository revision and SHA-256 hashes.

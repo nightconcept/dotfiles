@@ -1,4 +1,4 @@
-"""Checks for the Radiance and Strata entries in the model catalog."""
+"""Checks for the model catalog."""
 
 import unittest
 
@@ -9,27 +9,23 @@ from modules.linux.ai.catalog import (
     RADIANCE,
     RADIANCE_CONTAINER,
     RADIANCE_PORT,
-    STRATA_BUILDS,
     radiance_models,
     render_llama_swap_config,
     render_radiance_config,
-    render_strata_config,
     strata_models,
 )
 
 
 class CatalogTest(unittest.TestCase):
-    """Qwen4 on Radiance is the default; Flash Next on Strata is an option."""
+    """Qwen4 on Radiance is the only served model."""
 
     def test_router_models(self):
-        """The router serves the default first and Flash Next as a second entry."""
+        """The router serves only the default; Flash Next is archived."""
         config = render_llama_swap_config()
         self.assertEqual(DEFAULT_MODEL_ID, "qwen4-35b-a3b")
-        self.assertEqual(
-            [m["id"] for m in MODEL_CATALOG], [DEFAULT_MODEL_ID, "qwen3.8-flash-next-iq2_xs"]
-        )
+        self.assertEqual([m["id"] for m in MODEL_CATALOG], [DEFAULT_MODEL_ID])
         self.assertIn('"qwen4-35b-a3b":', config)
-        self.assertIn('"qwen3.8-flash-next-iq2_xs":', config)
+        self.assertEqual(strata_models(), [])
 
     def test_qwen4_runs_on_radiance(self):
         """Qwen4 is a pinned Docker image behind a fixed port, stopped by name."""
@@ -53,22 +49,6 @@ class CatalogTest(unittest.TestCase):
         self.assertIn("thinking-token-budget: 12288", yaml)
         self.assertIn(f"max-model-len: {DEFAULT_CONTEXT}", yaml)
         self.assertIn("kv-cache-dtype: i8", yaml)
-
-    def test_each_strata_model_uses_its_geometry_build(self):
-        """Only Flash Next is on Strata, on its own geometry build."""
-        for model in strata_models():
-            config = render_strata_config(model)
-            geometry = model["strata"]["geometry"]
-            self.assertEqual(config["exe"], f"{STRATA_BUILDS[geometry]}/strata")
-        self.assertEqual({m["strata"]["geometry"] for m in strata_models()}, {"flash_next"})
-        self.assertNotIn("q4_lite", STRATA_BUILDS)
-
-    def test_qfn_config_keys(self):
-        """The Flash Next config keeps its MTP drafter and the HIP tuning file."""
-        config = render_strata_config(strata_models()[0])
-        self.assertEqual(config["drafting"], "mtp")
-        self.assertIn("--mtp", config["args"])
-        self.assertIn("STRATA_HIPBLASLT_TUNING", config["env"])
 
 
 if __name__ == "__main__":

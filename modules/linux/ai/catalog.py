@@ -11,7 +11,7 @@ from modules.linux.ai.versions import VERSIONS
 
 MODEL_DIR = "/mnt/storage/llm-models"
 LLAMA_CPP_SERVER = "/opt/llama-cpp/llama-server"
-# Strata serves Qwen3.8 Flash Next IQ2_XS as a non-default option. modules/linux/ai/strata/
+# Strata serves no model at present (docs/ai.md, Archived models). modules/linux/ai/strata/
 # clones it, builds the engine, fetches each "strata" entry's shards, and writes its config.
 STRATA_REPO = VERSIONS["strata"]["repo"]
 # Build this release's source for terra's R9700 (gfx1201), rather than using an older
@@ -28,8 +28,6 @@ STRATA_BUILDS = {
 }
 STRATA_ALLOWED_HOSTS = "terra,terra.nclabs.net,192.168.1.111"
 STRATA_DATA_DIR = f"{MODEL_DIR}/Strata-data"
-QFN_PACK = f"{STRATA_DATA_DIR}/packs/iq2_xs"
-QFN_GGUF = f"{STRATA_DATA_DIR}/models/IQ2_XS/Qwen3.8-Flash-Next-GSQ-RCO-IQ2_XS"
 
 # Radiance serves Qwen4-35B-A3B from its Docker image (modules/linux/ai/radiance.py). The image
 # brings its own ROCm userland; the host gives /dev/kfd and /dev/dri. memlock is unlimited in the
@@ -151,62 +149,6 @@ MODEL_CATALOG: list[dict[str, Any]] = [
                 # Qwen4 ends ~1 in 3 long thinking turns with no answer (docs/ai.md, Thinking
                 # budget); forcing </think> at 12K tokens stopped it in 18 of 18 replays.
                 "thinking-token-budget": 12288,
-            },
-        },
-    },
-    {
-        # Not the default: Qwen4 on Radiance replaced it (EdeaBench 84.6 vs 85.4 at 98 vs 177 t/s).
-        # Strata needs the whole GPU; llama-swap stops Radiance before starting it.
-        # LD_LIBRARY_PATH is cleared so the unit's libraries do not shadow Strata's.
-        # Strata refuses unknown Host headers, and llama-swap passes the client's through.
-        "id": "qwen3.8-flash-next-iq2_xs",
-        "files": [],
-        "cmd": strata_cmd("strata-iq2_xs.json"),
-        "aliases": ["qfn"],
-        "context": 131072,
-        "strata": {
-            "geometry": "flash_next",
-            "config": f"{STRATA_DIR}/strata-iq2_xs.json",
-            # The model files stay where they are; the module never downloads or moves them.
-            "shards": [],
-            "required_paths": [
-                QFN_PACK,
-                f"{QFN_GGUF}-00001-of-00002.gguf",
-                f"{QFN_GGUF}-00002-of-00002.gguf",
-                f"{STRATA_DATA_DIR}/mtp/rt",
-                f"{STRATA_TERMINAL_DIR}/data/expert-profile.bin",
-            ],
-            "server_config": {
-                "args": [
-                    "--pack",
-                    QFN_PACK,
-                    "--native",
-                    f"{QFN_GGUF}-00001-of-00002.gguf",
-                    "--ple-gguf",
-                    f"{QFN_GGUF}-00002-of-00002.gguf",
-                    "--expert-profile",
-                    f"{STRATA_TERMINAL_DIR}/data/expert-profile.bin",
-                    "--expert-cache",
-                    "auto",
-                    "--prefill",
-                    "auto",
-                    "--spec",
-                    "4",
-                    "--spec-min-p",
-                    "0.5",
-                    "--mtp",
-                    f"{STRATA_DATA_DIR}/mtp/rt",
-                    "--max-context",
-                    "131072",
-                    "--kv",
-                    "int8",
-                    "--kv-resident",
-                    "32768",
-                ],
-                "tokenizer": f"{QFN_PACK}/tokenizer",
-                "model_name": "qwen3.8-flash-next-iq2_xs",
-                "log": f"{STRATA_DIR}/strata-iq2_xs.log",
-                "drafting": "mtp",
             },
         },
     },
