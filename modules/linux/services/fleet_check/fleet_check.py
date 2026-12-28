@@ -103,7 +103,6 @@ FLEET_SOFTWARE = (
     "prowlarr",
     "seerr",
     "audiobookshelf",
-    "calibre",
     "watchtower",
     "flaresolverr",
     "qbittorrent",

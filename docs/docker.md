@@ -10,7 +10,7 @@ Docker services are managed as Nix modules in `/modules/nixos/services/docker/co
 Available container modules include:
 - **Media**: jellyfin, plex
 - ***arr Stack**: sonarr, sonarr-anime, radarr, bazarr, sportarr, recyclarr, prowlarr, readarr, flaresolverr
-- **Books**: audiobookshelf, calibre, calibre-web, readarr-books
+- **Books**: audiobookshelf, readarr-books
 - **Home Automation**: homepage, uptime-kuma, gotify
 - **Infrastructure**: traefik, portainer, watchtower (Nicholas Fedor fork), cloudflare-tunnel
 - **Media requests**: seerr (the supported successor to Overseerr and Jellyseerr)

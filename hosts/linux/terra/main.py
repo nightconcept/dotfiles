@@ -1,5 +1,4 @@
 from modules.linux.ai.module import AIStackModule
-from modules.linux.programs.books.module import BooksModule
 from modules.linux.programs.colab import ColabModule
 from modules.linux.programs.docker import DockerModule
 from modules.linux.programs.home_manager import HomeManagerModule
@@ -26,7 +25,6 @@ titan = TitanMountModule()
 tailscale = TailscaleModule()
 wifi_power_save = WiFiPowerSaveModule()
 docker = DockerModule()
-books = BooksModule()
 kosync = KoreaderSyncModule()
 watchtower = WatchtowerModule()
 titan_backup = TitanBackupModule()
@@ -58,7 +56,6 @@ image_scan.deploy()
 FleetCheckModule().deploy()
 
 # Deploy services
-books.deploy()
 kosync.deploy()
 watchtower.deploy()
 titan_backup.deploy()

@@ -12,7 +12,7 @@ Docker containers are Nix modules in `containers/`. Each defines compose config,
 |----------|-----------|
 | Media | jellyfin, plex, seerr |
 | *arr Stack | sonarr, sonarr-anime, radarr, bazarr, sportarr, recyclarr, prowlarr, readarr, flaresolverr |
-| Books | audiobookshelf, calibre, calibre-web, readarr-books |
+| Books | audiobookshelf, readarr-books |
 | Home Automation | homepage, uptime-kuma, gotify |
 | Infrastructure | traefik, portainer, watchtower (Nicholas Fedor fork), cloudflare-tunnel |
 | Authentication | vaultwarden |

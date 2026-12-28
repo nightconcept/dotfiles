@@ -305,7 +305,6 @@ in {
             accepted_statuscodes = ["200-299" "300-399" "401"];
           })
         (http "qBittorrent HTTP direct" "http://192.168.1.112:8112/")
-        (http "Terra Calibre Web direct" "http://192.168.1.111:8083/")
         (http "Terra model API direct" "http://192.168.1.111:8080/v1/models")
 
         # Host-local aggregators inspect expected containers, Docker health,
@@ -338,7 +337,7 @@ in {
         (http "Actual Budget routed" "https://budget.local.solivan.dev/")
         (http "Paisa Ledger routed" "https://ledger.local.solivan.dev/")
         (http "qBittorrent routed" "https://qbittorrent.local.solivan.dev/")
-        (http "Calibre Web" "https://books.local.solivan.dev/")
+        (http "BookOrbit LAN" "https://books.local.solivan.dev/")
         (http "Libby converter" "https://converter.local.solivan.dev/")
         (http "Valefor routed" "https://valefor.local.solivan.dev/")
         (http "Locke routed" "https://locke.local.solivan.dev/")

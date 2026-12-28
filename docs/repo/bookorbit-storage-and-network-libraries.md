@@ -44,8 +44,8 @@ for a tree another catalog server manages. [Installation guide](https://bookorbi
 | Network-mount behavior | The Compose file has no Calibre-specific CIFS health gate. | BookOrbit officially supports a network mount, but requires watcher-off plus scheduled/manual scans for dependable discovery. |
 | Failure behavior | If Titan is absent, Calibre's local library remains available; its Titan-mounted input folders are unavailable. | If Titan is absent or unreadable, scans can find no books and writes can fail with permission errors. The Rinoa service requires the Titan mount and waits for it before starting. |
 
-The Calibre comparison is from the current repository Compose and module
-configuration: [Calibre Compose](../../modules/linux/programs/books/docker-compose.yml),
+Calibre-Web was removed from terra on 2026-12-28; the comparison describes the
+stack as it was. See also
 [BookOrbit Compose](../../modules/nixos/services/docker/containers/bookorbit/docker-compose.yml),
 and [Rinoa host definition](../../hosts/nixos/rinoa/default.nix).
 
