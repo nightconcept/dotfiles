@@ -1,6 +1,9 @@
 # T3 Code
 
-T3 Code installs and updates itself (`t3`, from npm) and keeps its state in `~/.t3`.
+T3 Code installs and updates itself and keeps its state in `~/.t3`. The `t3` command is
+its own launcher at `~/.local/bin/t3`, put there by `t3 install`, so `t3 update` keeps it
+current. An older npm-installed `t3` stays on its own version and can't read the database
+after an update; remove it with `npm uninstall -g --prefix ~/.local t3`, then run `t3 install`.
 Dotfiles manages the providers in `~/.t3/userdata/settings.json`, and what happens when memory runs out.
 Module: `modules/home/programs/t3code.nix`, enabled for terra in `home/default.nix`.
 

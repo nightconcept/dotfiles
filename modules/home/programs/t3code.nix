@@ -1,6 +1,6 @@
 # T3 Code provider settings.
 #
-# T3 Code installs itself (npm, `t3 up`) and rewrites ~/.t3/userdata/settings.json
+# T3 Code installs itself (`t3 install`, `t3 up`) and rewrites ~/.t3/userdata/settings.json
 # as you use it (favorites, folded projects). So this module does not own the file:
 # on each switch it deep-merges the providers below into `providerInstances` and
 # leaves every other key alone. T3 reloads the file while it runs.
