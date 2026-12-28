@@ -73,11 +73,10 @@ class CatalogTest(unittest.TestCase):
         self.assertIn("kv-cache-dtype: i8", yaml)
 
     def test_default_radiance_model(self):
-        """Nemochonk runs its own pinned image with the benchmarked settings."""
+        """Nemochonk runs the shared pinned image with the benchmarked settings."""
         model = radiance_models()[0]
         self.assertEqual(model["id"], DEFAULT_MODEL_ID)
-        self.assertIn(RADIANCE["nemochonk"]["image"], model["cmd"])
-        self.assertIn("@sha256:", RADIANCE["nemochonk"]["image"])
+        self.assertIn(RADIANCE["image"], model["cmd"])
         self.assertIn(f"/configs/{DEFAULT_MODEL_ID}.yaml", model["cmd"])
         yaml = render_radiance_config(model)
         self.assertIn("memory: {gpu-headroom-mib: 96, host-headroom-mib: 4096}", yaml)

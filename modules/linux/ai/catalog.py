@@ -40,8 +40,8 @@ NEMOCHONK_DIR = f"{MODEL_DIR}/nemochonk"
 # The context EdeaBench ran (docs/ai.md, Nemochonk); longer is untested on 32 GB.
 NEMOCHONK_CONTEXT = 131072
 
-# Radiance serves models from its Docker images (modules/linux/ai/radiance.py). An image brings its
-# own ROCm userland; the host gives /dev/kfd and /dev/dri. memlock is unlimited in the container
+# Radiance serves every model from one Docker image (modules/linux/ai/radiance.py). The image brings
+# its own ROCm userland; the host gives /dev/kfd and /dev/dri. memlock is unlimited in the container
 # because Radiance pins tables and offloaded weights in host RAM.
 RADIANCE = VERSIONS["radiance"]
 RADIANCE_MODEL_DIR = f"{MODEL_DIR}/radiance"
@@ -80,7 +80,7 @@ def _gid(name: str, default: int) -> int:
         return default
 
 
-def radiance_cmd(config_name: str, image: str) -> str:
+def radiance_cmd(config_name: str) -> str:
     """Return the llama-swap command that serves one Radiance YAML config in Docker.
 
     A container left over from a crash would hold the name and the card, so it is removed first.
@@ -110,7 +110,7 @@ def radiance_cmd(config_name: str, image: str) -> str:
         f"{RADIANCE_MODEL_DIR}:/models:ro",
         "-v",
         f"{RADIANCE_CONFIG_DIR}:/configs:ro",
-        image,
+        RADIANCE["image"],
         "--config",
         f"/configs/{config_name}",
     ]
@@ -151,15 +151,13 @@ def _radiance_entry(
     return {
         "id": model_id,
         "files": [],
-        "cmd": radiance_cmd(config, pin.get("image", RADIANCE["image"])),
+        "cmd": radiance_cmd(config),
         "cmd_stop": f"docker stop -t 30 {RADIANCE_CONTAINER}",
         "proxy": f"http://127.0.0.1:{RADIANCE_PORT}",
         "check_endpoint": "/v1/models",
         "aliases": aliases,
         "context": context,
         "radiance": {
-            "image": pin.get("image", RADIANCE["image"]),
-            "release": pin.get("release", RADIANCE["release"]),
             "repo_id": pin["repo_id"],
             "revision": pin["revision"],
             "sha256": pin["sha256"],

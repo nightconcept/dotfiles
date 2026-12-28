@@ -33,8 +33,8 @@ Environment variables no longer override llama.cpp or llama-swap source versions
 llama-swap serves one of these at a time:
 
 - `nemochonk-nano-iq2r-xl` (default, Hermes and pi use it; alias `nemochonk`): NemoChonk Nano 95B-A7B
-  IQ2R-XL + MTP on Radiance 2.12.0, 131K context, high effort. See [Nemochonk](#nemochonk).
-- `qwen4-35b-a3b`: Qwen4-35B-A3B IQ4R-V4 + DFlash2 on Radiance 2.7.0, 262K context. The default until
+  IQ2R-XL + MTP on Radiance, 131K context, high effort. See [Nemochonk](#nemochonk).
+- `qwen4-35b-a3b`: Qwen4-35B-A3B IQ4R-V4 + DFlash2 on Radiance, 262K context. The default until
   2026-12-27.
 
 To change the default, set `DEFAULT_MODEL_ID` and `DEFAULT_CONTEXT` in the catalog and
@@ -57,7 +57,9 @@ image brings its own ROCm userland and gets `/dev/kfd` and `/dev/dri`. llama-swa
 rewrites aliases to the YAML's model name (`useModelName`), and stops it with `docker stop`. The unit's
 `ExecStopPost` removes the container too, so it never holds the card after llama-swap stops.
 
-Each model pins its own image. Both use the one container name, which is the tenant Rotom knows.
+Every model runs the one image pinned under `[radiance]` in `versions.toml` (2.12.0 since 2026-12-28), and
+the one container name, which is the tenant Rotom knows. The Qwen4 tuning and thinking-budget numbers below
+were measured on 2.7.0 and 2.9.0.
 
 Qwen4 needs 29 GB of VRAM and ~25 GB of host RAM, most of it pinned (the 19 GiB PLE n-gram table and the token
 embedding), so the container runs with `--ulimit memlock=-1:-1`; the host's limit is unchanged. The
