@@ -76,6 +76,8 @@
         modules.home.programs.openrig.enable = true;
         # Ghostty is installed by apt. The configOnly stub package would shadow it on PATH.
         programs.ghostty.package = lib.mkForce null;
+        # Ghostty opens a non-login shell, which skips the exec fish in .bash_profile.
+        programs.ghostty.settings.command = "/home/danny/.nix-profile/bin/fish";
         modules.home.programs.t3code = {
           enable = true;
           hermes.enable = true;
