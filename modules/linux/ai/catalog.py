@@ -11,8 +11,9 @@ from modules.linux.ai.versions import VERSIONS
 
 MODEL_DIR = "/mnt/storage/llm-models"
 LLAMA_CPP_SERVER = "/opt/llama-cpp/llama-server"
-# modules/linux/ai/strata/ installs its ROCm toolkit, clones it, builds each engine, fetches each
-# "strata" entry's files, and writes its config.
+# Off in versions.toml (see STRATA_ENABLED). When on, modules/linux/ai/strata/ installs its ROCm
+# toolkit, clones it, builds each engine, fetches each "strata" entry's files and writes its config.
+STRATA_ENABLED = bool(VERSIONS["strata"].get("enabled", False))
 STRATA_REPO = VERSIONS["strata"]["repo"]
 # Built from source for terra's R9700 (gfx1201). Rerun comparisons after changing this pin.
 STRATA_TAG = VERSIONS["strata"]["release"]
@@ -56,7 +57,7 @@ NEMOCHONK_RADIANCE_ID = "nemochonk-nano-iq2r-xl"
 # NemoChonk on Radiance since 2026-12-28: it beats the Strata build on EdeaBench (docs/ai.md).
 DEFAULT_MODEL_ID = NEMOCHONK_RADIANCE_ID
 DEFAULT_CONTEXT = NEMOCHONK_CONTEXT
-# The Strata build and Qwen4 are kept for switching back (docs/ai.md).
+# Qwen4 is kept for switching back, and so is the Strata build, which is off (docs/ai.md).
 QWEN4_ID = "qwen4-35b-a3b"
 QWEN4_CONTEXT = 262144
 BENCHMARK_MODEL_IDS: list[str] = []
@@ -169,6 +170,42 @@ def _radiance_entry(
     }
 
 
+# Served only when STRATA_ENABLED.
+STRATA_CATALOG: list[dict[str, Any]] = [
+    {
+        # Needs 31.5 GB of VRAM and pins ~33 GB of host RAM; llama-swap runs one model at a time.
+        "id": NEMOCHONK_ID,
+        "files": [],
+        "cmd": strata_cmd("nemochonk-iq3_s.json"),
+        "aliases": [],
+        "context": NEMOCHONK_CONTEXT,
+        "strata": {
+            "engine": "nemochonk",
+            "config": f"{STRATA_DIR}/nemochonk-iq3_s.json",
+            "files": {
+                NEMOCHONK_DIR: [
+                    _hf_file(NEMOCHONK, *(NEMOCHONK[k] for k in ("filename", "size", "sha256")))
+                ],
+                f"{NEMOCHONK_DIR}/tokenizer": [
+                    _hf_file(NEMOCHONK["tokenizer"], name, size, sha256)
+                    for name, (size, sha256) in NEMOCHONK["tokenizer"]["files"].items()
+                ],
+            },
+            "server_config": {
+                "args": [
+                    "--model",
+                    f"{NEMOCHONK_DIR}/{NEMOCHONK['filename']}",
+                    "--ctx",
+                    str(NEMOCHONK_CONTEXT),
+                ],
+                "tokenizer": f"{NEMOCHONK_DIR}/tokenizer",
+                "model_name": NEMOCHONK_ID,
+                "log": f"{STRATA_DIR}/nemochonk-iq3_s.log",
+            },
+        },
+    },
+]
+
 MODEL_CATALOG: list[dict[str, Any]] = [
     # The default. It takes the whole GPU; 1.4 GiB of experts that do not fit sit in host RAM.
     _radiance_entry(
@@ -213,38 +250,7 @@ MODEL_CATALOG: list[dict[str, Any]] = [
             "reasoning-effort": "high",
         },
     ),
-    {
-        # Needs 31.5 GB of VRAM and pins ~33 GB of host RAM; llama-swap runs one model at a time.
-        "id": NEMOCHONK_ID,
-        "files": [],
-        "cmd": strata_cmd("nemochonk-iq3_s.json"),
-        "aliases": [],
-        "context": NEMOCHONK_CONTEXT,
-        "strata": {
-            "engine": "nemochonk",
-            "config": f"{STRATA_DIR}/nemochonk-iq3_s.json",
-            "files": {
-                NEMOCHONK_DIR: [
-                    _hf_file(NEMOCHONK, *(NEMOCHONK[k] for k in ("filename", "size", "sha256")))
-                ],
-                f"{NEMOCHONK_DIR}/tokenizer": [
-                    _hf_file(NEMOCHONK["tokenizer"], name, size, sha256)
-                    for name, (size, sha256) in NEMOCHONK["tokenizer"]["files"].items()
-                ],
-            },
-            "server_config": {
-                "args": [
-                    "--model",
-                    f"{NEMOCHONK_DIR}/{NEMOCHONK['filename']}",
-                    "--ctx",
-                    str(NEMOCHONK_CONTEXT),
-                ],
-                "tokenizer": f"{NEMOCHONK_DIR}/tokenizer",
-                "model_name": NEMOCHONK_ID,
-                "log": f"{STRATA_DIR}/nemochonk-iq3_s.log",
-            },
-        },
-    },
+    *(STRATA_CATALOG if STRATA_ENABLED else []),
     # Qwen4 needs 29 GB of VRAM and ~25 GB of pinned host RAM.
     _radiance_entry(
         QWEN4_ID,

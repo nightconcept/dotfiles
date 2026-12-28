@@ -1,6 +1,7 @@
 """Deploy Terra's inference engines, model router, and Hermes agent together."""
 
 from modules.linux.ai.alerts.module import HermesIocAlertModule
+from modules.linux.ai.catalog import STRATA_ENABLED
 from modules.linux.ai.hermes import HermesModule
 from modules.linux.ai.llama_cpp import LlamaCppModule
 from modules.linux.ai.llama_swap import LlamaSwapModule
@@ -20,7 +21,8 @@ class AIStackModule:
         """Prepare models and engines before routing requests and updating Hermes."""
         LLMModelsModule().deploy()
         RadianceModule().deploy()
-        StrataModule().deploy()
+        if STRATA_ENABLED:
+            StrataModule().deploy()
         llama_cpp = LlamaCppModule()
         if llama_cpp.enabled:
             llama_cpp.deploy()

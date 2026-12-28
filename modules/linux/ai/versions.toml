@@ -37,6 +37,9 @@ filename = "nemochonk-nano-iq2r-xl-mtp.rad"
 sha256 = "0cf759967d5efcdb21e0201ae13ac5339a000a2bdeab798d08a174c34c29a586"
 
 [strata]
+# Off since 2026-12-28: terra serves Radiance only. The deploy then builds no engine, fetches no model and
+# serves no Strata entry; files already on disk stay. To use Strata again: set enabled = true and deploy.
+enabled = false
 repo = "https://github.com/Niko1221/Strata.git"
 release = "v0.2.44"
 commit = "464a7bde8c67caf98a65a971fa8bc9856720941c"

@@ -8,7 +8,7 @@ The deployment order is:
 
 1. Prepare model storage and catalog files.
 2. Pull the pinned Radiance image, verify its model container, and write `/etc/radiance/*.yaml`.
-3. Prepare Strata, its engine build, and its model packs.
+3. Prepare Strata, its engine build, and its model packs, only when it is enabled (it is off).
 4. Prepare llama.cpp when it is enabled; otherwise remove `/opt/llama-cpp`.
 5. Configure and restart llama-swap, unless Rotom's GPU lease window is open.
 6. Prepare the pinned Hermes runtime and update its model config.
@@ -34,8 +34,6 @@ llama-swap serves one of these at a time:
 
 - `nemochonk-nano-iq2r-xl` (default, Hermes and pi use it; alias `nemochonk`): NemoChonk Nano 95B-A7B
   IQ2R-XL + MTP on Radiance 2.12.0, 131K context, high effort. See [Nemochonk](#nemochonk).
-- `nemochonk-gsq-rco-iq3_s`: the same model as GSQ-RCO IQ3_S on Strata, 131K context. The default on
-  2026-12-27.
 - `qwen4-35b-a3b`: Qwen4-35B-A3B IQ4R-V4 + DFlash2 on Radiance 2.7.0, 262K context. The default until
   2026-12-27.
 
@@ -123,7 +121,12 @@ forces `</think>` at the budget) no reply was empty: 8K 0 of 6, 12K 0 of 6 on 2.
 2.9.0; every turn went on to a tool call. 12K keeps more room to plan. A request's own
 `thinking_token_budget` overrides it.
 
-## Strata
+## Strata (off)
+
+Strata is off since 2026-12-28: `enabled = false` under `[strata]` in `versions.toml`. The deploy builds no
+engine and llama-swap serves no Strata model. The checkout, toolkit and GGUF files stay on disk. To use it
+again, set `enabled = true`, deploy, and add `nemochonk-gsq-rco-iq3_s` back to `otherLocalModelIds` in
+`modules/home/programs/pi.nix`. When enabled:
 
 The deploy installs the pinned ROCm toolkit (AMD's TheRock tarball) into `/opt/therock-<release>`, moves the
 `~/git/Strata` checkout to the pinned tag, builds `build-hip-nemochonk/strata-nemochonk` with that toolkit,

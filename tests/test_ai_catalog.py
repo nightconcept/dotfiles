@@ -13,30 +13,33 @@ from modules.linux.ai.catalog import (
     RADIANCE,
     RADIANCE_CONTAINER,
     RADIANCE_PORT,
+    STRATA_CATALOG,
+    STRATA_ENABLED,
     STRATA_ROCM_DIR,
     radiance_models,
     render_llama_swap_config,
     render_radiance_config,
     render_strata_config,
-    strata_models,
 )
 
 
 class CatalogTest(unittest.TestCase):
-    """Nemochonk on Radiance is the default; its Strata build and Qwen4 stay available."""
+    """Nemochonk on Radiance is the default; Qwen4 stays available and Strata is off."""
 
     def test_router_models(self):
-        """The router serves the default and the two fallbacks."""
+        """The router serves the default and Qwen4, and no Strata entry."""
         config = render_llama_swap_config()
         self.assertEqual(DEFAULT_MODEL_ID, NEMOCHONK_RADIANCE_ID)
-        ids = [NEMOCHONK_RADIANCE_ID, NEMOCHONK_ID, QWEN4_ID]
+        ids = [NEMOCHONK_RADIANCE_ID, QWEN4_ID]
         self.assertEqual([m["id"] for m in MODEL_CATALOG], ids)
         for model_id in ids:
             self.assertIn(f'"{model_id}":', config)
+        self.assertFalse(STRATA_ENABLED)
+        self.assertNotIn(NEMOCHONK_ID, config)
 
     def test_nemochonk_runs_on_the_pinned_toolkit(self):
         """The config points at the built engine, the pinned ROCm and the pinned model files."""
-        (model,) = strata_models()
+        (model,) = STRATA_CATALOG
         config = render_strata_config(model)
         self.assertEqual(config["lib_dirs"], [f"{STRATA_ROCM_DIR}/lib"])
         self.assertTrue(config["exe"].endswith("/build-hip-nemochonk/strata-nemochonk"))
