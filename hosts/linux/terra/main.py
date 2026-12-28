@@ -9,6 +9,7 @@ from modules.linux.programs.ssh import SSHModule
 from modules.linux.programs.storage import StorageModule
 from modules.linux.programs.titan_backup.module import TitanBackupModule
 from modules.linux.programs.watchtower.module import WatchtowerModule
+from modules.linux.programs.xfce.module import XfceModule
 from modules.linux.services.alloy import AlloyModule
 from modules.linux.services.egress_watch import EgressWatchModule
 from modules.linux.services.fleet_check.module import FleetCheckModule
@@ -31,6 +32,7 @@ titan_backup = TitanBackupModule()
 hf = HuggingFaceModule()
 colab = ColabModule()
 rustdesk = RustDeskModule()
+xfce = XfceModule()
 ai = AIStackModule()
 # Terra's Docker uses the json-file log driver, so read containers too.
 alloy = AlloyModule(docker=True)
@@ -64,4 +66,5 @@ titan_backup.deploy()
 hf.deploy()
 colab.deploy()
 rustdesk.deploy()
+xfce.deploy()
 ai.deploy()
