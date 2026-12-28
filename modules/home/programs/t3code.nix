@@ -67,6 +67,14 @@ in {
     # there. Let only that process die. Applies to all of this user's units.
     systemd.user.settings.Manager.DefaultOOMPolicy = "continue";
 
+    # T3 starts agents from its own user service, whose PATH has no Nix profile
+    # since the 2026-12-28 upgrade to Ubuntu 26.04, so it couldn't find claude,
+    # codex, pi or agy. T3 writes t3code.service itself, so add PATH as a drop-in.
+    xdg.configFile."systemd/user/t3code.service.d/path.conf".text = ''
+      [Service]
+      Environment=PATH=${home}/.nix-profile/bin:/nix/var/nix/profiles/default/bin:${home}/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+    '';
+
     home.activation.t3codeProviders = lib.hm.dag.entryAfter ["writeBoundary"] ''
       settings="${home}/.t3/userdata/settings.json"
       $DRY_RUN_CMD mkdir -p "$(dirname "$settings")"
