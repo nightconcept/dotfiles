@@ -20,7 +20,8 @@ Hermes skips the router model-list check during that window.
 
 ## Software and model pins
 
-`modules/linux/ai/versions.toml` records software pins for Radiance, llama.cpp, llama-swap, Strata, and Hermes.
+`modules/linux/ai/versions.toml` records software pins for Radiance, llama.cpp, llama-swap, Strata (with its
+ROCm toolkit and Nemochonk's files), and Hermes.
 The Radiance pin is a Docker image digest plus the model container's repository revision and SHA-256.
 Git source pins use full commit hashes.
 The Strata release label describes its commit and selects the initial shallow clone.
@@ -29,10 +30,13 @@ The Hermes pin selects the release; its PM lock selects Python and tools.
 Environment variables no longer override llama.cpp or llama-swap source versions.
 
 `modules/linux/ai/catalog.py` records model IDs, files, serving arguments, and the default model.
-llama-swap serves one model:
+llama-swap serves one of these at a time:
 
-- `qwen4-35b-a3b` (default, Hermes uses it): Qwen4-35B-A3B IQ4R-V4 + DFlash2 on Radiance 2.7.0, 262K context.
-  Measured 2026-12-09: ~245 t/s single-stream, EdeaBench 85.4; see [Radiance tuning](#radiance-tuning).
+- `nemochonk-gsq-rco-iq3_s` (default, Hermes and pi use it; alias `nemochonk`): NemoChonk Nano 95B-A7B
+  GSQ-RCO IQ3_S on Strata, 131K context. See [Nemochonk](#nemochonk).
+- `qwen4-35b-a3b`: Qwen4-35B-A3B IQ4R-V4 + DFlash2 on Radiance 2.7.0, 262K context. The default until
+  2026-12-27; to make it the default again, set `DEFAULT_MODEL_ID` and `DEFAULT_CONTEXT` in the catalog and
+  `localModelId` in `modules/home/programs/pi.nix`. See [Radiance tuning](#radiance-tuning).
 
 ### Archived models
 
@@ -40,7 +44,7 @@ Moved to `/mnt/lancelot/ai/models/` on 2026-12-27 because nothing used them. Eac
 `/mnt/storage/llm-models/` is a symlink to the archive.
 
 - Qwen3.8 Flash Next (`qfn`), in `qfn/`: the IQ2_XS and IQ3_XXS GGUF files, pack, MTP and DFlash2 layers.
-  To serve it again, move the files back and restore its catalog entry from git history.
+  To serve it again, move the files back and restore its catalog entry and Strata build from git history.
 - ComfyUI checkpoints, in `comfyui-checkpoints/`: ComfyUI still finds them, but loads from the HDD array.
 
 ## Radiance
@@ -115,18 +119,35 @@ forces `</think>` at the budget) no reply was empty: 8K 0 of 6, 12K 0 of 6 on 2.
 
 ## Strata
 
-No model is on Strata while `qfn` is archived, so a deploy keeps the checkout and venv and builds no
-engine. With a `flash_next` model, Strata builds one engine, `build-hip-flashnext` (geometry `flash_next`), under `~/git/Strata`.
-Each model has its own config, written by the module, and the shared serve venv is `terminal/.venv`.
-The module does not build packs or MTP layers; their paths are checked and a missing one stops the deploy.
-Strata model shards retain their repository revision and SHA-256 hashes.
-The existing GGUF downloads retain their filename-based installation behavior.
-The module does not delete existing model data during a deploy.
+The deploy installs the pinned ROCm toolkit (AMD's TheRock tarball) into `/opt/therock-<release>`, moves the
+`~/git/Strata` checkout to the pinned tag, builds `build-hip-nemochonk/strata-nemochonk` with that toolkit,
+prepares `terminal/.venv`, puts the model files in place and writes `~/git/Strata/nemochonk-iq3_s.json`.
+The toolkit archive stays in `/mnt/storage/llm-models/toolchains/`.
+Only Strata uses it: the config's `lib_dirs` points at it, and `/opt/rocm` is unchanged.
+AMD publishes no checksum for the archive; the pin is the hash of the archive tested on terra.
 
-These pins select source revisions and selected downloads.
-The system ROCm packages and compilers remain host dependencies, outside this manifest.
-The llama.cpp build cache still uses the source revision and HIP library presence.
-Changes to compiler packages or build flags require an explicit rebuild of that engine.
+Model files are pinned by repository revision and SHA-256. The module does not delete existing model data.
+
+## Nemochonk
+
+NemoChonk Nano 95B-A7B (preview), GSQ-RCO IQ3_S, 37 GiB GGUF in `/mnt/storage/llm-models/nemochonk/`.
+
+- **Toolkit:** built with ROCm 7.2.3 it writes gibberish on gfx1201
+  ([Strata 11968](https://github.com/Niko1221/Strata/issues/11968)); 7.14.1 is correct. After changing the
+  toolkit or Strata pin, read some real output before trusting speed numbers: token counts do not show it.
+- **Footprint:** ~31.5 GiB of VRAM and ~40 GiB resident host RAM, so it leaves no room for other GPU work
+  and little for heavy CPU jobs. Load takes 80 s with a warm page cache, up to ~8 min cold.
+- **Limits:** text only, one request decodes at a time (others wait), 131K context (longer is untested).
+  No drafter: the DMTP5 file is not used.
+
+Measured 2026-12-27 (PCIe Gen4 x8, Resizable BAR off): chat decode 89 t/s, agent decode 83 t/s, prefill
+~2,900 t/s at 32K. EdeaBench v2.6, judged by claude-opus-5-5.r7:
+
+| Model | Total | Quality (no speed) | Run time, 10 tasks |
+|---|---:|---:|---:|
+| Nemochonk (mean of three k=1 runs) | 67.3 | 82.5 | 52 min |
+| Qwen4 on Radiance | 42.7 | 33.5 | 67 min |
+| Qwen3.8 Flash Next IQ2_XS | 26.5 | 24.8 | 81 min |
 
 ## llama.cpp (off)
 

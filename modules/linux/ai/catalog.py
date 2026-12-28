@@ -11,23 +11,33 @@ from modules.linux.ai.versions import VERSIONS
 
 MODEL_DIR = "/mnt/storage/llm-models"
 LLAMA_CPP_SERVER = "/opt/llama-cpp/llama-server"
-# Strata serves no model at present (docs/ai.md, Archived models). modules/linux/ai/strata/
-# clones it, builds the engine, fetches each "strata" entry's shards, and writes its config.
+# modules/linux/ai/strata/ installs its ROCm toolkit, clones it, builds each engine, fetches each
+# "strata" entry's files, and writes its config.
 STRATA_REPO = VERSIONS["strata"]["repo"]
-# Build this release's source for terra's R9700 (gfx1201), rather than using an older
-# packaged Qwen engine. Rerun comparisons on the same build after changing this pin.
+# Built from source for terra's R9700 (gfx1201). Rerun comparisons after changing this pin.
 STRATA_TAG = VERSIONS["strata"]["release"]
 STRATA_COMMIT = VERSIONS["strata"]["commit"]
 STRATA_DIR = "/home/danny/git/Strata"
 # v0.2.x keeps the server and its Python environment under terminal/.
 STRATA_TERMINAL_DIR = f"{STRATA_DIR}/terminal"
 STRATA_PYTHON = f"{STRATA_TERMINAL_DIR}/.venv/bin/python"
-# The engine geometry is fixed at build time, so each geometry has its own build directory.
-STRATA_BUILDS = {
-    "flash_next": f"{STRATA_DIR}/build-hip-flashnext",
+STRATA_ROCM = VERSIONS["strata"]["rocm"]
+STRATA_ROCM_DIR = f"/opt/therock-{STRATA_ROCM['release']}"
+# Each engine is its own program, built from its own source tree into its own build directory.
+STRATA_ENGINES = {
+    "nemochonk": {
+        "source": "engine/src/nemochonk/hip",
+        "build": f"{STRATA_DIR}/build-hip-nemochonk",
+        "target": "ncx",
+        "binary": "strata-nemochonk",
+    },
 }
 STRATA_ALLOWED_HOSTS = "terra,terra.nclabs.net,192.168.1.111"
-STRATA_DATA_DIR = f"{MODEL_DIR}/Strata-data"
+NEMOCHONK = VERSIONS["strata"]["nemochonk"]
+NEMOCHONK_ID = "nemochonk-gsq-rco-iq3_s"
+NEMOCHONK_DIR = f"{MODEL_DIR}/nemochonk"
+# The context EdeaBench ran (docs/ai.md, Nemochonk); longer is untested on 32 GB.
+NEMOCHONK_CONTEXT = 131072
 
 # Radiance serves Qwen4-35B-A3B from its Docker image (modules/linux/ai/radiance.py). The image
 # brings its own ROCm userland; the host gives /dev/kfd and /dev/dri. memlock is unlimited in the
@@ -39,11 +49,12 @@ RADIANCE_CONTAINER = "radiance-qwen4"
 # Radiance reads its port from its YAML only, so llama-swap proxies to this fixed port.
 RADIANCE_PORT = 8060
 
-# Measured 2026-12-09 (docs/ai.md, Radiance tuning): Radiance 2.7.0 with davetha's IQ4R-V4 +
-# DFlash2 container decodes at ~245 t/s single-stream (Strata v0.2.26 Q4: 90) and ties it on
-# EdeaBench (composite 85.4 vs 85.1).
-DEFAULT_MODEL_ID = "qwen4-35b-a3b"
-DEFAULT_CONTEXT = 262144
+# Nemochonk since 2026-12-27: it far outscores Qwen4 on EdeaBench (docs/ai.md, Nemochonk).
+DEFAULT_MODEL_ID = NEMOCHONK_ID
+DEFAULT_CONTEXT = NEMOCHONK_CONTEXT
+# Qwen4 on Radiance, kept for switching back (docs/ai.md, Radiance tuning).
+QWEN4_ID = "qwen4-35b-a3b"
+QWEN4_CONTEXT = 262144
 BENCHMARK_MODEL_IDS: list[str] = []
 
 
@@ -117,18 +128,57 @@ def render_radiance_config(model: dict[str, Any]) -> str:
     return "\n".join(lines) + "\n"
 
 
+def _hf_file(source: dict[str, Any], name: str, size: int, sha256: str) -> dict[str, Any]:
+    """Return one file of a pinned Hugging Face revision, as the Strata fetcher takes it."""
+    url = f"https://huggingface.co/{source['repo_id']}/resolve/{source['revision']}"
+    path = name if source is NEMOCHONK else f"tokenizer/{name}"
+    return {"name": name, "size": size, "sha256": sha256, "url": f"{url}/{path}"}
+
+
 MODEL_CATALOG: list[dict[str, Any]] = [
+    {
+        # Needs 31.5 GB of VRAM and pins ~33 GB of host RAM; llama-swap runs one model at a time.
+        "id": NEMOCHONK_ID,
+        "files": [],
+        "cmd": strata_cmd("nemochonk-iq3_s.json"),
+        "aliases": ["nemochonk"],
+        "context": NEMOCHONK_CONTEXT,
+        "strata": {
+            "engine": "nemochonk",
+            "config": f"{STRATA_DIR}/nemochonk-iq3_s.json",
+            "files": {
+                NEMOCHONK_DIR: [
+                    _hf_file(NEMOCHONK, *(NEMOCHONK[k] for k in ("filename", "size", "sha256")))
+                ],
+                f"{NEMOCHONK_DIR}/tokenizer": [
+                    _hf_file(NEMOCHONK["tokenizer"], name, size, sha256)
+                    for name, (size, sha256) in NEMOCHONK["tokenizer"]["files"].items()
+                ],
+            },
+            "server_config": {
+                "args": [
+                    "--model",
+                    f"{NEMOCHONK_DIR}/{NEMOCHONK['filename']}",
+                    "--ctx",
+                    str(NEMOCHONK_CONTEXT),
+                ],
+                "tokenizer": f"{NEMOCHONK_DIR}/tokenizer",
+                "model_name": NEMOCHONK_ID,
+                "log": f"{STRATA_DIR}/nemochonk-iq3_s.log",
+            },
+        },
+    },
     {
         # Radiance needs the whole GPU (29 GB VRAM) and ~25 GB of pinned host RAM; llama-swap runs
         # one model at a time. Rotom knows the container as the radiance-qwen4 GPU tenant.
-        "id": "qwen4-35b-a3b",
+        "id": QWEN4_ID,
         "files": [],
         "cmd": radiance_cmd("qwen4-35b-a3b.yaml"),
         "cmd_stop": f"docker stop -t 30 {RADIANCE_CONTAINER}",
         "proxy": f"http://127.0.0.1:{RADIANCE_PORT}",
         "check_endpoint": "/v1/models",
         "aliases": ["qwen4-35b-a3b-iq4r-df2"],
-        "context": DEFAULT_CONTEXT,
+        "context": QWEN4_CONTEXT,
         "radiance": {
             "repo_id": RADIANCE["qwen4"]["repo_id"],
             "revision": RADIANCE["qwen4"]["revision"],
@@ -142,7 +192,7 @@ MODEL_CATALOG: list[dict[str, Any]] = [
                 "tp": 1,
                 "kv-cache-dtype": "i8",
                 "max-num-seqs": 8,
-                "max-model-len": DEFAULT_CONTEXT,
+                "max-model-len": QWEN4_CONTEXT,
                 "prefix-cache-mib": 2048,
                 "checkpoint-slots": 32,
                 "draft-window": "adaptive",
@@ -226,15 +276,13 @@ def strata_models() -> list[dict[str, Any]]:
 def render_strata_config(model: dict[str, Any], port: int = 8081) -> dict[str, Any]:
     """Return the Strata server config for a catalog entry that has a "strata" key."""
     strata = model["strata"]
-    geometry = strata["geometry"]
-    tuning = f"{STRATA_TERMINAL_DIR}/tools/hip/gfx1201-hipblaslt-100202.txt"
+    engine = STRATA_ENGINES[strata["engine"]]
     config: dict[str, Any] = {
-        "exe": f"{STRATA_BUILDS[geometry]}/strata",
+        "exe": f"{engine['build']}/{engine['binary']}",
         "cwd": STRATA_TERMINAL_DIR,
-        "lib_dirs": ["/opt/rocm/lib"],
+        "lib_dirs": [f"{STRATA_ROCM_DIR}/lib"],
         "port": port,
         "backend": "hip",
-        "env": {"STRATA_HIPBLASLT_TUNING": tuning},
         "open_browser": False,
     }
     config.update(strata["server_config"])

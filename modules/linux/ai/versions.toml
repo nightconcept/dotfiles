@@ -27,8 +27,38 @@ sha256 = "4c352ed3c09b60c9f5846059f29b21cf05da381ecc34822845ef3a1cf98924d1"
 
 [strata]
 repo = "https://github.com/Niko1221/Strata.git"
-release = "v0.2.26"
-commit = "119f81f2eff98c9a4516fe563c90cb51ff9fd9f3"
+release = "v0.2.44"
+commit = "464a7bde8c67caf98a65a971fa8bc9856720941c"
+
+[strata.rocm]
+# AMD's TheRock toolkit for Strata's engine only; the system ROCm in /opt/rocm is left alone. The NemoChonk
+# engine built with 7.2.3 writes gibberish on gfx1201 (https://github.com/Niko1221/Strata/issues/11968).
+# AMD publishes no checksum: this is the hash of the archive that was tested on terra.
+release = "7.14.1"
+url = "https://repo.amd.com/rocm/tarball-multi-arch/therock-dist-linux-gfx120X-all-7.14.1.tar.gz"
+sha256 = "b646dd206cdc139ba5ac7c37098eca603780416f4cd409443e983ad00927de0b"
+
+[strata.nemochonk]
+repo_id = "ISTA-DASLab/NemoChonk-Nano-95B-A7B-Preview-GSQ-RCO-GGUF"
+revision = "e91443894077fb5c48c426c242fe05e277bf9137"
+filename = "NemoChonk-Nano-95B-A7B-Preview-GSQ-RCO-IQ3_S.gguf"
+size = 39965122144
+sha256 = "39f1a2f2c07d827973a198e65a7ede995d5e137cf6562e0012c11c0c21276409"
+
+# The tokenizer and chat template ship in another repository; name = [size, sha256].
+[strata.nemochonk.tokenizer]
+repo_id = "strata-engine/NemoChonk-Nano-95B-A7B-Preview-Strata"
+revision = "d3b310494081437ae27c6617e733d733ce43a098"
+
+[strata.nemochonk.tokenizer.files]
+"tekken.json" = [33528416, "27aeaa4a09f008272de4fb4636d39e11822ac0fe6b6c7431344a191d8f1bb70c"]
+"tokenizer.json" = [22176222, "d1a79d6979bfe8037c6ef5cb42812ce9e0740261cdcdcd3e42e6e0d7d81547e3"]
+"chat_template.jinja" = [3117, "e4e23e1b23855c04f60e1b70371cf91e6d1f925e7e720b816a5df4ec5bcbf093"]
+"tokenizer_config.json" = [237, "2d171e0b4de9e8064a80bd6a4e3b50e419d32dff0bc2b1a84581bfda941e9347"]
+"generation_config.json" = [168, "cb53cc295b30798eca63e152db641fd89ef51bc06908fb1d99327d1a90998906"]
+"config.json" = [3408, "3fd9a94bfee93cfed66adb442b2913a5d5e63e38f86b3abd17476aa395ce4ef6"]
+"params.json" = [3908, "71eac6d54e6636845b090254b840e7950992e0be5ff4a0fe0ef5e8fa03b4a297"]
+"preprocessor_config.json" = [424, "68d5667bc45bbb31d39b02bd73f6a566e16876c082246c10c9dda89b66da125e"]
 
 [hermes]
 repo = "https://github.com/NousResearch/hermes-agent.git"

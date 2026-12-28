@@ -1,10 +1,10 @@
-"""Strata: the engine that serves Qwen4-35B-A3B on terra.
+"""Strata: the engine that serves Nemochonk on terra.
 
-Rebuilds what llama-swap's Strata entry needs: the pinned Strata checkout, the engine build,
-the serve venv (terminal/.venv), the model's shards, and its server config.
-It never deletes or re-downloads model data. Shards already on the storage disk are
-moved or hard-linked into place, and missing ones are downloaded with resumable aria2 (see
-fetch-shard.sh). Packs and MTP layers are not built here; they must already exist.
+Rebuilds what llama-swap's Strata entry needs: the pinned ROCm toolkit, the pinned Strata
+checkout, the engine build, the serve venv (terminal/.venv), the model's files, and its
+server config. It never deletes or re-downloads model data. Files already on the storage
+disk are moved or hard-linked into place, and missing ones are downloaded with resumable
+aria2 (see fetch-shard.sh).
 """
 
 import io
@@ -15,12 +15,13 @@ from pyinfra.operations import apt, files, server
 
 from modules.linux.ai.catalog import (
     MODEL_DIR,
-    STRATA_BUILDS,
     STRATA_COMMIT,
-    STRATA_DATA_DIR,
     STRATA_DIR,
+    STRATA_ENGINES,
     STRATA_PYTHON,
     STRATA_REPO,
+    STRATA_ROCM,
+    STRATA_ROCM_DIR,
     STRATA_TAG,
     STRATA_TERMINAL_DIR,
     render_strata_config,
@@ -31,16 +32,26 @@ from modules.linux.module import HostModule
 _FETCH_SCRIPT = os.path.join(os.path.dirname(__file__), "fetch-shard.sh")
 
 
-# Everything but the geometry is the same for every build: HIP on terra's R9700 (gfx1201).
+# Downloaded toolkit archives are kept, so a reinstall needs no 2 GB download.
+_TOOLCHAIN_DIR = f"{MODEL_DIR}/toolchains"
+
+# HIP on terra's R9700 (gfx1201), with every compiler and library taken from the pinned toolkit.
+_CLANG = f"{STRATA_ROCM_DIR}/llvm/bin/clang"
+_HIP_FLAGS = (
+    f"--rocm-path={STRATA_ROCM_DIR} "
+    f"--rocm-device-lib-path={STRATA_ROCM_DIR}/lib/llvm/amdgcn/bitcode"
+)
 _CMAKE_FLAGS = (
-    "-DCMAKE_BUILD_TYPE=Release -DSTRATA_ENABLE_HIP=ON -DSTRATA_ENABLE_CUDA=OFF "
-    "-DSTRATA_BUILD_TESTS=OFF -DSTRATA_NATIVE_EXPERTS=ON -DCMAKE_HIP_ARCHITECTURES=gfx1201 "
-    "-DCMAKE_HIP_COMPILER=/opt/rocm/llvm/bin/clang++ -DCMAKE_PREFIX_PATH=/opt/rocm"
+    "-DCMAKE_BUILD_TYPE=Release -DNC_HIP_ARCH=gfx1201 "
+    f"-DCMAKE_C_COMPILER={_CLANG} -DCMAKE_CXX_COMPILER={_CLANG}++ "
+    f"-DCMAKE_HIP_COMPILER={_CLANG}++ -DCMAKE_HIP_COMPILER_ROCM_ROOT={STRATA_ROCM_DIR} "
+    f'"-DCMAKE_PREFIX_PATH={STRATA_ROCM_DIR};{STRATA_ROCM_DIR}/lib/rocm_sysdeps" '
+    f'"-DCMAKE_HIP_FLAGS={_HIP_FLAGS}"'
 )
 
 
 class StrataModule(HostModule):
-    """Clones Strata, builds its engines and venv, and writes each model's server config."""
+    """Installs Strata's toolkit, builds its engines and venv, and writes model configs."""
 
     def __init__(self, port=8081):
         """Initialize Strata paths.
@@ -53,7 +64,7 @@ class StrataModule(HostModule):
         self.fetch_script = f"/home/{self.user}/.local/libexec/strata-fetch-shard"
 
     def install(self):
-        """Install prerequisites and put Strata at the pinned release.
+        """Install prerequisites and the ROCm toolkit, and put Strata at the pinned release.
 
         A missing checkout is a shallow clone of the tag. A clean checkout on another commit is
         moved to the tag (update then rebuilds the engines); one with local changes stops
@@ -64,6 +75,7 @@ class StrataModule(HostModule):
             packages=["git", "aria2", "cmake", "ninja-build", "python3-venv", "python3-pip"],
             _sudo=True,
         )
+        self._prepare_rocm()
         server.shell(
             name=f"Fetch Strata {STRATA_TAG}",
             commands=[
@@ -97,10 +109,52 @@ class StrataModule(HostModule):
             mode="755",
         )
         self._prepare_venv()
-        for geometry in sorted({m["strata"]["geometry"] for m in strata_models()}):
-            self._build_engine(geometry)
+        for engine in sorted({m["strata"]["engine"] for m in strata_models()}):
+            self._build_engine(engine)
         for model in strata_models():
             self._prepare_model(model)
+
+    def _prepare_rocm(self):
+        """Download the pinned toolkit, check its hash, and unpack it under /opt."""
+        release = STRATA_ROCM["release"]
+        sha = STRATA_ROCM["sha256"]
+        archive = f"{_TOOLCHAIN_DIR}/{os.path.basename(STRATA_ROCM['url'])}"
+        stamp = f"{STRATA_ROCM_DIR}/.dotfiles-sha256"
+        server.shell(
+            name=f"Download the ROCm {release} toolkit",
+            commands=[
+                f"""
+                set -eu
+                [ "$(cat "{stamp}" 2>/dev/null)" = "{sha}" ] && exit 0
+                mkdir -p "{_TOOLCHAIN_DIR}"
+                if [ ! -f "{archive}" ]; then
+                    aria2c --continue=true --max-connection-per-server=8 --split=8 \\
+                        --console-log-level=warn --summary-interval=0 \\
+                        --dir="{_TOOLCHAIN_DIR}" --out="{os.path.basename(archive)}.part" \\
+                        "{STRATA_ROCM["url"]}"
+                    mv -n "{archive}.part" "{archive}"
+                fi
+                echo "{sha}  {archive}" | sha256sum --check --status \\
+                    || {{ echo "{archive}: sha256 differs from the pin" >&2; exit 1; }}
+                """
+            ],
+        )
+        server.shell(
+            name=f"Unpack the ROCm {release} toolkit into {STRATA_ROCM_DIR}",
+            commands=[
+                f"""
+                set -eu
+                [ "$(cat "{stamp}" 2>/dev/null)" = "{sha}" ] && exit 0
+                rm -rf "{STRATA_ROCM_DIR}.partial"
+                mkdir -p "{STRATA_ROCM_DIR}.partial"
+                tar -xzf "{archive}" --no-same-owner -C "{STRATA_ROCM_DIR}.partial"
+                echo "{sha}" > "{STRATA_ROCM_DIR}.partial/.dotfiles-sha256"
+                rm -rf "{STRATA_ROCM_DIR}"
+                mv "{STRATA_ROCM_DIR}.partial" "{STRATA_ROCM_DIR}"
+                """
+            ],
+            _sudo=True,
+        )
 
     def _prepare_venv(self):
         """Create terminal/.venv (Python 3.12, uv) from terminal/requirements.txt."""
@@ -128,58 +182,48 @@ class StrataModule(HostModule):
             ],
         )
 
-    def _build_engine(self, geometry):
-        """Build the engine for one geometry unless its build already matches the pin."""
-        build = STRATA_BUILDS[geometry]
+    def _build_engine(self, name):
+        """Build one engine unless its build already matches the pins."""
+        engine = STRATA_ENGINES[name]
+        build = engine["build"]
+        binary = f"{build}/{engine['binary']}"
         stamp = f"{build}/.dotfiles-build"
-        want = f"{STRATA_COMMIT} {geometry} {_CMAKE_FLAGS}"
+        log = f"{STRATA_DIR}/strata-build-{name}.log"
+        want = f"{STRATA_COMMIT} {STRATA_ROCM['sha256']} {engine['source']} {_CMAKE_FLAGS}"
         server.shell(
-            name=f"Build the Strata {geometry} engine",
+            name=f"Build the Strata {name} engine",
             commands=[
                 f"""
                 set -eu
                 cd "{STRATA_DIR}"
-                want='{want}'
-                if [ -x "{build}/strata" ] && [ "$(cat "{stamp}" 2>/dev/null)" = "$want" ]; then
-                    echo "Strata {geometry} engine is current."
+                want='{want.replace(chr(34), "")}'
+                if [ -x "{binary}" ] && [ "$(cat "{stamp}" 2>/dev/null)" = "$want" ]; then
+                    echo "Strata {name} engine is current."
                     exit 0
                 fi
                 # A running engine would block replacing its binary.
                 systemctl stop llama-swap.service 2>/dev/null || true
-                pkill -x strata 2>/dev/null || true
-                cmake -G Ninja -S engine -B "{build}" {_CMAKE_FLAGS} \
-                    -DSTRATA_GEOMETRY={geometry} \
-                    >> "{STRATA_DIR}/strata-build-{geometry}.log" 2>&1 \
-                    || {{ tail -20 "{STRATA_DIR}/strata-build-{geometry}.log"; exit 1; }}
-                cmake --build "{build}" --target strata \
-                    >> "{STRATA_DIR}/strata-build-{geometry}.log" 2>&1 \
-                    || {{ tail -20 "{STRATA_DIR}/strata-build-{geometry}.log"; exit 1; }}
+                cmake -G Ninja -S {engine["source"]} -B "{build}" {_CMAKE_FLAGS} \\
+                    >> "{log}" 2>&1 || {{ tail -20 "{log}"; exit 1; }}
+                cmake --build "{build}" --target {engine["target"]} -j 8 \\
+                    >> "{log}" 2>&1 || {{ tail -20 "{log}"; exit 1; }}
                 echo "$want" > "{stamp}"
                 """
             ],
         )
 
     def _prepare_model(self, model):
-        """Put one model's shards in place, check its files, and write its server config."""
+        """Put one model's files in place and write its server config."""
         strata = model["strata"]
-        if strata["shards"]:
-            name = strata["model"]
-            dest_dir = f"{STRATA_DATA_DIR}/models/{name}"
-            base = f"https://huggingface.co/{strata['repo_id']}/resolve/{strata['revision']}/{name}"
+        for dest_dir, entries in strata["files"].items():
             server.shell(
-                name=f"Put Strata {name} shards in place (move or resume, never re-download)",
+                name=f"Put {model['id']} files in {dest_dir} (move or resume, never re-download)",
                 commands=[
-                    f'"{self.fetch_script}" "{dest_dir}" "{shard["name"]}" {shard["size"]} '
-                    f'{shard["sha256"]} "{base}/{shard["name"]}" '
-                    f'"{STRATA_DATA_DIR}/models" "{MODEL_DIR}"'
-                    for shard in strata["shards"]
+                    f'"{self.fetch_script}" "{dest_dir}" "{entry["name"]}" {entry["size"]} '
+                    f'{entry["sha256"]} "{entry["url"]}" "{MODEL_DIR}"'
+                    for entry in entries
                 ],
             )
-        checks = [
-            f'test -e "{path}" || {{ echo "{model["id"]}: missing {path}" >&2; exit 1; }}'
-            for path in strata["required_paths"]
-        ]
-        server.shell(name=f"Check the {model['id']} model files", commands=checks)
         config = json.dumps(render_strata_config(model, self.port), indent=1) + "\n"
         files.put(
             name=f"Write the {model['id']} Strata config",
