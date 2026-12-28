@@ -47,6 +47,8 @@
       titanSource = "//10.77.0.10/titan";
       # Containers that require this mount stop when the idle timeout unmounts it.
       titanIdleTimeout = 0;
+      # Mog can boot after Aerith; Plex and the others wait for it.
+      titanWaitForServer = true;
     };
 
     # Security

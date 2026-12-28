@@ -115,6 +115,9 @@ VM IDs are local to each hypervisor.
 | Valefor | 100 | yuffie (stopped until provisioned) | vmbr0 |
 | Valefor | 101 | rinoa | vmbr0 |
 
+Locke's start order (`qm set <id> --startup`, set 2026-12-28): Mog first (`order=1,up=60`), Aerith 60 seconds later (`order=2`), then Barrett and Vincent (no order). Garnet does not start on boot. Shutdown runs in reverse, so Mog stops last.
+Aerith also holds its Titan mount until Mog serves the share (`titanWaitForServer`, unit `wait-for-titan.service`). Plex, Jellyfin and the other units that need the mount stay queued until then. If they are down after a boot, check `journalctl -b -u wait-for-titan` first.
+
 ### Bridges and physical interfaces
 
 | Hypervisor | Bridge | Physical port | Host address | Guest connections |

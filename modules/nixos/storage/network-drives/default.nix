@@ -14,6 +14,19 @@ with lib; let
     source = cfg.titanSource;
     credentials = "/run/secrets/network/titan_credentials";
   };
+
+  waitsForServer = mount: cfg.titanWaitForServer && mount.name == "titan";
+
+  # Lists the share instead of testing the port: Samba can listen before the
+  # storage pool behind the share is mounted.
+  waitForTitan = pkgs.writeShellScript "wait-for-titan" ''
+    until ${pkgs.coreutils}/bin/timeout 15 ${pkgs.samba}/bin/smbclient \
+      ${escapeShellArg titanMount.source} -A ${escapeShellArg titanMount.credentials} \
+      -c ls >/dev/null 2>&1; do
+      echo "Titan is not served yet at ${titanMount.source}; retrying in 5 seconds"
+      ${pkgs.coreutils}/bin/sleep 5
+    done
+  '';
 in {
   options.modules.nixos.storage.networkDrives = {
     enable = mkEnableOption "Network drive mounting";
@@ -34,6 +47,16 @@ in {
       type = types.int;
       default = 60;
       description = "Timeout in seconds before unmounting titan when idle (0 to disable)";
+    };
+
+    titanWaitForServer = mkOption {
+      type = types.bool;
+      default = false;
+      description = ''
+        Hold the titan mount until its server answers, with no time limit. Units
+        that need the mount stay queued and start when it is ready. Docker can
+        also wait, so enable this only on hosts that are of no use without Titan.
+      '';
     };
 
     mounts = mkOption {
@@ -79,11 +102,25 @@ in {
         type = "cifs";
         options = "credentials=${mount.credentials},uid=1000,gid=100,iocharset=utf8,nofail,_netdev,x-systemd.automount,x-systemd.mount-timeout=10";
         wantedBy = [];
-        after = ["network-online.target" "nss-lookup.target"];
-        wants = ["network-online.target"];
+        after = ["network-online.target" "nss-lookup.target"] ++ optional (waitsForServer mount) "wait-for-titan.service";
+        wants = ["network-online.target"] ++ optional (waitsForServer mount) "wait-for-titan.service";
         requiredBy = [];
       })
       allMounts;
+
+    # A failed mount cancels every unit that requires it, and nothing retries
+    # them. So wait here, before the mount, instead of letting it fail.
+    systemd.services.wait-for-titan = mkIf (cfg.enableTitan && cfg.titanWaitForServer) {
+      description = "Wait until the Titan share is served";
+      after = ["network-online.target" "nss-lookup.target"];
+      wants = ["network-online.target"];
+      restartIfChanged = false;
+      serviceConfig = {
+        Type = "oneshot";
+        TimeoutStartSec = "infinity";
+        ExecStart = waitForTitan;
+      };
+    };
 
     # Create automount units
     systemd.automounts =
