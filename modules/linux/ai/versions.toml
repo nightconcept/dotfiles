@@ -14,7 +14,9 @@ sha256_amd64 = "1675b0bcdb0791f6172d22993ab22a8097c25a0adda4bb8467d2c31871fb77a0
 sha256_arm64 = "b5d4c0a5634c2f043801905a9f1e4cd1e00f948dfdcd0e851752398bc248b73d"
 
 [radiance]
-# Radiance serves Qwen4-35B-A3B from its Docker image, which brings its own ROCm userland (measured 2026-12-09, docs/ai.md).
+# Radiance runs from a Docker image, which brings its own ROCm userland. Each model pins its own image, so a
+# new model does not move one that was tuned on an older release. This one is Qwen4's (measured 2026-12-09,
+# docs/ai.md).
 # Bump release and digest together: `docker pull stilldeadcode/radiance:<tag>` then read RepoDigests.
 release = "2.7.0"
 image = "stilldeadcode/radiance@sha256:bb04d773ddae7dd2ad0f4d66b82f8140be32bc5331b3533747ad7cbcc28c4a14"
@@ -24,6 +26,15 @@ repo_id = "davetha/Qwen4-35B-A3B-Radiance-IQ4R-V4-DFlash2"
 revision = "7cec5d629cdc6d933266bef30302212e95e1ba53"
 filename = "qwen4-35b-a3b-iq4r-v4-df2.rad"
 sha256 = "4c352ed3c09b60c9f5846059f29b21cf05da381ecc34822845ef3a1cf98924d1"
+
+[radiance.nemochonk]
+# The default model. EdeaBench ran this image and container (docs/ai.md, Nemochonk).
+release = "2.12.0"
+image = "stilldeadcode/radiance@sha256:492916619739d14bfa5fb972c5e6a87f0d8e0637e65044f7b3daf2873d4460e8"
+repo_id = "danielcherubini/NemoChonk-Nano-95B-A7B-Preview-Radiance"
+revision = "11bc838b60d36f8c5e60165e7e9f05cba9570017"
+filename = "nemochonk-nano-iq2r-xl-mtp.rad"
+sha256 = "0cf759967d5efcdb21e0201ae13ac5339a000a2bdeab798d08a174c34c29a586"
 
 [strata]
 repo = "https://github.com/Niko1221/Strata.git"

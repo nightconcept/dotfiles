@@ -7,6 +7,7 @@ from modules.linux.ai.catalog import (
     DEFAULT_MODEL_ID,
     MODEL_CATALOG,
     NEMOCHONK_ID,
+    NEMOCHONK_RADIANCE_ID,
     QWEN4_CONTEXT,
     QWEN4_ID,
     RADIANCE,
@@ -22,15 +23,16 @@ from modules.linux.ai.catalog import (
 
 
 class CatalogTest(unittest.TestCase):
-    """Nemochonk on Strata is the default; Qwen4 on Radiance stays available."""
+    """Nemochonk on Radiance is the default; its Strata build and Qwen4 stay available."""
 
     def test_router_models(self):
-        """The router serves the default and Qwen4."""
+        """The router serves the default and the two fallbacks."""
         config = render_llama_swap_config()
-        self.assertEqual(DEFAULT_MODEL_ID, NEMOCHONK_ID)
-        self.assertEqual([m["id"] for m in MODEL_CATALOG], [NEMOCHONK_ID, QWEN4_ID])
-        self.assertIn(f'"{NEMOCHONK_ID}":', config)
-        self.assertIn(f'"{QWEN4_ID}":', config)
+        self.assertEqual(DEFAULT_MODEL_ID, NEMOCHONK_RADIANCE_ID)
+        ids = [NEMOCHONK_RADIANCE_ID, NEMOCHONK_ID, QWEN4_ID]
+        self.assertEqual([m["id"] for m in MODEL_CATALOG], ids)
+        for model_id in ids:
+            self.assertIn(f'"{model_id}":', config)
 
     def test_nemochonk_runs_on_the_pinned_toolkit(self):
         """The config points at the built engine, the pinned ROCm and the pinned model files."""
@@ -46,7 +48,7 @@ class CatalogTest(unittest.TestCase):
 
     def test_qwen4_runs_on_radiance(self):
         """Qwen4 is a pinned Docker image behind a fixed port, stopped by name."""
-        (model,) = radiance_models()
+        _, model = radiance_models()
         self.assertEqual(model["id"], QWEN4_ID)
         self.assertIn(RADIANCE["image"], model["cmd"])
         self.assertIn("@sha256:", RADIANCE["image"])
@@ -59,13 +61,26 @@ class CatalogTest(unittest.TestCase):
 
     def test_radiance_yaml(self):
         """The YAML names the model as llama-swap sends it and keeps the tested settings."""
-        yaml = render_radiance_config(radiance_models()[0])
+        yaml = render_radiance_config(radiance_models()[1])
         self.assertIn(f"port: {RADIANCE_PORT}", yaml)
         self.assertIn(f"  {QWEN4_ID}:\n", yaml)
         self.assertIn("draft-window: adaptive", yaml)
         self.assertIn("thinking-token-budget: 12288", yaml)
         self.assertIn(f"max-model-len: {QWEN4_CONTEXT}", yaml)
         self.assertIn("kv-cache-dtype: i8", yaml)
+
+    def test_default_radiance_model(self):
+        """Nemochonk runs its own pinned image with the benchmarked settings."""
+        model = radiance_models()[0]
+        self.assertEqual(model["id"], DEFAULT_MODEL_ID)
+        self.assertIn(RADIANCE["nemochonk"]["image"], model["cmd"])
+        self.assertIn("@sha256:", RADIANCE["nemochonk"]["image"])
+        self.assertIn(f"/configs/{DEFAULT_MODEL_ID}.yaml", model["cmd"])
+        yaml = render_radiance_config(model)
+        self.assertIn("memory: {gpu-headroom-mib: 96, host-headroom-mib: 4096}", yaml)
+        self.assertIn("placement: expert_tiered", yaml)
+        self.assertIn(f"max-model-len: {DEFAULT_CONTEXT}", yaml)
+        self.assertIn("reasoning-effort: high", yaml)
 
 
 if __name__ == "__main__":

@@ -32,10 +32,14 @@ Environment variables no longer override llama.cpp or llama-swap source versions
 `modules/linux/ai/catalog.py` records model IDs, files, serving arguments, and the default model.
 llama-swap serves one of these at a time:
 
-- `nemochonk-gsq-rco-iq3_s` (default, Hermes and pi use it; alias `nemochonk`): NemoChonk Nano 95B-A7B
-  GSQ-RCO IQ3_S on Strata, 131K context. See [Nemochonk](#nemochonk).
+- `nemochonk-nano-iq2r-xl` (default, Hermes and pi use it; alias `nemochonk`): NemoChonk Nano 95B-A7B
+  IQ2R-XL + MTP on Radiance 2.12.0, 131K context, high effort. See [Nemochonk](#nemochonk).
+- `nemochonk-gsq-rco-iq3_s`: the same model as GSQ-RCO IQ3_S on Strata, 131K context. The default on
+  2026-12-27.
 - `qwen4-35b-a3b`: Qwen4-35B-A3B IQ4R-V4 + DFlash2 on Radiance 2.7.0, 262K context. The default until
-  2026-12-27; to make it the default again, set `DEFAULT_MODEL_ID` and `DEFAULT_CONTEXT` in the catalog and
+  2026-12-27.
+
+To change the default, set `DEFAULT_MODEL_ID` and `DEFAULT_CONTEXT` in the catalog and
   `localModelId` in `modules/home/programs/pi.nix`. See [Radiance tuning](#radiance-tuning).
 
 ### Archived models
@@ -55,7 +59,9 @@ image brings its own ROCm userland and gets `/dev/kfd` and `/dev/dri`. llama-swa
 rewrites aliases to the YAML's model name (`useModelName`), and stops it with `docker stop`. The unit's
 `ExecStopPost` removes the container too, so it never holds the card after llama-swap stops.
 
-It needs 29 GB of VRAM and ~25 GB of host RAM, most of it pinned (the 19 GiB PLE n-gram table and the token
+Each model pins its own image. Both use the one container name, which is the tenant Rotom knows.
+
+Qwen4 needs 29 GB of VRAM and ~25 GB of host RAM, most of it pinned (the 19 GiB PLE n-gram table and the token
 embedding), so the container runs with `--ulimit memlock=-1:-1`; the host's limit is unchanged. The
 container is outside llama-swap's cgroup, so Rotom lists it as the `radiance-qwen4` GPU tenant
 (`evict = true`, in `~/.config/rotom/config.toml` and Vesper's `fleet/rotom.toml`). A GPU lease that
@@ -130,7 +136,14 @@ Model files are pinned by repository revision and SHA-256. The module does not d
 
 ## Nemochonk
 
-NemoChonk Nano 95B-A7B (preview), GSQ-RCO IQ3_S, 37 GiB GGUF in `/mnt/storage/llm-models/nemochonk/`.
+NemoChonk Nano 95B-A7B (preview). The default is danielcherubini's IQ2R-XL `.rad` with its MTP drafter on
+Radiance, in `/mnt/storage/llm-models/radiance/nemochonk-iq2r-xl/`, with the publisher's single-card settings.
+30.4 GiB of weights do not fit beside a 131K context, so 1.4 GiB of experts sit in host RAM
+(`placement: expert_tiered`). It loads in about 50 s with a warm page cache. EdeaBench pass 1 (2026-12-28,
+judged by claude-opus-5-5.r7, scoring v2s8): total 76.4, quality 54.2 of 60, speed 22.2 of 40; decode 161 t/s,
+prefill ~7,100 t/s at 32K. The Strata build's mean of three passes was 62.6 (49.5 and 13.1).
+
+The rest of this section is the Strata build: GSQ-RCO IQ3_S, 37 GiB GGUF in `/mnt/storage/llm-models/nemochonk/`.
 
 - **Toolkit:** built with ROCm 7.2.3 it writes gibberish on gfx1201
   ([Strata 11968](https://github.com/Niko1221/Strata/issues/11968)); 7.14.1 is correct. After changing the

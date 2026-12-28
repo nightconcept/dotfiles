@@ -31,7 +31,7 @@ running the local command `~/.hermes/hermes-agent/.hermes/bin/hermes acp`.
 agent, so T3 threads share Edea's memory, skills, MCP servers and approval rules
 with Discord. If the gateway is down, the provider can't start a thread.
 
-Pick the model `nemochonk-gsq-rco-iq3_s` (`custom:terra:8080:nemochonk-gsq-rco-iq3_s`).
+Pick the model `nemochonk-nano-iq2r-xl` (`custom:terra:8080:nemochonk-nano-iq2r-xl`).
 
 Run Edea threads in **approval-required** mode, with Hermes's session mode left at
 `default`. T3 sets the runtime mode per thread (there is no per-provider default),

@@ -1,9 +1,10 @@
-"""Radiance: the engine that serves Qwen4-35B-A3B on terra, from its pinned Docker image.
+"""Radiance: the engine that serves terra's models from pinned Docker images.
 
-Pulls the image by digest, puts each model's .rad container in place (downloaded at its pinned
-revision, checked against its SHA-256 once and stamped), and writes each model's YAML config under
-/etc/radiance. llama-swap starts and stops the container (see catalog.radiance_cmd); Rotom knows it
-as the `radiance-qwen4` GPU tenant. Model data is never deleted here.
+Pulls each model's image by digest, puts each model's .rad container in place (downloaded at its
+pinned revision, checked against its SHA-256 once and stamped), and writes each model's YAML config
+under /etc/radiance. llama-swap starts and stops the container (see catalog.radiance_cmd); Rotom
+knows it as the `radiance-qwen4` GPU tenant, whichever model it runs. Model data is never deleted
+here.
 """
 
 import io
@@ -13,7 +14,6 @@ import shlex
 from pyinfra.operations import files, server
 
 from modules.linux.ai.catalog import (
-    RADIANCE,
     RADIANCE_CONFIG_DIR,
     RADIANCE_MODEL_DIR,
     radiance_models,
@@ -23,19 +23,23 @@ from modules.linux.module import HostModule
 
 
 class RadianceModule(HostModule):
-    """Pulls the Radiance image, fetches and verifies model containers, writes their configs."""
+    """Pulls the Radiance images, fetches and verifies model containers, writes their configs."""
 
     def __init__(self):
         """Initialize the deploying user."""
         self.user = os.environ.get("USER", "danny")
 
     def install(self):
-        """Pull the pinned image unless it is already present."""
-        image = shlex.quote(RADIANCE["image"])
-        server.shell(
-            name=f"Pull Radiance {RADIANCE['release']}",
-            commands=[f"docker image inspect {image} >/dev/null 2>&1 || docker pull -q {image}"],
-        )
+        """Pull each pinned image unless it is already present."""
+        images = {m["radiance"]["image"]: m["radiance"]["release"] for m in radiance_models()}
+        for image, release in images.items():
+            quoted = shlex.quote(image)
+            server.shell(
+                name=f"Pull Radiance {release}",
+                commands=[
+                    f"docker image inspect {quoted} >/dev/null 2>&1 || docker pull -q {quoted}"
+                ],
+            )
         files.directory(
             name=f"Ensure {RADIANCE_CONFIG_DIR} exists",
             path=RADIANCE_CONFIG_DIR,

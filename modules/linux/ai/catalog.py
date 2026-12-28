@@ -39,20 +39,24 @@ NEMOCHONK_DIR = f"{MODEL_DIR}/nemochonk"
 # The context EdeaBench ran (docs/ai.md, Nemochonk); longer is untested on 32 GB.
 NEMOCHONK_CONTEXT = 131072
 
-# Radiance serves Qwen4-35B-A3B from its Docker image (modules/linux/ai/radiance.py). The image
-# brings its own ROCm userland; the host gives /dev/kfd and /dev/dri. memlock is unlimited in the
-# container because the 19 GiB PLE n-gram table and the token embedding are pinned in host RAM.
+# Radiance serves models from its Docker images (modules/linux/ai/radiance.py). An image brings its
+# own ROCm userland; the host gives /dev/kfd and /dev/dri. memlock is unlimited in the container
+# because Radiance pins tables and offloaded weights in host RAM.
 RADIANCE = VERSIONS["radiance"]
 RADIANCE_MODEL_DIR = f"{MODEL_DIR}/radiance"
 RADIANCE_CONFIG_DIR = "/etc/radiance"
+# One name for every Radiance model (llama-swap runs one at a time). It is the GPU tenant Rotom
+# knows, so renaming it needs Rotom's config changed too.
 RADIANCE_CONTAINER = "radiance-qwen4"
 # Radiance reads its port from its YAML only, so llama-swap proxies to this fixed port.
 RADIANCE_PORT = 8060
 
-# Nemochonk since 2026-12-27: it far outscores Qwen4 on EdeaBench (docs/ai.md, Nemochonk).
-DEFAULT_MODEL_ID = NEMOCHONK_ID
+NEMOCHONK_RADIANCE_ID = "nemochonk-nano-iq2r-xl"
+
+# NemoChonk on Radiance since 2026-12-28: it beats the Strata build on EdeaBench (docs/ai.md).
+DEFAULT_MODEL_ID = NEMOCHONK_RADIANCE_ID
 DEFAULT_CONTEXT = NEMOCHONK_CONTEXT
-# Qwen4 on Radiance, kept for switching back (docs/ai.md, Radiance tuning).
+# The Strata build and Qwen4 are kept for switching back (docs/ai.md).
 QWEN4_ID = "qwen4-35b-a3b"
 QWEN4_CONTEXT = 262144
 BENCHMARK_MODEL_IDS: list[str] = []
@@ -75,7 +79,7 @@ def _gid(name: str, default: int) -> int:
         return default
 
 
-def radiance_cmd(config_name: str) -> str:
+def radiance_cmd(config_name: str, image: str) -> str:
     """Return the llama-swap command that serves one Radiance YAML config in Docker.
 
     A container left over from a crash would hold the name and the card, so it is removed first.
@@ -105,7 +109,7 @@ def radiance_cmd(config_name: str) -> str:
         f"{RADIANCE_MODEL_DIR}:/models:ro",
         "-v",
         f"{RADIANCE_CONFIG_DIR}:/configs:ro",
-        RADIANCE["image"],
+        image,
         "--config",
         f"/configs/{config_name}",
     ]
@@ -115,11 +119,14 @@ def radiance_cmd(config_name: str) -> str:
 def render_radiance_config(model: dict[str, Any]) -> str:
     """Return the Radiance YAML for a catalog entry that has a "radiance" key."""
     rad = model["radiance"]
+    memory = f"gpu-headroom-mib: {rad['gpu_headroom_mib']}"
+    if "host_headroom_mib" in rad:
+        memory += f", host-headroom-mib: {rad['host_headroom_mib']}"
     lines = [
         "# Managed by dotfiles (modules/linux/ai/catalog.py).",
         "# Tuning and benchmarks: dotfiles docs/ai.md, Radiance tuning.",
         f"server: {{host: 127.0.0.1, port: {RADIANCE_PORT}}}",
-        f"memory: {{gpu-headroom-mib: {rad['gpu_headroom_mib']}}}",
+        f"memory: {{{memory}}}",
         "models:",
         f"  {model['id']}:",
         f"    model: /models/{rad['path']}",
@@ -135,13 +142,83 @@ def _hf_file(source: dict[str, Any], name: str, size: int, sha256: str) -> dict[
     return {"name": name, "size": size, "sha256": sha256, "url": f"{url}/{path}"}
 
 
+def _radiance_entry(
+    model_id: str, pin: dict[str, Any], directory: str, context: int, aliases: list[str], **rad: Any
+) -> dict[str, Any]:
+    """Return the catalog entry for one pinned Radiance model and its YAML settings."""
+    config = f"{model_id}.yaml"
+    return {
+        "id": model_id,
+        "files": [],
+        "cmd": radiance_cmd(config, pin.get("image", RADIANCE["image"])),
+        "cmd_stop": f"docker stop -t 30 {RADIANCE_CONTAINER}",
+        "proxy": f"http://127.0.0.1:{RADIANCE_PORT}",
+        "check_endpoint": "/v1/models",
+        "aliases": aliases,
+        "context": context,
+        "radiance": {
+            "image": pin.get("image", RADIANCE["image"]),
+            "release": pin.get("release", RADIANCE["release"]),
+            "repo_id": pin["repo_id"],
+            "revision": pin["revision"],
+            "sha256": pin["sha256"],
+            "path": f"{directory}/{pin['filename']}",
+            "config": f"{RADIANCE_CONFIG_DIR}/{config}",
+            **rad,
+        },
+    }
+
+
 MODEL_CATALOG: list[dict[str, Any]] = [
+    # The default. It takes the whole GPU; 1.4 GiB of experts that do not fit sit in host RAM.
+    _radiance_entry(
+        NEMOCHONK_RADIANCE_ID,
+        RADIANCE["nemochonk"],
+        "nemochonk-iq2r-xl",
+        NEMOCHONK_CONTEXT,
+        ["nemochonk"],
+        gpu_headroom_mib=96,
+        host_headroom_mib=4096,
+        # The publisher's single-card config (examples/nemochonk-nano-tp1-iq2r-xl-mtp.yaml), as
+        # benchmarked, with max-model-len lowered to 131072.
+        settings={
+            "tp": 1,
+            "placement": "expert_tiered",
+            "host-pool-mib": 2048,
+            "kv-cache-dtype": "fp8",
+            "state-cache-dtype": "f32",
+            "embedding-placement": "ram",
+            "vision-tower-placement": "ram",
+            "num-speculative-tokens": 3,
+            "draft-window": "fixed",
+            "draft-coupling": "on",
+            "draft-verify": "traversal",
+            "draft-depth": "adaptive",
+            "draft-depth-max": 3,
+            "draft-depth-min": 1,
+            "draft-depth-stop": 0.45,
+            "draft-depth-load": "on",
+            "draft-suffix": "on",
+            "draft-suffix-max": 5,
+            "draft-hybrid": "off",
+            "max-model-len": NEMOCHONK_CONTEXT,
+            "max-num-seqs": 2,
+            "max-num-batched-tokens": 2048,
+            "prefix-resume": "nearest",
+            "checkpoint-dtype": "bf16",
+            "checkpoint-slots": 32,
+            "temp": 1.0,
+            "top-p": 1.0,
+            "min-p": 0.005,
+            "reasoning-effort": "high",
+        },
+    ),
     {
         # Needs 31.5 GB of VRAM and pins ~33 GB of host RAM; llama-swap runs one model at a time.
         "id": NEMOCHONK_ID,
         "files": [],
         "cmd": strata_cmd("nemochonk-iq3_s.json"),
-        "aliases": ["nemochonk"],
+        "aliases": [],
         "context": NEMOCHONK_CONTEXT,
         "strata": {
             "engine": "nemochonk",
@@ -168,40 +245,29 @@ MODEL_CATALOG: list[dict[str, Any]] = [
             },
         },
     },
-    {
-        # Radiance needs the whole GPU (29 GB VRAM) and ~25 GB of pinned host RAM; llama-swap runs
-        # one model at a time. Rotom knows the container as the radiance-qwen4 GPU tenant.
-        "id": QWEN4_ID,
-        "files": [],
-        "cmd": radiance_cmd("qwen4-35b-a3b.yaml"),
-        "cmd_stop": f"docker stop -t 30 {RADIANCE_CONTAINER}",
-        "proxy": f"http://127.0.0.1:{RADIANCE_PORT}",
-        "check_endpoint": "/v1/models",
-        "aliases": ["qwen4-35b-a3b-iq4r-df2"],
-        "context": QWEN4_CONTEXT,
-        "radiance": {
-            "repo_id": RADIANCE["qwen4"]["repo_id"],
-            "revision": RADIANCE["qwen4"]["revision"],
-            "sha256": RADIANCE["qwen4"]["sha256"],
-            "path": f"iq4r-v4-df2/{RADIANCE['qwen4']['filename']}",
-            "config": f"{RADIANCE_CONFIG_DIR}/qwen4-35b-a3b.yaml",
-            "gpu_headroom_mib": 768,
-            # Bench sweep (docs/ai.md): adaptive DFlash2 beat fixed depths and MTP; 8 seqs lifts the
-            # 8-stream aggregate from 425 to 588 t/s; 262K context backs 3.5 full sessions.
-            "settings": {
-                "tp": 1,
-                "kv-cache-dtype": "i8",
-                "max-num-seqs": 8,
-                "max-model-len": QWEN4_CONTEXT,
-                "prefix-cache-mib": 2048,
-                "checkpoint-slots": 32,
-                "draft-window": "adaptive",
-                # Qwen4 ends ~1 in 3 long thinking turns with no answer (docs/ai.md, Thinking
-                # budget); forcing </think> at 12K tokens stopped it in 18 of 18 replays.
-                "thinking-token-budget": 12288,
-            },
+    # Qwen4 needs 29 GB of VRAM and ~25 GB of pinned host RAM.
+    _radiance_entry(
+        QWEN4_ID,
+        RADIANCE["qwen4"],
+        "iq4r-v4-df2",
+        QWEN4_CONTEXT,
+        ["qwen4-35b-a3b-iq4r-df2"],
+        gpu_headroom_mib=768,
+        # Bench sweep (docs/ai.md): adaptive DFlash2 beat fixed depths and MTP; 8 seqs lifts the
+        # 8-stream aggregate from 425 to 588 t/s; 262K context backs 3.5 full sessions.
+        settings={
+            "tp": 1,
+            "kv-cache-dtype": "i8",
+            "max-num-seqs": 8,
+            "max-model-len": QWEN4_CONTEXT,
+            "prefix-cache-mib": 2048,
+            "checkpoint-slots": 32,
+            "draft-window": "adaptive",
+            # Qwen4 ends ~1 in 3 long thinking turns with no answer (docs/ai.md, Thinking
+            # budget); forcing </think> at 12K tokens stopped it in 18 of 18 replays.
+            "thinking-token-budget": 12288,
         },
-    },
+    ),
 ]
 
 
