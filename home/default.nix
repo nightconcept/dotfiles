@@ -74,6 +74,8 @@
       extraConfig = {
         targets.genericLinux.enable = true;
         modules.home.programs.openrig.enable = true;
+        # Ghostty is installed by apt. The configOnly stub package would shadow it on PATH.
+        programs.ghostty.package = lib.mkForce null;
         modules.home.programs.t3code = {
           enable = true;
           hermes.enable = true;
