@@ -14,6 +14,7 @@ from modules.linux.services.alloy import AlloyModule
 from modules.linux.services.egress_watch import EgressWatchModule
 from modules.linux.services.fleet_check.module import FleetCheckModule
 from modules.linux.services.image_scan import ImageScanModule
+from modules.linux.services.perf_counters import PerfCountersModule
 from modules.linux.services.tailscale import TailscaleModule
 from modules.linux.services.titan_mount import TitanMountModule
 from modules.linux.services.wifi_power_save import WiFiPowerSaveModule
@@ -25,6 +26,7 @@ storage = StorageModule()
 titan = TitanMountModule()
 tailscale = TailscaleModule()
 wifi_power_save = WiFiPowerSaveModule()
+perf_counters = PerfCountersModule()
 docker = DockerModule()
 kosync = KoreaderSyncModule()
 watchtower = WatchtowerModule()
@@ -47,6 +49,7 @@ storage.deploy()
 titan.deploy()
 tailscale.deploy()
 wifi_power_save.deploy()
+perf_counters.deploy()
 
 # Deploy infrastructure
 docker.deploy()
