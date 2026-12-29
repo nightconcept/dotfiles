@@ -312,7 +312,7 @@ in {
         (http "Rinoa container readiness" "http://192.168.1.110:3002/health")
         (http "Vincent container readiness" "http://192.168.1.185:3002/health")
         # Runners polling and no job waiting over 15 min (Forgejo's database).
-        (http "Forgejo CI runners and queue" "http://192.168.1.110:3003/health")
+        ((http "Forgejo CI runners and queue" "http://192.168.1.110:3003/health") // { maxretries = 10; retryInterval = 60; })
         (http "Uptime Kuma direct" "http://192.168.1.185:3001/")
         (http "Gotify direct" "http://192.168.1.185:8070/health")
 
