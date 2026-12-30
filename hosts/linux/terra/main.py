@@ -8,6 +8,7 @@ from modules.linux.programs.rustdesk import RustDeskModule
 from modules.linux.programs.ssh import SSHModule
 from modules.linux.programs.storage import StorageModule
 from modules.linux.programs.titan_backup.module import TitanBackupModule
+from modules.linux.programs.titan_copy.module import TitanCopyModule
 from modules.linux.programs.watchtower.module import WatchtowerModule
 from modules.linux.programs.xfce.module import XfceModule
 from modules.linux.services.alloy import AlloyModule
@@ -31,6 +32,7 @@ docker = DockerModule()
 kosync = KoreaderSyncModule()
 watchtower = WatchtowerModule()
 titan_backup = TitanBackupModule()
+titan_copy = TitanCopyModule()
 hf = HuggingFaceModule()
 colab = ColabModule()
 rustdesk = RustDeskModule()
@@ -64,6 +66,7 @@ FleetCheckModule().deploy()
 kosync.deploy()
 watchtower.deploy()
 titan_backup.deploy()
+titan_copy.deploy()
 
 # Deploy independent AI tooling, then the inference and agent stack.
 hf.deploy()
