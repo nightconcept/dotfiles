@@ -26,7 +26,7 @@ home_manager = HomeManagerModule(profile="server")
 nordvpn = NordVPNModule(user="danny")
 # Titan through the isolated Locke storage network (plan 003).
 storage = StorageInterfaceModule(interface="ens19", address="10.77.0.30/24")
-titan = TitanMountModule(source="//10.77.0.10/titan")
+titan = TitanMountModule(source="//10.77.0.10/titan", hard=True)
 sabnzbd = SABnzbdModule()
 qbittorrent = QBittorrentModule(
     user="danny",

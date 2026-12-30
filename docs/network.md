@@ -146,6 +146,11 @@ The guest storage interfaces have no gateway, DHCP, IPv6, or forwarding. Locke's
 | garnet | ens19 (net1) | BC:24:11:A9:5E:18 | 10.77.0.50/24 | systemd-networkd `/etc/systemd/network/10-mog-storage.network` and `/etc/sysctl.d/90-mog-storage.conf` |
 
 Aerith, Barrett, and Garnet mount `//10.77.0.10/titan`. Garnet uses its existing credentials via `/etc/fstab`; `/etc/fstab.pre-mog-storage` is the pre-cutover backup. Vincent mounts only `//10.77.0.10/titan/Games`, for DGM package conversions (`hosts/nixos/vincent/titan-games.nix`). All storage NICs have `firewall=0`.
+
+Terra, Barrett, and Aerith mount Titan with `hard` (`hard=True` in pyinfra, `titanHard` in NixOS), so writes wait and retry when Mog stops answering. The CIFS default, `soft`, drops them: in a test with a 2.5-minute outage, `cp` left a full-size file with wrong contents and failed only at close. A program that uses Titan while Mog is down hangs until Mog is back; it can still be killed.
+A changed option applies only after a remount: `sudo umount /mnt/titan` with nothing using it (the automount brings it back), or a reboot. Check with `findmnt -no OPTIONS /mnt/titan | grep -w hard`.
+To copy from Terra to Titan, use `titan-copy SOURCE... /mnt/titan/...`: it sends over SSH to Mog's disk, then compares checksums and fails if anything differs. It refuses names that SMB clients see garbled, such as ones with a colon (`modules/linux/programs/titan_copy/`).
+
 Vincent's interface was configured live without restarting services; its new NixOS generation is installed for the next boot. The generation also includes other pending repository changes.
 Locke's `/etc/network/interfaces` backup from before `vmbr3`: `/root/interfaces.pre-vmbr3.20261101-221322`.
 Do not edit Mog's netplan by hand; OMV regenerates it and removes unmanaged files.

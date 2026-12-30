@@ -17,7 +17,7 @@ Wants=network-online.target
 What={source}
 Where=/mnt/titan
 Type=cifs
-Options=credentials=/etc/mog-secrets,uid=1000,gid=100,iocharset=utf8,nofail,_netdev,x-systemd.automount,x-systemd.mount-timeout=10
+Options=credentials=/etc/mog-secrets,uid=1000,gid=100,iocharset=utf8,nofail,_netdev,x-systemd.automount,x-systemd.mount-timeout=10{extra_options}
 
 [Install]
 WantedBy=multi-user.target
@@ -66,14 +66,22 @@ fi
 class TitanMountModule(HostModule):
     """Manages the Titan CIFS network drive automount."""
 
-    def __init__(self, source: str = "//192.168.1.167/titan"):
+    def __init__(self, source: str = "//192.168.1.167/titan", hard: bool = False):
         """Initialize Titan mount module.
 
         Args:
             source: CIFS share path. Hosts on the Locke storage network use
                 Mog's private address.
+            hard: Wait and retry when Mog stops answering. The default, soft, drops
+                writes and reports it only when the file is closed, which leaves
+                full-size files with gaps. Use it on every host that writes media.
         """
         self.source = source
+        self.hard = hard
+
+    def mount_unit(self) -> str:
+        """Return the mnt-titan.mount unit."""
+        return _MOUNT_UNIT.format(source=self.source, extra_options=",hard" if self.hard else "")
 
     def install(self):
         """Ensure cifs-utils is installed and mount point exists."""
@@ -104,7 +112,7 @@ class TitanMountModule(HostModule):
         )
 
         units = "/etc/systemd/system/mnt-titan"
-        mount_unit = _MOUNT_UNIT.format(source=self.source)
+        mount_unit = self.mount_unit()
         server.shell(
             name="Deploy Titan mount and automount units",
             commands=[

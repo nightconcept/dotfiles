@@ -23,7 +23,7 @@ from modules.linux.services.wifi_power_save import WiFiPowerSaveModule
 ssh = SSHModule()
 home_manager = HomeManagerModule(profile="terra")
 storage = StorageModule()
-titan = TitanMountModule()
+titan = TitanMountModule(hard=True)
 tailscale = TailscaleModule()
 wifi_power_save = WiFiPowerSaveModule()
 perf_counters = PerfCountersModule()

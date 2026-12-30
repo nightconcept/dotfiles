@@ -59,6 +59,16 @@ in {
       '';
     };
 
+    titanHard = mkOption {
+      type = types.bool;
+      default = false;
+      description = ''
+        Wait and retry when the titan server stops answering. The CIFS default,
+        soft, drops writes and reports it only when the file is closed, which
+        leaves full-size files with gaps. Enable it on hosts that write media.
+      '';
+    };
+
     mounts = mkOption {
       type = types.listOf (types.submodule {
         options = {
@@ -100,7 +110,7 @@ in {
         what = mount.source;
         where = "/mnt/${mount.name}";
         type = "cifs";
-        options = "credentials=${mount.credentials},uid=1000,gid=100,iocharset=utf8,nofail,_netdev,x-systemd.automount,x-systemd.mount-timeout=10";
+        options = "credentials=${mount.credentials},uid=1000,gid=100,iocharset=utf8,nofail,_netdev,x-systemd.automount,x-systemd.mount-timeout=10" + optionalString (cfg.titanHard && mount.name == "titan") ",hard";
         wantedBy = [];
         after = ["network-online.target" "nss-lookup.target"] ++ optional (waitsForServer mount) "wait-for-titan.service";
         wants = ["network-online.target"] ++ optional (waitsForServer mount) "wait-for-titan.service";

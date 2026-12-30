@@ -49,6 +49,8 @@
       titanIdleTimeout = 0;
       # Mog can boot after Aerith; Plex and the others wait for it.
       titanWaitForServer = true;
+      # Sonarr and Radarr import onto Titan; a stalled server must not drop writes.
+      titanHard = true;
     };
 
     # Security
