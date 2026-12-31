@@ -408,6 +408,7 @@ comment that says why. It applies on the next `flake-rebuild`. Suricata cannot m
 | 2221010 | HTTP unable to match response to request | to Vincent `192.168.1.185` | Loki (3100) and EveBox (5636) shipping: 842 and 725 alerts on Vincent, 988 and 1,793 on Rinoa (2026-12-22). |
 | 2221033 | HTTP Request abnormal Content-Encoding | to Vincent | Loki pushes (snappy bodies): 387 on Vincent. |
 | 2012888 | Http Client Body contains pwd= in cleartext | to Vincent | Log lines that contain `pwd=`, pushed to Loki. Costs one real check: a cleartext `pwd=` sent to Vincent no longer alerts. |
+| 2012888 | Http Client Body contains pwd= in cleartext | to Rinoa | The same log lines, since Loki moved to Rinoa: 85 of the 123 Suricata pages in Gotify from 2026-12-22 to 2026-12-31. Costs the same check for Rinoa. |
 | 2019102 | ET DOS Possible SSDP Amplification Scan | from Rinoa `192.168.1.110` | Rinoa's UPnP discovery to the router (`192.168.1.1:1900`): 29 alerts. |
 | 2221010 | HTTP unable to match response to request | from Vincent | Vincent's replies to the same shipping: 4,394 in about an hour after the `to Vincent` line went live. |
 | 2027757, 2027867 | DNS query for a `.to` or `.life` TLD | from Rinoa | Rinoa's *arr and download containers look up tracker domains: 44 and 22 alerts on 2026-12-22, each paged Gotify at severity 2. Other hosts still alert. |
