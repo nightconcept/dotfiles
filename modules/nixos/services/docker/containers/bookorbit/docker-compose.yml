@@ -73,7 +73,7 @@ services:
 
   postgres:
     container_name: bookorbit-db
-    image: pgvector/pgvector:pg18
+    image: pgvector/pgvector:pg18-trixie
     restart: unless-stopped
     networks:
       - backend
