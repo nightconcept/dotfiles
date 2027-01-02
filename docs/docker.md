@@ -459,6 +459,21 @@ the pinned `artifact-share` flake input.
 - Upgrade and operation: see the module readme.
 
 
+## BookOrbit on Rinoa
+
+The `bookorbit` module runs the official `ghcr.io/bookorbit/bookorbit` image. The image is
+set by `APP_IMAGE` in `/home/danny/docker/bookorbit/.env` on Rinoa, not in this repo.
+
+- Apply a `.env` change with `sudo systemctl restart docker-container-bookorbit.service`.
+- An upgrade can migrate the database. Before a manual upgrade, dump it:
+  `docker exec bookorbit-db pg_dump -U bookorbit -d bookorbit -Fc > <file>.dump`
+- Indexer plugins are not managed by Nix. They live in
+  `data/app/plugins/indexers/<name>/index.mjs`. Install one from **Settings > System >
+  Requests**, then add it as an indexer there.
+- Installed: `librivox`, `project-gutenberg`, and `libgen` and `zlibrary` from
+  [bookorbit-plugins-extra](https://github.com/orbit-plugins/bookorbit-plugins-extra).
+  A plugin runs with BookOrbit's full access, so read it before you install it.
+
 ## RustDesk server (Rinoa)
 
 Rinoa runs a self-hosted RustDesk server: `hbbs` (ID server) and `hbbr` (relay).
